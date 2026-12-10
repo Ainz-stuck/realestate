@@ -102,6 +102,7 @@ export default function SignInPage() {
                   <input
                     id="signin-email"
                     type="email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email address"
@@ -120,6 +121,7 @@ export default function SignInPage() {
                     <input
                       id="signin-password"
                       type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"

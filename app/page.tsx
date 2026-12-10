@@ -106,7 +106,7 @@ export default function HomePage() {
       {/* Editorial Split + Architectural Hero */}
       <section className="relative pt-10 pb-24 lg:pt-14 lg:pb-32 px-4 sm:px-8">
         <div className="max-w-[1320px] mx-auto">
-          <BezelCard variant="dark" innerClassName="relative min-h-[72dvh] flex items-end p-8 sm:p-14 lg:p-20">
+          <BezelCard variant="dark" innerClassName="relative min-h-[72dvh] flex items-end p-8 pb-20 sm:p-14 sm:pb-24 lg:p-20 lg:pb-24">
             <img
               src="/assets/d4e21bf87d5bc14f.png"
               alt="Megaworld Residences skyline"
@@ -155,7 +155,7 @@ export default function HomePage() {
           </BezelCard>
 
           {/* Double-Bezel Search Bar */}
-          <Reveal delay={120} className="relative z-20 max-w-[1060px] mx-auto -mt-12 px-2 sm:px-6">
+          <Reveal delay={120} className="relative z-20 max-w-[1060px] mx-auto -mt-10 sm:-mt-12 px-2 sm:px-6">
             <BezelCard variant="light" innerClassName="p-5 sm:p-6">
               <form
                 onSubmit={handleSearch}

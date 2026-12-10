@@ -297,7 +297,7 @@ export default function TownshipsPage() {
         {/* Map & Explore by Location */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 mb-24 items-stretch">
           <Reveal className="lg:col-span-6">
-            <BezelCard variant="light" className="h-full" innerClassName="relative bg-[#eceae2] h-[390px] overflow-hidden">
+            <BezelCard variant="light" className="h-full" innerClassName="relative bg-[#eceae2] h-full min-h-[390px] overflow-hidden">
               <div className="absolute -left-10 -top-12 w-[130%] h-[34px] bg-[#fdfbf7] -rotate-[17deg]" />
               <div className="absolute -left-6 bottom-[18%] w-[125%] h-[26px] bg-[#fdfbf7] rotate-[22deg]" />
               <div className="absolute -left-8 -bottom-6 w-[125%] h-[30px] bg-[#fdfbf7] rotate-[13deg]" />

@@ -197,8 +197,8 @@ export function PublicHeader() {
 
   return (
     <>
-      <div className="sticky top-5 z-30 w-full px-4 pointer-events-none">
-        <header className="pointer-events-auto mx-auto w-full max-w-max rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-4 sm:gap-8">
+      <div className="sticky top-0 pt-5 z-30 w-full px-4 pointer-events-none">
+        <header className="pointer-events-auto mx-auto w-fit max-w-full rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-3 sm:gap-8">
           <BrandLogo compact />
 
           <nav className="hidden lg:flex items-center gap-6 text-[13px]">
@@ -254,10 +254,10 @@ export function PublicHeader() {
 
 export function AuthHeader({ mode }: { mode: "sign-in" | "register" }) {
   return (
-    <div className="sticky top-5 z-30 w-full px-4 pointer-events-none">
-      <header className="pointer-events-auto mx-auto w-full max-w-max rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-4 sm:px-5 py-2 flex items-center gap-6 sm:gap-10">
+    <div className="sticky top-0 pt-5 z-30 w-full px-4 pointer-events-none">
+      <header className="pointer-events-auto mx-auto w-fit max-w-full rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-5 py-2 flex items-center gap-3 sm:gap-10">
         <BrandLogo compact />
-        <div className="text-[13px] flex items-center gap-2">
+        <div className="text-[12px] sm:text-[13px] flex items-center gap-2 shrink-0">
           {mode === "sign-in" ? (
             <>
               <span className="hidden sm:inline text-[#5b6472]">
@@ -265,9 +265,10 @@ export function AuthHeader({ mode }: { mode: "sign-in" | "register" }) {
               </span>
               <Link
                 href="/register"
-                className={`group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white active:scale-[0.98] ${SPRING_EASE}`}
+                className={`group inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-3.5 sm:pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white active:scale-[0.98] ${SPRING_EASE}`}
               >
-                <span>Create an account</span>
+                <span className="sm:hidden">Register</span>
+                <span className="hidden sm:inline">Create an account</span>
                 <span
                   className={`w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105`}
                 >
@@ -343,8 +344,8 @@ export function PortalHeader({
 
   return (
     <>
-      <div className="sticky top-5 z-30 w-full px-4 pointer-events-none">
-        <header className="pointer-events-auto mx-auto w-full max-w-max rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-4 sm:gap-7">
+      <div className="sticky top-0 pt-5 z-30 w-full px-4 pointer-events-none">
+        <header className="pointer-events-auto mx-auto w-fit max-w-full rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-3 sm:gap-7">
           <BrandLogo compact />
 
           <nav className="hidden lg:flex items-center gap-1.5 text-[13px]">
