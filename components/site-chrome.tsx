@@ -212,10 +212,10 @@ export function PublicHeader() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/sign-in"
-              className={`group inline-flex items-center gap-3 rounded-full bg-[#151b26] text-white pl-5 pr-1.5 py-1.5 text-[13px] font-medium active:scale-[0.98] ${SPRING_EASE} hover:bg-[#232c3d]`}
+              className={`group inline-flex items-center gap-3 whitespace-nowrap shrink-0 rounded-full bg-[#151b26] text-white pl-5 pr-1.5 py-1.5 text-[13px] font-medium active:scale-[0.98] ${SPRING_EASE} hover:bg-[#232c3d]`}
             >
               <span>Sign In</span>
               <span
