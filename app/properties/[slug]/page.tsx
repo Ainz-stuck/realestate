@@ -6,6 +6,14 @@ import { useParams, useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { PROPERTIES } from "@/lib/portal-data";
+import {
+  BezelCard,
+  EyebrowPill,
+  MagneticButton,
+  Reveal,
+} from "@/components/luxury-primitives";
+
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const GALLERY_SLIDES = [
   { label: "01 / 08 · Exterior Facade", src: "/assets/844241f3d7828b37.png" },
@@ -39,264 +47,268 @@ function PropertyDetailsInner() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f6f3]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PortalHeader active="properties" />
 
-      <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-10">
-        {/* Breadcrumb */}
-        <nav className="flex flex-wrap items-center gap-2.5 text-[12px] text-[#576375] mb-5">
-          <Link href="/properties" className="hover:text-[#172033]">
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
+        <nav className="flex flex-wrap items-center gap-2.5 text-[12px] text-[#5b6472] mb-6">
+          <Link href="/properties" className="hover:text-[#151b26]">
             Properties
           </Link>
-          <span className="text-[#785921]">›</span>
+          <span className="text-[#b5945b]">›</span>
           <Link
             href={`/townships/${property.townshipSlug}`}
-            className="hover:text-[#172033]"
+            className="hover:text-[#151b26]"
           >
             {property.cityTag}
           </Link>
-          <span className="text-[#785921]">›</span>
-          <span className="text-[#172033] font-medium">{property.name}</span>
+          <span className="text-[#b5945b]">›</span>
+          <span className="text-[#151b26] font-medium">{property.name}</span>
         </nav>
 
-        {/* Property Hero Split Card */}
-        <section className="bg-white border border-[#e3e4e0] grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] mb-8">
-          <div className="relative h-[360px] sm:h-[480px] overflow-hidden">
-            <img
-              src={property.heroImage}
-              alt={property.name}
-              className="w-full h-full object-cover"
-            />
-            <span className="absolute top-5 left-5 bg-white px-3 py-1 text-[12px] font-bold tracking-[1px] uppercase text-[#172033]">
-              Featured Residence
-            </span>
-            <button
-              type="button"
-              onClick={() => toggleSaved(property.slug)}
-              aria-label={`Save ${property.name}`}
-              className="absolute top-5 right-5 bg-[#fffffff2] w-[39px] h-[39px] flex items-center justify-center text-[17px] text-[#172033] hover:bg-white cursor-pointer"
-            >
-              {isSaved ? "♥" : "♡"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setGalleryOpen(true)}
-              className="absolute bottom-5 left-5 bg-[#172033d9] hover:bg-[#172033] transition-colors h-[35px] px-4 text-[12px] text-white cursor-pointer"
-            >
-              01 / 08 · VIEW GALLERY
-            </button>
-          </div>
-
-          <div className="p-8 sm:p-10 flex flex-col justify-between">
-            <div>
-              <p className="text-[12px] font-bold tracking-[1.7px] uppercase text-[#785921] mb-2">
-                {property.location}
-              </p>
-              <h1 className="font-display text-[34px] sm:text-[38px] leading-[1.1] text-[#172033] mb-3.5">
-                {property.name}
-              </h1>
-              <p className="text-[14px] leading-[1.45] text-[#576375] mb-6">
-                {property.description}
-              </p>
-
-              <p className="text-[12px] tracking-[1px] uppercase text-[#576375] mb-1">
-                Starting price
-              </p>
-              <p className="font-display text-[27px] leading-[1.15] text-[#172033] mb-6">
-                {property.startingPrice}
-              </p>
-
-              <div className="grid grid-cols-3 border-y border-[#e3e4e0] py-4 mb-8">
-                <div className="pr-3 border-r border-[#e3e4e0]">
-                  <p className="text-[12px] tracking-[0.8px] uppercase text-[#576375] mb-1">
-                    Type
-                  </p>
-                  <p className="text-[12px] font-bold text-[#172033]">
-                    {property.type}
-                  </p>
-                </div>
-                <div className="px-3 border-r border-[#e3e4e0]">
-                  <p className="text-[12px] tracking-[0.8px] uppercase text-[#576375] mb-1">
-                    Units
-                  </p>
-                  <p className="text-[12px] font-bold text-[#172033]">
-                    {property.unitsRange}
-                  </p>
-                </div>
-                <div className="pl-3">
-                  <p className="text-[12px] tracking-[0.8px] uppercase text-[#576375] mb-1">
-                    Area
-                  </p>
-                  <p className="text-[12px] font-bold text-[#172033]">
-                    {property.areaRange}
-                  </p>
-                </div>
-              </div>
+        {/* Property Hero Split */}
+        <Reveal className="mb-12">
+          <BezelCard variant="light" innerClassName="grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-7 relative h-[360px] sm:h-[520px] overflow-hidden">
+              <img
+                src={property.heroImage}
+                alt={property.name}
+                className="w-full h-full object-cover"
+              />
+              <span className="absolute top-6 left-6 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-medium tracking-[0.2em] uppercase text-[#151b26]">
+                Featured Residence
+              </span>
+              <button
+                type="button"
+                onClick={() => toggleSaved(property.slug)}
+                aria-label={`Save ${property.name}`}
+                className={`absolute top-6 right-6 rounded-full bg-white/90 w-10 h-10 flex items-center justify-center text-[17px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE}`}
+              >
+                {isSaved ? "♥" : "♡"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(true)}
+                className={`absolute bottom-6 left-6 rounded-full bg-[#151b26]/85 hover:bg-[#151b26] px-5 py-2.5 text-[11px] font-medium tracking-[0.14em] uppercase text-white cursor-pointer ${SPRING_EASE}`}
+              >
+                01 / 08 · View Gallery
+              </button>
             </div>
 
-            <div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleReserve}
-                  className="bg-[#172033] hover:bg-[#24314c] transition-colors h-[48px] text-[12px] font-bold tracking-[0.4px] text-white cursor-pointer"
-                >
-                  RESERVE A UNIT
-                </button>
-                <button
-                  type="button"
-                  onClick={handleScheduleViewing}
-                  className="bg-white border border-[#172033] hover:bg-[#f6f6f3] transition-colors h-[48px] text-[12px] font-bold text-[#172033] cursor-pointer"
-                >
-                  SCHEDULE A VIEWING
-                </button>
-              </div>
-              {viewingToast && (
-                <p className="mt-3 text-[12px] text-[#607d68] font-semibold">
-                  ✓ Viewing request noted for {property.name}.{" "}
-                  <Link href="/reservations/details" className="underline text-[#785921]">
-                    Complete booking details →
-                  </Link>
+            <div className="lg:col-span-5 p-8 sm:p-11 flex flex-col justify-between">
+              <div>
+                <EyebrowPill className="mb-4">{property.location}</EyebrowPill>
+                <h1 className="font-display text-[40px] sm:text-[48px] leading-[1.04] text-[#151b26] mb-4">
+                  {property.name}
+                </h1>
+                <p className="text-[14px] leading-[1.6] text-[#5b6472] mb-8">
+                  {property.description}
                 </p>
-              )}
-            </div>
-          </div>
-        </section>
 
-        {/* Details Grid */}
-        <section className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-5 mb-8">
-          {/* Property Overview */}
-          <div className="bg-white border border-[#e3e4e0] p-7 flex flex-col justify-between">
-            <div>
-              <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-                Property Overview
-              </p>
-              <h2 className="font-display text-[25px] leading-[1.12] text-[#172033] mb-4">
-                Designed for modern city living.
+                <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
+                  Starting price
+                </p>
+                <p className="font-display text-[34px] leading-none text-[#151b26] mb-8">
+                  {property.startingPrice}
+                </p>
+
+                <div className="grid grid-cols-3 border-y border-[#151b26]/[0.08] py-4 mb-8">
+                  <div className="pr-3 border-r border-[#151b26]/[0.08]">
+                    <p className="text-[10px] tracking-[0.18em] uppercase text-[#5b6472] mb-1">
+                      Type
+                    </p>
+                    <p className="text-[13px] font-semibold text-[#151b26]">
+                      {property.type}
+                    </p>
+                  </div>
+                  <div className="px-3 border-r border-[#151b26]/[0.08]">
+                    <p className="text-[10px] tracking-[0.18em] uppercase text-[#5b6472] mb-1">
+                      Units
+                    </p>
+                    <p className="text-[13px] font-semibold text-[#151b26]">
+                      {property.unitsRange}
+                    </p>
+                  </div>
+                  <div className="pl-3">
+                    <p className="text-[10px] tracking-[0.18em] uppercase text-[#5b6472] mb-1">
+                      Area
+                    </p>
+                    <p className="text-[13px] font-semibold text-[#151b26]">
+                      {property.areaRange}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <MagneticButton
+                    type="button"
+                    onClick={handleReserve}
+                    variant="primary"
+                    className="flex-1"
+                  >
+                    Reserve a Unit
+                  </MagneticButton>
+                  <MagneticButton
+                    type="button"
+                    onClick={handleScheduleViewing}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Schedule Viewing
+                  </MagneticButton>
+                </div>
+                {viewingToast && (
+                  <p className="mt-3 text-[12px] text-[#5b6d5b] font-medium">
+                    ✓ Viewing request noted for {property.name}.{" "}
+                    <Link
+                      href="/reservations/details"
+                      className="underline text-[#785921]"
+                    >
+                      Complete booking details →
+                    </Link>
+                  </p>
+                )}
+              </div>
+            </div>
+          </BezelCard>
+        </Reveal>
+
+        {/* Details Bento */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 mb-12">
+          <Reveal className="lg:col-span-7">
+            <BezelCard variant="light" className="h-full" innerClassName="p-8 sm:p-10 h-full flex flex-col justify-between">
+              <div>
+                <EyebrowPill className="mb-4">Property Overview</EyebrowPill>
+                <h2 className="font-display text-[32px] leading-[1.1] text-[#151b26] mb-5">
+                  Designed for modern{" "}
+                  <span className="italic text-[#785921]">city living.</span>
+                </h2>
+                <div className="space-y-4 text-[14px] leading-[1.7] text-[#5b6472] mb-8">
+                  {property.overviewParagraphs.map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-[#151b26] p-7 text-white">
+                <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#d4bc8b] mb-2">
+                  Location
+                </p>
+                <h3 className="font-display text-[26px] leading-[1.12] text-white mb-2">
+                  {property.location.replace(" · ", ", ").replace(" City", "")}
+                </h3>
+                <p className="text-[13px] leading-[1.55] text-white/70 max-w-[440px]">
+                  {property.locationSummary}
+                </p>
+              </div>
+            </BezelCard>
+          </Reveal>
+
+          <Reveal delay={100} className="lg:col-span-5">
+            <BezelCard variant="light" className="h-full" innerClassName="p-8 sm:p-10 h-full">
+              <EyebrowPill className="mb-4">Lifestyle</EyebrowPill>
+              <h2 className="font-display text-[32px] leading-[1.1] text-[#151b26] mb-6">
+                Amenities
               </h2>
-              <div className="space-y-3 text-[12px] leading-[1.65] text-[#737b87] mb-7">
-                {property.overviewParagraphs.map((para, i) => (
-                  <p key={i}>{para}</p>
+
+              <div className="grid grid-cols-2 gap-3">
+                {property.amenities.map((amenity) => (
+                  <div
+                    key={amenity.name}
+                    className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#151b26]/[0.05] p-5 flex flex-col justify-between gap-2"
+                  >
+                    <span className="text-[16px] text-[#785921]">
+                      {amenity.icon}
+                    </span>
+                    <span className="text-[13px] font-medium text-[#151b26]">
+                      {amenity.name}
+                    </span>
+                  </div>
                 ))}
               </div>
-            </div>
-
-            <div className="bg-[#172033] p-7">
-              <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#d7c08c] mb-2">
-                Location
-              </p>
-              <h3 className="font-display text-[24px] leading-[1.13] text-white mb-2.5">
-                {property.location.replace(" · ", ", ").replace(" City", "")}
-              </h3>
-              <p className="text-[12px] leading-[1.45] text-[#bdc4ce] max-w-[438px]">
-                {property.locationSummary}
-              </p>
-            </div>
-          </div>
-
-          {/* Amenities */}
-          <div className="bg-white border border-[#e3e4e0] p-7">
-            <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-              Lifestyle
-            </p>
-            <h2 className="font-display text-[25px] leading-[1.12] text-[#172033] mb-6">
-              Amenities
-            </h2>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {property.amenities.map((amenity) => (
-                <div
-                  key={amenity.name}
-                  className="bg-[#efeee9] h-[77px] px-4 flex flex-col justify-center gap-1"
-                >
-                  <span className="text-[14px] text-[#785921]">
-                    {amenity.icon}
-                  </span>
-                  <span className="text-[12px] font-bold text-[#172033]">
-                    {amenity.name}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+            </BezelCard>
+          </Reveal>
         </section>
 
         {/* Bottom Reserve Bar */}
-        <section className="bg-white border border-[#e3e4e0] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="bg-[#eee9dc] w-[42px] h-[45px] flex items-center justify-center text-[16px] text-[#785921] shrink-0">
-              ✓
+        <Reveal delay={140}>
+          <BezelCard variant="cream" innerClassName="px-7 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
+              <div className="bg-[#151b26] text-[#d4bc8b] rounded-full w-11 h-11 flex items-center justify-center text-[16px] shrink-0">
+                ✓
+              </div>
+              <div>
+                <p className="font-display text-[22px] text-[#151b26]">
+                  Ready to make this your next home?
+                </p>
+                <p className="text-[13px] text-[#5b6472]">
+                  Select a unit and continue to reservation.
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-[14px] font-bold text-[#172033]">
-                Ready to make this your next home?
-              </p>
-              <p className="text-[12px] text-[#576375]">
-                Select a unit and continue to reservation.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleReserve}
-            className="bg-[#b89a5a] hover:bg-[#a6894b] transition-colors h-[43px] px-6 text-[12px] font-bold text-white cursor-pointer shrink-0"
-          >
-            CHECK AVAILABLE UNITS →
-          </button>
-        </section>
+            <MagneticButton type="button" onClick={handleReserve} variant="gold">
+              Check Available Units
+            </MagneticButton>
+          </BezelCard>
+        </Reveal>
       </main>
 
       {/* Gallery Modal */}
       {galleryOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#101827]/85 flex items-center justify-center p-6"
+          className="fixed inset-0 z-40 backdrop-blur-2xl bg-[#0e131b]/85 flex items-center justify-center p-6"
           onClick={() => setGalleryOpen(false)}
         >
           <div
-            className="bg-white max-w-[780px] w-full p-5"
+            className="max-w-[820px] w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[12px] font-bold tracking-[1.2px] uppercase text-[#785921]">
-                {property.name} · {GALLERY_SLIDES[galleryIndex].label}
-              </p>
-              <button
-                type="button"
-                onClick={() => setGalleryOpen(false)}
-                className="text-[14px] font-bold text-[#172033] px-2 py-1 cursor-pointer"
-              >
-                ✕ Close
-              </button>
-            </div>
-            <div className="h-[380px] w-full overflow-hidden mb-3">
-              <img
-                src={GALLERY_SLIDES[galleryIndex].src}
-                alt={GALLERY_SLIDES[galleryIndex].label}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() =>
-                  setGalleryIndex(
-                    (i) => (i - 1 + GALLERY_SLIDES.length) % GALLERY_SLIDES.length
-                  )
-                }
-                className="border border-[#e3e4e0] px-4 h-[36px] text-[12px] font-bold text-[#172033] cursor-pointer"
-              >
-                ← Previous
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setGalleryIndex((i) => (i + 1) % GALLERY_SLIDES.length)
-                }
-                className="bg-[#172033] px-4 h-[36px] text-[12px] font-bold text-white cursor-pointer"
-              >
-                Next →
-              </button>
-            </div>
+            <BezelCard variant="light" innerClassName="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#785921]">
+                  {property.name} · {GALLERY_SLIDES[galleryIndex].label}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setGalleryOpen(false)}
+                  className="rounded-full bg-[#151b26]/[0.05] px-4 py-1.5 text-[12px] font-medium text-[#151b26] cursor-pointer"
+                >
+                  ✕ Close
+                </button>
+              </div>
+              <div className="h-[380px] rounded-2xl w-full overflow-hidden mb-4">
+                <img
+                  src={GALLERY_SLIDES[galleryIndex].src}
+                  alt={GALLERY_SLIDES[galleryIndex].label}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <MagneticButton
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    setGalleryIndex(
+                      (i) =>
+                        (i - 1 + GALLERY_SLIDES.length) % GALLERY_SLIDES.length
+                    )
+                  }
+                >
+                  Previous
+                </MagneticButton>
+                <MagneticButton
+                  type="button"
+                  variant="primary"
+                  onClick={() =>
+                    setGalleryIndex((i) => (i + 1) % GALLERY_SLIDES.length)
+                  }
+                >
+                  Next
+                </MagneticButton>
+              </div>
+            </BezelCard>
           </div>
         </div>
       )}
@@ -310,7 +322,7 @@ export default function PropertyDetailsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f6f6f3] text-[14px] text-[#576375]">
+        <div className="min-h-[100dvh] flex items-center justify-center bg-[#fdfbf7] text-[14px] text-[#5b6472]">
           Loading residence details...
         </div>
       }

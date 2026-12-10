@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f6f3;
-  --foreground: #172033;
-  --navy: #172033;
-  --navy-deep: #101827;
-  --gold: #b89a5a;
-  --gold-light: #d5bd88;
+  --background: #fdfbf7;
+  --foreground: #151b26;
+  --navy: #151b26;
+  --navy-deep: #0e131b;
+  --gold: #b5945b;
+  --gold-light: #d4bc8b;
   --gold-dark: #785921;
-  --muted: #576375;
-  --border-warm: #e1e2de;
+  --sage: #5b6d5b;
+  --muted: #5b6472;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-42dot-sans), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
 }
 
 html {
@@ -34,8 +34,19 @@ body {
   font-family: var(--font-display);
 }
 
+/* Fixed subtle film-grain overlay for Editorial Luxury physical paper feel */
+.film-grain-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 @media print {
-  .no-print {
+  .no-print,
+  .film-grain-overlay {
     display: none !important;
   }
   body {

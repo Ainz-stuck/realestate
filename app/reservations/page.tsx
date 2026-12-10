@@ -7,6 +7,14 @@ import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
 import { FLOORS, getUnitsForFloor, type UnitItem } from "@/lib/portal-data";
+import {
+  BezelCard,
+  EyebrowPill,
+  MagneticButton,
+  Reveal,
+} from "@/components/luxury-primitives";
+
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export default function ReservationsPage() {
   const router = useRouter();
@@ -45,275 +53,283 @@ export default function ReservationsPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f6f3]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PortalHeader active="reservations" />
 
-      <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-10">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2.5 text-[12px] text-[#576375] mb-5">
-          <Link href="/properties" className="hover:text-[#172033]">
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
+        <nav className="flex items-center gap-2 text-[12px] text-[#5b6472] mb-6">
+          <Link href="/properties" className="hover:text-[#151b26]">
             Properties
           </Link>
-          <span className="text-[#785921]">›</span>
+          <span className="text-[#b5945b]">›</span>
           <Link
             href={`/properties/${selectedProperty.slug}`}
-            className="hover:text-[#172033]"
+            className="hover:text-[#151b26]"
           >
             {selectedProperty.name}
           </Link>
-          <span className="text-[#785921]">›</span>
-          <span className="text-[#172033] font-medium">Select Unit</span>
+          <span className="text-[#b5945b]">›</span>
+          <span className="text-[#151b26] font-medium">Select Unit</span>
         </nav>
 
-        {/* Progress Bar */}
-        <div className="mb-7">
+        <div className="mb-10">
           <ReservationProgress currentStep={2} />
         </div>
 
-        {/* Heading */}
-        <div className="mb-7">
-          <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-            {selectedProperty.name.toUpperCase()} · MCKINLEY WEST
-          </p>
-          <h1 className="font-display text-[32px] sm:text-[34px] leading-[1.12] text-[#172033] mb-2">
-            Select your unit.
-          </h1>
-          <p className="text-[14px] text-[#576375]">
-            Choose an available residence that matches your preferred floor, layout, and budget.
-          </p>
-        </div>
+        <Reveal>
+          <div className="mb-10">
+            <EyebrowPill className="mb-4">
+              {selectedProperty.name} · McKinley West
+            </EyebrowPill>
+            <h1 className="font-display text-[40px] sm:text-[50px] leading-[1.06] text-[#151b26] mb-2">
+              Select your <span className="italic text-[#785921]">unit.</span>
+            </h1>
+            <p className="text-[14px] text-[#5b6472]">
+              Choose an available residence that matches your preferred floor, layout, and budget.
+            </p>
+          </div>
+        </Reveal>
 
-        {/* Main 2-column content */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-5 items-start mb-7">
-          {/* Unit Selection Panel */}
-          <section className="bg-white border border-[#e1e2de] p-6">
-            {/* Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#e1e2de] mb-6">
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={unitTypeFilter}
-                  onChange={(e) => setUnitTypeFilter(e.target.value)}
-                  className="h-[40px] px-3 bg-white border border-[#e1e2de] text-[12px] text-[#172033] focus:outline-none cursor-pointer"
-                >
-                  <option value="All Unit Types">All Unit Types</option>
-                  <option value="Studio">Studio</option>
-                  <option value="1 Bedroom">1 Bedroom</option>
-                  <option value="2 Bedroom">2 Bedroom</option>
-                </select>
-                <select
-                  value={areaFilter}
-                  onChange={(e) => setAreaFilter(e.target.value)}
-                  className="h-[40px] px-3 bg-white border border-[#e1e2de] text-[12px] text-[#172033] focus:outline-none cursor-pointer"
-                >
-                  <option value="Any Area">Any Area</option>
-                  <option value="Under 50 sqm">Under 50 sqm</option>
-                  <option value="50+ sqm">50+ sqm</option>
-                </select>
-              </div>
-              <p className="text-[12px] font-bold text-[#607d68]">
-                ● {selectedFloor === "08" && unitTypeFilter === "All Unit Types" && areaFilter === "Any Area" ? 18 : availableUnitsCount} UNITS AVAILABLE
-              </p>
-            </div>
-
-            {/* Floor Picker */}
-            <div className="flex items-center justify-between mb-3.5">
-              <h2 className="font-display text-[20px] text-[#172033]">
-                Choose a floor
-              </h2>
-              <span className="text-[12px] text-[#576375]">
-                Tower A · 25 Floors
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 mb-7">
-              {FLOORS.map((floor) => {
-                const active = selectedFloor === floor;
-                return (
-                  <button
-                    key={floor}
-                    type="button"
-                    onClick={() => setSelectedFloor(floor)}
-                    className={`w-[57px] h-[59px] border flex flex-col items-center justify-center text-[12px] transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[#172033] border-[#172033] text-white"
-                        : "bg-white border-[#e1e2de] text-[#576375] hover:border-[#172033]"
-                    }`}
+        {/* Main Bento */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-7 items-start mb-10">
+          <Reveal>
+            <BezelCard variant="light" innerClassName="p-6 sm:p-8">
+              {/* Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#151b26]/[0.07] mb-7">
+                <div className="flex flex-wrap gap-2.5">
+                  <select
+                    value={unitTypeFilter}
+                    onChange={(e) => setUnitTypeFilter(e.target.value)}
+                    className="h-[40px] px-4 rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"
                   >
-                    <span className="uppercase text-[11px]">Floor</span>
-                    <span className="font-bold">{floor}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Available Units Header + Legend */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="font-display text-[20px] text-[#172033]">
-                Available units · Floor {selectedFloor}
-              </h2>
-              <div className="flex items-center gap-4 text-[12px] text-[#576375]">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-[9px] h-[9px] bg-white border border-[#e1e2de] inline-block" />
-                  Available
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-[9px] h-[9px] bg-[#b89a5a] border border-[#b89a5a] inline-block" />
-                  Selected
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-[9px] h-[9px] bg-[#dfe0dc] border border-[#dfe0dc] inline-block" />
-                  Sold
+                    <option value="All Unit Types">All Unit Types</option>
+                    <option value="Studio">Studio</option>
+                    <option value="1 Bedroom">1 Bedroom</option>
+                    <option value="2 Bedroom">2 Bedroom</option>
+                  </select>
+                  <select
+                    value={areaFilter}
+                    onChange={(e) => setAreaFilter(e.target.value)}
+                    className="h-[40px] px-4 rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"
+                  >
+                    <option value="Any Area">Any Area</option>
+                    <option value="Under 50 sqm">Under 50 sqm</option>
+                    <option value="50+ sqm">50+ sqm</option>
+                  </select>
+                </div>
+                <span className="rounded-full bg-[#eef4ee] px-3.5 py-1.5 text-[11px] font-medium text-[#5b6d5b]">
+                  ●{" "}
+                  {selectedFloor === "08" &&
+                  unitTypeFilter === "All Unit Types" &&
+                  areaFilter === "Any Area"
+                    ? 18
+                    : availableUnitsCount}{" "}
+                  Units Available
                 </span>
               </div>
-            </div>
 
-            {/* Unit Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
-              {filteredUnits.map((unit) => {
-                const isSelected = selectedUnit.id === unit.id;
-                const isSold = unit.status === "Sold";
-                return (
-                  <button
-                    key={unit.id}
-                    type="button"
-                    disabled={isSold}
-                    onClick={() => handleSelectUnit(unit)}
-                    className={`relative h-[115px] p-3 text-left transition-colors ${
-                      isSold
-                        ? "bg-[#ededeb] border border-[#e0e1dd] cursor-not-allowed"
-                        : isSelected
-                        ? "bg-[#f3eee2] border-2 border-[#b89a5a] cursor-pointer"
-                        : "bg-white border border-[#e1e2de] hover:border-[#b89a5a] cursor-pointer"
-                    }`}
-                  >
-                    <p
-                      className={`text-[12px] font-bold mb-1 ${
-                        isSold ? "text-[#576375]" : "text-[#172033]"
+              {/* Floor Picker */}
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-display text-[24px] text-[#151b26]">
+                  Choose a floor
+                </h2>
+                <span className="text-[12px] text-[#5b6472]">
+                  Tower A · 25 Floors
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2 mb-8">
+                {FLOORS.map((floor) => {
+                  const active = selectedFloor === floor;
+                  return (
+                    <button
+                      key={floor}
+                      type="button"
+                      onClick={() => setSelectedFloor(floor)}
+                      className={`w-[60px] h-[60px] rounded-2xl flex flex-col items-center justify-center text-[11px] cursor-pointer ${SPRING_EASE} ${
+                        active
+                          ? "bg-[#151b26] text-white"
+                          : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#151b26]"
                       }`}
                     >
-                      {unit.id}
-                    </p>
-                    <p className="text-[12px] text-[#576375] mb-1">
-                      {unit.type} · {unit.areaSqm} sqm
-                    </p>
-                    <p className="text-[12px] font-bold text-[#172033]">
-                      {unit.priceDisplay}
-                    </p>
-                    <span
-                      className={`absolute bottom-2.5 right-2.5 w-[7px] h-[7px] rounded-full ${
+                      <span className="uppercase text-[9px] tracking-[0.14em] opacity-75">
+                        Floor
+                      </span>
+                      <span className="font-semibold text-[13px]">{floor}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Units Header + Legend */}
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 className="font-display text-[24px] text-[#151b26]">
+                  Available units · Floor {selectedFloor}
+                </h2>
+                <div className="flex items-center gap-4 text-[12px] text-[#5b6472]">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-white ring-1 ring-[#151b26]/20 inline-block" />
+                    Available
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#b5945b] inline-block" />
+                    Selected
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#d7d5cf] inline-block" />
+                    Sold
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                {filteredUnits.map((unit) => {
+                  const isSelected = selectedUnit.id === unit.id;
+                  const isSold = unit.status === "Sold";
+                  return (
+                    <button
+                      key={unit.id}
+                      type="button"
+                      disabled={isSold}
+                      onClick={() => handleSelectUnit(unit)}
+                      className={`relative h-[120px] rounded-2xl p-4 text-left ${SPRING_EASE} ${
                         isSold
-                          ? "bg-[#b7b9b6]"
+                          ? "bg-[#efeee9] ring-1 ring-[#151b26]/[0.05] cursor-not-allowed opacity-70"
                           : isSelected
-                          ? "bg-[#b89a5a]"
-                          : "bg-[#607d68]"
+                          ? "bg-[#f8f4ec] ring-2 ring-[#b5945b] cursor-pointer"
+                          : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 hover:ring-[#b5945b] cursor-pointer"
                       }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Selected Residence Summary Card */}
-          <aside className="bg-[#172033] p-7 text-white">
-            <p className="text-[12px] font-bold tracking-[2px] uppercase text-[#d7c08c] mb-2">
-              Selected Residence
-            </p>
-            <h2 className="font-display text-[25px] leading-[1.12] text-white mb-1">
-              Unit {selectedUnit.id}
-            </h2>
-            <p className="text-[12px] text-[#bfc6d0] mb-5">
-              {selectedProperty.name} · Tower A
-            </p>
-
-            <div className="border-y border-[#ffffff21] py-4 space-y-3 text-[12px] mb-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[#c2ccdb]">Unit Type</span>
-                <span className="font-semibold text-white">
-                  {selectedUnit.type}
-                </span>
+                    >
+                      <p
+                        className={`text-[13px] font-semibold mb-1 ${
+                          isSold ? "text-[#5b6472]" : "text-[#151b26]"
+                        }`}
+                      >
+                        {unit.id}
+                      </p>
+                      <p className="text-[12px] text-[#5b6472] mb-1">
+                        {unit.type} · {unit.areaSqm} sqm
+                      </p>
+                      <p className="text-[13px] font-semibold text-[#151b26]">
+                        {unit.priceDisplay}
+                      </p>
+                      <span
+                        className={`absolute bottom-3 right-3 w-2 h-2 rounded-full ${
+                          isSold
+                            ? "bg-[#b7b9b6]"
+                            : isSelected
+                            ? "bg-[#b5945b]"
+                            : "bg-[#5b6d5b]"
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#c2ccdb]">Floor</span>
-                <span className="font-semibold text-white">
-                  {selectedUnit.floor}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#c2ccdb]">Floor Area</span>
-                <span className="font-semibold text-white">
-                  {selectedUnit.areaSqm} sqm
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#c2ccdb]">Orientation</span>
-                <span className="font-semibold text-white">
-                  {selectedUnit.orientation}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#c2ccdb]">Availability</span>
-                <span className="font-semibold text-[#d7c08c]">
-                  {selectedUnit.status}
-                </span>
-              </div>
-            </div>
+            </BezelCard>
+          </Reveal>
 
-            <p className="text-[12px] tracking-[0.8px] uppercase text-[#c2ccdb] mb-1">
-              Indicative Price
-            </p>
-            <p className="font-display text-[27px] leading-[1.15] text-white mb-5">
-              {selectedUnit.priceDisplay}
-            </p>
+          {/* Selected Residence Summary */}
+          <Reveal delay={100}>
+            <BezelCard variant="dark" innerClassName="p-7 sm:p-8">
+              <EyebrowPill tone="dark" className="mb-4">
+                Selected Residence
+              </EyebrowPill>
+              <h2 className="font-display text-[30px] leading-[1.1] text-white mb-1">
+                Unit {selectedUnit.id}
+              </h2>
+              <p className="text-[12px] text-white/65 mb-6">
+                {selectedProperty.name} · Tower A
+              </p>
 
-            <button
-              type="button"
-              onClick={() => router.push("/reservations/details")}
-              className="w-full h-[46px] bg-[#b89a5a] hover:bg-[#a6894b] transition-colors text-[12px] font-bold text-white cursor-pointer mb-3.5"
-            >
-              CONTINUE TO RESERVATION →
-            </button>
+              <div className="border-y border-white/10 py-4 space-y-3 text-[13px] mb-6">
+                <div className="flex items-center justify-between">
+                  <span className="text-white/60">Unit Type</span>
+                  <span className="font-medium text-white">{selectedUnit.type}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-white/60">Floor</span>
+                  <span className="font-medium text-white">{selectedUnit.floor}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-white/60">Floor Area</span>
+                  <span className="font-medium text-white">
+                    {selectedUnit.areaSqm} sqm
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-white/60">Orientation</span>
+                  <span className="font-medium text-white">
+                    {selectedUnit.orientation}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-white/60">Availability</span>
+                  <span className="font-medium text-[#d4bc8b]">
+                    {selectedUnit.status}
+                  </span>
+                </div>
+              </div>
 
-            <p className="text-[12px] leading-[1.45] text-[#c2ccdb]">
-              Final pricing and payment terms are subject to verification by a Megaworld property specialist.
-            </p>
-          </aside>
+              <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
+                Indicative Price
+              </p>
+              <p className="font-display text-[34px] leading-none text-white mb-6">
+                {selectedUnit.priceDisplay}
+              </p>
+
+              <MagneticButton
+                type="button"
+                onClick={() => router.push("/reservations/details")}
+                variant="gold"
+                className="w-full mb-4"
+              >
+                Continue to Reservation
+              </MagneticButton>
+
+              <p className="text-[12px] leading-[1.5] text-white/60">
+                Final pricing and payment terms are subject to verification by a Megaworld property specialist.
+              </p>
+            </BezelCard>
+          </Reveal>
         </div>
 
         {/* Info Strip */}
-        <section className="bg-white border border-[#e1e2de] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#e1e2de]">
-          {[
-            {
-              icon: "✓",
-              title: "Secure Selection",
-              desc: "Your selected unit is shown clearly before reservation.",
-            },
-            {
-              icon: "₱",
-              title: "Transparent Pricing",
-              desc: "Review the indicative price before continuing.",
-            },
-            {
-              icon: "♧",
-              title: "Property Specialist",
-              desc: "A specialist can assist with your reservation.",
-            },
-          ].map((item) => (
-            <div key={item.title} className="p-5 flex items-start gap-3">
-              <span className="text-[15px] text-[#785921] mt-0.5">
-                {item.icon}
-              </span>
-              <div>
-                <p className="text-[12px] font-bold text-[#172033] mb-1">
-                  {item.title}
-                </p>
-                <p className="text-[12px] text-[#576375] max-w-[200px]">
-                  {item.desc}
-                </p>
+        <Reveal delay={140}>
+          <BezelCard variant="light" innerClassName="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#151b26]/[0.07]">
+            {[
+              {
+                icon: "✓",
+                title: "Secure Selection",
+                desc: "Your selected unit is shown clearly before reservation.",
+              },
+              {
+                icon: "₱",
+                title: "Transparent Pricing",
+                desc: "Review the indicative price before continuing.",
+              },
+              {
+                icon: "♧",
+                title: "Property Specialist",
+                desc: "A specialist can assist with your reservation.",
+              },
+            ].map((item) => (
+              <div key={item.title} className="p-6 flex items-start gap-3.5">
+                <span className="text-[16px] text-[#785921] mt-0.5">
+                  {item.icon}
+                </span>
+                <div>
+                  <p className="text-[13px] font-semibold text-[#151b26] mb-1">
+                    {item.title}
+                  </p>
+                  <p className="text-[12px] text-[#5b6472] max-w-[210px]">
+                    {item.desc}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
-        </section>
+            ))}
+          </BezelCard>
+        </Reveal>
       </main>
 
       <PortalFooter />

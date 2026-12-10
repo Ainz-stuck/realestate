@@ -3,33 +3,44 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { PortalProvider } from "@/components/portal-provider";
 
-const inter = localFont({
-  src: "./fonts/inter.woff2",
-  variable: "--font-inter",
+const jakarta = localFont({
+  src: "./fonts/plus-jakarta-sans.woff2",
+  variable: "--font-jakarta",
   weight: "400 700",
   display: "swap",
 });
 
-const fortyTwoDotSans = localFont({
-  src: "./fonts/42dot-sans.woff2",
-  variable: "--font-42dot-sans",
-  weight: "400 700",
+const cormorant = localFont({
+  src: [
+    {
+      path: "./fonts/cormorant-garamond.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "./fonts/cormorant-garamond-italic.woff2",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
+  variable: "--font-cormorant",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Megaworld Residences | Property Discovery Portal",
+  title: "Megaworld Residences | Architectural Living & Private Estates",
   description:
-    "Discover thoughtfully designed residences within vibrant Megaworld townships built for the way you live, work, and play.",
+    "Curated urban residences within master-planned Megaworld townships crafted for elevated living.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${fortyTwoDotSans.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${cormorant.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#f6f6f3] text-[#172033]">
+      <body className="min-h-full flex flex-col bg-[#fdfbf7] text-[#151b26] selection:bg-[#b5945b]/20 selection:text-[#151b26]">
+        <div aria-hidden="true" className="film-grain-overlay" />
         <PortalProvider>{children}</PortalProvider>
       </body>
     </html>

@@ -5,6 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DarkFooter, PublicHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import {
+  ArrowGlyph,
+  BezelCard,
+  EyebrowPill,
+  MagneticButton,
+  MagneticLink,
+  Reveal,
+} from "@/components/luxury-primitives";
+
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const FEATURED_HOME_CARDS = [
   {
@@ -12,16 +22,20 @@ const FEATURED_HOME_CARDS = [
     location: "General Trias, Cavite",
     name: "Maple Grove Park Village",
     description:
-      "A modern residential community within Maple Grove, surrounded by parks and lifestyle destinations.",
+      "A modern residential community within Maple Grove, surrounded by landscaped parks and lifestyle destinations.",
     image: "/assets/001f05be9a132270.png",
+    spanClass: "lg:col-span-7",
+    imageHeight: "h-[320px] lg:h-[400px]",
   },
   {
     slug: "arcovia-city",
     location: "Pasig City",
     name: "ArcoVia City",
     description:
-      "A vibrant integrated community combining residences, offices, retail, dining, and entertainment.",
+      "A vibrant integrated community combining residences, offices, retail, dining, and entertainment along C-5.",
     image: "/assets/9f0745c6286a1480.png",
+    spanClass: "lg:col-span-5",
+    imageHeight: "h-[280px] lg:h-[300px]",
   },
   {
     slug: "arden-botanical-village",
@@ -30,6 +44,8 @@ const FEATURED_HOME_CARDS = [
     description:
       "A nature-oriented residential destination within the Arden Botanical Estate township.",
     image: "/assets/fae884e2af3e7667.png",
+    spanClass: "lg:col-span-12",
+    imageHeight: "h-[280px] lg:h-[340px]",
   },
 ];
 
@@ -41,6 +57,7 @@ const HOME_TOWNSHIP_CARDS = [
     description:
       "An integrated urban community bringing together residences, offices, dining, shopping and entertainment.",
     image: "/assets/cdca06db4d59ee39.png",
+    spanClass: "lg:col-span-7 lg:row-span-2 min-h-[340px] lg:min-h-[520px]",
   },
   {
     slug: "arcovia-city",
@@ -48,6 +65,7 @@ const HOME_TOWNSHIP_CARDS = [
     name: "ArcoVia City",
     description: "A vibrant lifestyle destination along C-5.",
     image: "/assets/4e71311f6bbf0fe0.png",
+    spanClass: "lg:col-span-5 min-h-[250px]",
   },
   {
     slug: "forbes-town",
@@ -55,6 +73,7 @@ const HOME_TOWNSHIP_CARDS = [
     name: "Forbes Town",
     description: "A premium destination for dining, leisure and urban living.",
     image: "/assets/ffa5b5aa13cc633a.png",
+    spanClass: "lg:col-span-5 min-h-[250px]",
   },
 ];
 
@@ -78,255 +97,298 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f7f7f5]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PublicHeader />
 
-      {/* Hero Section */}
-      <section className="relative w-full h-[560px] lg:h-[610px] overflow-hidden bg-[#172033]">
-        <img
-          src="/assets/d4e21bf87d5bc14f.png"
-          alt="Megaworld Residences skyline"
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-        />
-        <img
-          src="/assets/9f49c4b4f8a733ba.png"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-        />
-        <div className="relative z-10 max-w-[1280px] mx-auto px-6 h-full flex items-center">
-          <div className="max-w-[580px] pb-8">
-            <div className="flex items-center gap-4 mb-6">
-              <span className="w-[34px] h-px bg-[#d5bd88]" />
-              <p className="text-[14px] font-bold tracking-[3px] uppercase text-[#d5bd88]">
-                Megaworld Residences
-              </p>
+      {/* Editorial Split + Architectural Hero */}
+      <section className="relative pt-10 pb-24 lg:pt-14 lg:pb-32 px-4 sm:px-8">
+        <div className="max-w-[1320px] mx-auto">
+          <BezelCard variant="dark" innerClassName="relative min-h-[72dvh] flex items-end p-8 sm:p-14 lg:p-20">
+            <img
+              src="/assets/d4e21bf87d5bc14f.png"
+              alt="Megaworld Residences skyline"
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+            <img
+              src="/assets/9f49c4b4f8a733ba.png"
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0e131b]/85 via-[#151b26]/35 to-transparent pointer-events-none" />
+
+            <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
+              <div className="lg:col-span-8">
+                <EyebrowPill tone="dark" className="mb-7">
+                  Megaworld Residences
+                </EyebrowPill>
+                <h1 className="font-display text-[48px] sm:text-[68px] lg:text-[84px] leading-[0.98] tracking-[-0.02em] text-white mb-6">
+                  Find a place
+                  <br />
+                  to call <span className="italic text-[#d4bc8b]">home.</span>
+                </h1>
+                <p className="text-[15px] sm:text-[17px] leading-[1.6] text-white/75 max-w-[490px] mb-10">
+                  Discover thoughtfully designed residences within vibrant communities built for the way you live, work, and play.
+                </p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <MagneticLink href="/properties" variant="gold">
+                    Explore Residences
+                  </MagneticLink>
+                  <MagneticLink href="/townships" variant="ghost-dark">
+                    Browse Townships
+                  </MagneticLink>
+                </div>
+              </div>
+
+              <div className="lg:col-span-4 lg:text-right text-white/70 text-[12px] space-y-1.5">
+                <p className="uppercase tracking-[0.22em] text-[#d4bc8b] text-[10px]">
+                  Curated Portfolio
+                </p>
+                <p className="font-display text-[28px] text-white leading-tight">
+                  24 Private Enclaves
+                </p>
+                <p>Across Metro Manila, Luzon &amp; Visayas</p>
+              </div>
             </div>
-            <h1 className="font-display text-[44px] sm:text-[58px] leading-[1.08] tracking-[-1.5px] text-white mb-6">
-              Find a place
-              <br />
-              to call <span className="text-[#d5bd88]">home.</span>
-            </h1>
-            <p className="text-[16px] leading-[1.45] text-[#d7dce4] max-w-[486px] mb-9">
-              Discover thoughtfully designed residences within vibrant communities built for the way you live, work, and play.
-            </p>
-            <div className="flex flex-wrap items-center gap-3.5">
-              <Link
-                href="/properties"
-                className="bg-[#b89a5a] hover:bg-[#a6894b] transition-colors h-[52px] px-7 flex items-center justify-center text-[14px] font-bold text-white"
+          </BezelCard>
+
+          {/* Double-Bezel Search Bar */}
+          <Reveal delay={120} className="relative z-20 max-w-[1060px] mx-auto -mt-12 px-2 sm:px-6">
+            <BezelCard variant="light" innerClassName="p-5 sm:p-6">
+              <form
+                onSubmit={handleSearch}
+                className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] items-center gap-6 md:gap-0"
               >
-                Explore Residences
-              </Link>
-              <Link
-                href="/townships"
-                className="border border-[#ffffff8c] hover:bg-white/10 transition-colors h-[52px] px-7 flex items-center justify-center text-[14px] font-semibold text-white"
-              >
-                Browse Townships
-              </Link>
-            </div>
-          </div>
+                <div className="md:px-5 md:border-r md:border-[#151b26]/10">
+                  <label
+                    htmlFor="home-location"
+                    className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-1.5"
+                  >
+                    Location
+                  </label>
+                  <select
+                    id="home-location"
+                    value={locationFilter}
+                    onChange={(e) => setLocationFilter(e.target.value)}
+                    className="w-full bg-transparent text-[14px] font-medium text-[#151b26] focus:outline-none cursor-pointer"
+                  >
+                    <option value="Metro Manila">Metro Manila</option>
+                    <option value="Taguig">Taguig City</option>
+                    <option value="Pasig">Pasig City</option>
+                    <option value="Quezon City">Quezon City</option>
+                    <option value="Cavite">Cavite</option>
+                  </select>
+                </div>
+
+                <div className="md:px-6 md:border-r md:border-[#151b26]/10">
+                  <label
+                    htmlFor="home-type"
+                    className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-1.5"
+                  >
+                    Property Type
+                  </label>
+                  <select
+                    id="home-type"
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    className="w-full bg-transparent text-[14px] text-[#5b6472] focus:outline-none cursor-pointer"
+                  >
+                    <option value="All property types">All property types</option>
+                    <option value="Condominium">Condominium</option>
+                    <option value="House & Lot">House &amp; Lot</option>
+                    <option value="Commercial">Commercial</option>
+                  </select>
+                </div>
+
+                <div className="md:px-6">
+                  <label
+                    htmlFor="home-availability"
+                    className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-1.5"
+                  >
+                    Availability
+                  </label>
+                  <select
+                    id="home-availability"
+                    value={availabilityFilter}
+                    onChange={(e) => setAvailabilityFilter(e.target.value)}
+                    className="w-full bg-transparent text-[14px] text-[#5b6472] focus:outline-none cursor-pointer"
+                  >
+                    <option value="Pre-selling / Ready">Pre-selling / Ready</option>
+                    <option value="Pre-selling">Pre-selling</option>
+                    <option value="Ready for Occupancy">Ready for Occupancy</option>
+                    <option value="Newly Launched">Newly Launched</option>
+                  </select>
+                </div>
+
+                <MagneticButton type="submit" variant="primary" className="w-full md:w-auto">
+                  Search Properties
+                </MagneticButton>
+              </form>
+            </BezelCard>
+          </Reveal>
         </div>
       </section>
 
-      {/* Floating Search Bar */}
-      <div className="relative z-20 max-w-[1080px] w-full mx-auto px-6 -mt-[55px]">
-        <form
-          onSubmit={handleSearch}
-          className="bg-white shadow-[0px_15px_20px_rgba(23,32,51,0.13)] grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] items-center p-6 md:px-7 md:py-6 gap-5 md:gap-0"
-        >
-          <div className="md:pr-6 md:border-r md:border-[#e5e5e1]">
-            <label
-              htmlFor="home-location"
-              className="block text-[10px] font-bold tracking-[1.3px] uppercase text-[#5c697a] mb-1.5"
-            >
-              Location
-            </label>
-            <select
-              id="home-location"
-              value={locationFilter}
-              onChange={(e) => setLocationFilter(e.target.value)}
-              className="w-full bg-transparent text-[14px] font-semibold text-[#172033] focus:outline-none cursor-pointer"
-            >
-              <option value="Metro Manila">Metro Manila</option>
-              <option value="Taguig">Taguig City</option>
-              <option value="Pasig">Pasig City</option>
-              <option value="Quezon City">Quezon City</option>
-              <option value="Cavite">Cavite</option>
-            </select>
-          </div>
-
-          <div className="md:px-6 md:border-r md:border-[#e5e5e1]">
-            <label
-              htmlFor="home-type"
-              className="block text-[10px] font-bold tracking-[1.3px] uppercase text-[#5c697a] mb-1.5"
-            >
-              Property Type
-            </label>
-            <select
-              id="home-type"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="w-full bg-transparent text-[14px] font-normal text-[#5c697a] focus:outline-none cursor-pointer"
-            >
-              <option value="All property types">All property types</option>
-              <option value="Condominium">Condominium</option>
-              <option value="House & Lot">House &amp; Lot</option>
-              <option value="Commercial">Commercial</option>
-            </select>
-          </div>
-
-          <div className="md:px-6">
-            <label
-              htmlFor="home-availability"
-              className="block text-[10px] font-bold tracking-[1.3px] uppercase text-[#5c697a] mb-1.5"
-            >
-              Availability
-            </label>
-            <select
-              id="home-availability"
-              value={availabilityFilter}
-              onChange={(e) => setAvailabilityFilter(e.target.value)}
-              className="w-full bg-transparent text-[14px] font-normal text-[#5c697a] focus:outline-none cursor-pointer"
-            >
-              <option value="Pre-selling / Ready">Pre-selling / Ready</option>
-              <option value="Pre-selling">Pre-selling</option>
-              <option value="Ready for Occupancy">Ready for Occupancy</option>
-              <option value="Newly Launched">Newly Launched</option>
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            className="bg-[#172033] hover:bg-[#24314c] transition-colors h-[52px] px-5 text-[14px] font-bold text-white cursor-pointer whitespace-nowrap"
-          >
-            Search Properties
-          </button>
-        </form>
-      </div>
-
-      {/* Featured Residences */}
-      <section id="featured" className="w-full py-20 lg:py-24">
-        <div className="max-w-[1280px] mx-auto px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="text-[10px] font-bold tracking-[2.5px] uppercase text-[#785921] mb-3">
-                Explore our collection
-              </p>
-              <h2 className="font-display text-[34px] sm:text-[38px] leading-[1.13] tracking-[-0.5px] text-[#172033]">
-                Featured Residences
-              </h2>
+      {/* Featured Residences — Asymmetrical Bento */}
+      <section id="featured" className="py-24 lg:py-36 px-4 sm:px-8">
+        <div className="max-w-[1320px] mx-auto">
+          <Reveal>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+              <div>
+                <EyebrowPill className="mb-5">Explore our collection</EyebrowPill>
+                <h2 className="font-display text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.02em] text-[#151b26]">
+                  Featured <span className="italic text-[#785921]">Residences</span>
+                </h2>
+              </div>
+              <MagneticLink href="/properties" variant="outline">
+                View All Residences
+              </MagneticLink>
             </div>
-            <Link
-              href="/properties"
-              className="inline-block border-b border-[#b89a5a] pb-2 text-[14px] font-bold text-[#172033] hover:text-[#785921] transition-colors self-start sm:self-auto"
-            >
-              VIEW ALL RESIDENCES →
-            </Link>
-          </div>
+          </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[22px]">
-            {FEATURED_HOME_CARDS.map((card) => {
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+            {FEATURED_HOME_CARDS.map((card, idx) => {
               const isSaved = savedSlugs.includes(card.slug);
               return (
-                <article
+                <Reveal
                   key={card.slug}
-                  className="bg-white border border-[#ecece8] flex flex-col overflow-hidden group"
+                  delay={idx * 90}
+                  className={`col-span-1 ${card.spanClass}`}
                 >
-                  <div className="relative h-[250px] w-full overflow-hidden">
-                    <img
-                      src={card.image}
-                      alt={card.name}
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                    />
-                    <span className="absolute top-4 left-4 bg-white px-2.5 py-1 text-[12px] font-bold tracking-[1px] uppercase text-[#172033]">
-                      Featured
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleSaved(card.slug)}
-                      aria-label={`Save ${card.name}`}
-                      className="absolute top-3.5 right-3.5 bg-[#ffffffeb] w-[34px] h-[37px] flex items-center justify-center text-[17px] text-[#172033] hover:bg-white cursor-pointer"
+                  <BezelCard
+                    variant="light"
+                    className="h-full"
+                    innerClassName={`h-full flex flex-col group ${
+                      idx === 2 ? "lg:grid lg:grid-cols-12" : ""
+                    }`}
+                  >
+                    <div
+                      className={`relative overflow-hidden ${
+                        idx === 2
+                          ? "lg:col-span-7 h-[280px] lg:h-[340px]"
+                          : card.imageHeight
+                      }`}
                     >
-                      {isSaved ? "♥" : "♡"}
-                    </button>
-                  </div>
-
-                  <div className="p-6 flex-1 flex flex-col">
-                    <p className="text-[12px] font-bold tracking-[1.2px] uppercase text-[#785921] mb-1.5">
-                      {card.location}
-                    </p>
-                    <h3 className="font-display text-[23px] leading-[1.13] text-[#172033] mb-2.5">
-                      {card.name}
-                    </h3>
-                    <p className="text-[14px] leading-[1.45] text-[#5c697a] mb-6 flex-1">
-                      {card.description}
-                    </p>
-                    <div className="pt-4 border-t border-[#e5e5e1] flex items-center justify-between text-[14px] font-bold">
-                      <Link
-                        href={`/properties/${card.slug}`}
-                        className="text-[#172033] hover:text-[#785921] transition-colors"
+                      <img
+                        src={card.image}
+                        alt={card.name}
+                        className={`w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.03]`}
+                      />
+                      <span className="absolute top-5 left-5 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-medium tracking-[0.2em] uppercase text-[#151b26]">
+                        Featured
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleSaved(card.slug)}
+                        aria-label={`Save ${card.name}`}
+                        className={`absolute top-5 right-5 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE} active:scale-95`}
                       >
-                        Explore residences
-                      </Link>
-                      <Link
-                        href={`/properties/${card.slug}`}
-                        className="text-[#785921] hover:underline"
-                      >
-                        VIEW →
-                      </Link>
+                        {isSaved ? "♥" : "♡"}
+                      </button>
                     </div>
-                  </div>
-                </article>
+
+                    <div
+                      className={`p-7 sm:p-9 flex flex-col justify-between ${
+                        idx === 2 ? "lg:col-span-5" : "flex-1"
+                      }`}
+                    >
+                      <div>
+                        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-2.5">
+                          {card.location}
+                        </p>
+                        <h3 className="font-display text-[28px] sm:text-[32px] leading-[1.1] text-[#151b26] mb-3">
+                          {card.name}
+                        </h3>
+                        <p className="text-[14px] leading-[1.6] text-[#5b6472] mb-8">
+                          {card.description}
+                        </p>
+                      </div>
+
+                      <div className="pt-5 border-t border-[#151b26]/[0.07] flex items-center justify-between">
+                        <Link
+                          href={`/properties/${card.slug}`}
+                          className="text-[13px] font-medium text-[#151b26] hover:text-[#785921] transition-colors"
+                        >
+                          Explore residences
+                        </Link>
+                        <Link
+                          href={`/properties/${card.slug}`}
+                          className={`group/btn inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.04] pl-4 pr-1.5 py-1.5 text-[12px] font-medium text-[#785921] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                        >
+                          <span>View</span>
+                          <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
+                            <ArrowGlyph />
+                          </span>
+                        </Link>
+                      </div>
+                    </div>
+                  </BezelCard>
+                </Reveal>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* Explore Our Townships */}
-      <section className="w-full bg-[#172033] py-20 lg:py-24">
-        <div className="max-w-[1280px] mx-auto px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="text-[10px] font-bold tracking-[2.5px] uppercase text-[#d5bd88] mb-3">
-                Live · Work · Play
-              </p>
-              <h2 className="font-display text-[34px] sm:text-[38px] leading-[1.13] tracking-[-0.5px] text-white">
-                Explore Our Townships
-              </h2>
+      {/* Explore Our Townships — Dark Editorial Luxury Bento */}
+      <section className="w-full bg-[#151b26] py-24 lg:py-36 px-4 sm:px-8">
+        <div className="max-w-[1320px] mx-auto">
+          <Reveal>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+              <div>
+                <EyebrowPill tone="dark" className="mb-5">
+                  Live · Work · Play
+                </EyebrowPill>
+                <h2 className="font-display text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.02em] text-white">
+                  Explore Our <span className="italic text-[#d4bc8b]">Townships</span>
+                </h2>
+              </div>
+              <MagneticLink href="/townships" variant="ghost-dark">
+                Explore All Townships
+              </MagneticLink>
             </div>
-            <Link
-              href="/townships"
-              className="inline-block border-b border-[#b89a5a] pb-2 text-[14px] font-bold text-white hover:text-[#d5bd88] transition-colors self-start sm:self-auto"
-            >
-              EXPLORE ALL →
-            </Link>
-          </div>
+          </Reveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr_1fr] gap-[18px]">
-            {HOME_TOWNSHIP_CARDS.map((township) => (
-              <Link
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {HOME_TOWNSHIP_CARDS.map((township, idx) => (
+              <Reveal
                 key={township.slug}
-                href={`/townships/${township.slug}`}
-                className="relative h-[338px] overflow-hidden group block"
+                delay={idx * 90}
+                className={`col-span-1 ${township.spanClass}`}
               >
-                <img
-                  src={township.image}
-                  alt={township.name}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#101827]/75 via-[#101827]/20 to-transparent" />
-                <div className="relative z-10 h-full p-6 flex flex-col justify-end">
-                  <p className="text-[12px] font-bold tracking-[1.5px] uppercase text-[#d5bd88] mb-1.5">
-                    {township.location}
-                  </p>
-                  <h3 className="font-display text-[27px] leading-[1.15] text-white mb-2">
-                    {township.name}
-                  </h3>
-                  <p className="text-[14px] leading-[1.45] text-[#d3d8df]">
-                    {township.description}
-                  </p>
-                </div>
-              </Link>
+                <BezelCard variant="dark" className="h-full" innerClassName="relative h-full min-h-[260px] group">
+                  <Link
+                    href={`/townships/${township.slug}`}
+                    className="block relative h-full min-h-[260px]"
+                  >
+                    <img
+                      src={township.image}
+                      alt={township.name}
+                      className={`absolute inset-0 w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.03]`}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0e131b]/85 via-[#0e131b]/25 to-transparent" />
+                    <div className="relative z-10 h-full p-7 sm:p-9 flex flex-col justify-end">
+                      <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#d4bc8b] mb-2">
+                        {township.location}
+                      </p>
+                      <div className="flex items-end justify-between gap-4">
+                        <div>
+                          <h3 className="font-display text-[28px] sm:text-[34px] leading-[1.08] text-white mb-2">
+                            {township.name}
+                          </h3>
+                          <p className="text-[14px] leading-[1.55] text-white/75 max-w-[440px]">
+                            {township.description}
+                          </p>
+                        </div>
+                        <span
+                          className={`w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0 ${SPRING_EASE} group-hover:translate-x-1 group-hover:-translate-y-0.5 group-hover:bg-[#b5945b]`}
+                        >
+                          <ArrowGlyph />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                </BezelCard>
+              </Reveal>
             ))}
           </div>
         </div>

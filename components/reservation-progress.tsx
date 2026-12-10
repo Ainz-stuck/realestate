@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
+
 export function ReservationProgress({
   currentStep,
   variant = "card",
@@ -27,33 +29,33 @@ export function ReservationProgress({
           <div key={step.num} className="flex items-center gap-3 sm:gap-4">
             <Link
               href={step.href}
-              className="flex items-center gap-2.5 group"
+              className={`flex items-center gap-2.5 group ${SPRING_EASE}`}
             >
               <span
-                className={`h-[33px] w-[29px] rounded-full flex items-center justify-center text-[12px] font-semibold border transition-colors ${
+                className={`h-8 w-8 rounded-full flex items-center justify-center text-[12px] font-medium ring-1 ${SPRING_EASE} ${
                   isDone
-                    ? "bg-[#eee8d9] border-[#b89a5a] text-[#785921]"
+                    ? "bg-[#f3ece0] ring-[#b5945b]/40 text-[#785921]"
                     : isActive
-                    ? "bg-[#172033] border-[#172033] text-white font-bold"
-                    : "bg-white border-[#d3d5d0] text-[#576375]"
+                    ? "bg-[#151b26] ring-[#151b26] text-white"
+                    : "bg-white ring-[#151b26]/10 text-[#5b6472]"
                 }`}
               >
                 {isDone ? "✓" : step.num}
               </span>
               <span
-                className={`text-[12px] ${
+                className={`text-[12px] tracking-[0.02em] ${
                   isDone
-                    ? "font-semibold text-[#785921]"
+                    ? "font-medium text-[#785921]"
                     : isActive
-                    ? "font-bold text-[#172033]"
-                    : "font-semibold text-[#576375]"
+                    ? "font-semibold text-[#151b26]"
+                    : "font-normal text-[#5b6472]"
                 }`}
               >
                 {step.label}
               </span>
             </Link>
             {index < steps.length - 1 && (
-              <div className="hidden sm:block w-[60px] lg:w-[75px] h-px bg-[#e1e2de]" />
+              <div className="hidden sm:block w-12 lg:w-16 h-px bg-[#151b26]/10" />
             )}
           </div>
         );
@@ -66,6 +68,10 @@ export function ReservationProgress({
   }
 
   return (
-    <div className="bg-white border border-[#e1e2de] px-6 py-4">{inner}</div>
+    <div className="p-1.5 rounded-[1.5rem] bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.06]">
+      <div className="rounded-[calc(1.5rem-0.375rem)] bg-white px-6 py-4 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9)]">
+        {inner}
+      </div>
+    </div>
   );
 }

@@ -4,6 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
+import {
+  BezelCard,
+  EyebrowPill,
+  MagneticButton,
+  Reveal,
+} from "@/components/luxury-primitives";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -18,83 +24,80 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f7f7f5]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <AuthHeader mode="sign-in" />
 
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-2 border-t border-[#e9e9e6]">
-        {/* Left Visual Side */}
-        <section className="relative min-h-[460px] lg:min-h-[820px] overflow-hidden bg-[#172033] flex flex-col justify-between p-8 sm:p-14 lg:p-[75px]">
-          <img
-            src="/assets/949784ad121b0ab0.png"
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-          />
-          <img
-            src="/assets/65e25be4b60d26a8.png"
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-          />
-          <img
-            src="/assets/ff3ebcbf0fd3bcc1.png"
-            alt=""
-            className="hidden sm:block absolute bottom-0 right-[12%] h-[62%] w-auto object-contain pointer-events-none opacity-90"
-          />
-          <img
-            src="/assets/37a125b4274e947a.png"
-            alt=""
-            className="hidden sm:block absolute bottom-0 right-[28%] h-[50%] w-auto object-contain pointer-events-none opacity-90"
-          />
-          <div className="hidden lg:block absolute right-[-120px] top-[110px] w-[460px] h-[460px] rounded-[50px] border border-[#d5bd8833] pointer-events-none" />
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        {/* Editorial Left Visual */}
+        <Reveal className="lg:col-span-6">
+          <BezelCard
+            variant="dark"
+            className="h-full"
+            innerClassName="relative min-h-[460px] lg:min-h-[760px] h-full flex flex-col justify-between p-8 sm:p-14"
+          >
+            <img
+              src="/assets/949784ad121b0ab0.png"
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+            <img
+              src="/assets/65e25be4b60d26a8.png"
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+            <img
+              src="/assets/ff3ebcbf0fd3bcc1.png"
+              alt=""
+              className="hidden sm:block absolute bottom-0 right-[8%] h-[60%] w-auto object-contain pointer-events-none opacity-85"
+            />
+            <img
+              src="/assets/37a125b4274e947a.png"
+              alt=""
+              className="hidden sm:block absolute bottom-0 right-[24%] h-[48%] w-auto object-contain pointer-events-none opacity-85"
+            />
 
-          <div className="relative z-10 max-w-[480px]">
-            <div className="flex items-center gap-3.5 mb-5">
-              <span className="w-[34px] h-px bg-[#d5bd88]" />
-              <p className="text-[12px] font-bold tracking-[2.5px] uppercase text-[#d5bd88]">
+            <div className="relative z-10 max-w-[460px]">
+              <EyebrowPill tone="dark" className="mb-6">
                 Megaworld Residences
+              </EyebrowPill>
+              <h1 className="font-display text-[42px] sm:text-[56px] leading-[1.04] text-white mb-5">
+                Your next
+                <br />
+                address starts{" "}
+                <span className="italic text-[#d4bc8b]">here.</span>
+              </h1>
+              <p className="text-[15px] leading-[1.6] text-white/75 max-w-[390px]">
+                Access your property journey, save your favorite residences, schedule private viewings, and manage your reservations in one place.
               </p>
             </div>
-            <h1 className="font-display text-[38px] sm:text-[46px] leading-[1.12] text-white mb-5">
-              Your next
-              <br />
-              address starts
-              <br />
-              <span className="text-[#d5bd88]">here.</span>
-            </h1>
-            <p className="text-[15px] leading-[1.45] text-[#d3d8e0] max-w-[398px]">
-              Access your property journey, save your favorite residences, schedule private viewings, and manage your reservations in one place.
-            </p>
-          </div>
 
-          <blockquote className="relative z-10 border-l-2 border-[#b89a5a] pl-4 max-w-[410px] mt-12">
-            <p className="font-display text-[15px] leading-[1.45] text-[#d9dde3]">
-              “Building communities that bring together everything you need to live, work, and play.”
-            </p>
-          </blockquote>
-        </section>
+            <blockquote className="relative z-10 border-l border-[#d4bc8b]/60 pl-5 max-w-[400px] mt-12">
+              <p className="font-display italic text-[20px] leading-[1.4] text-white/85">
+                “Building communities that bring together everything you need to live, work, and play.”
+              </p>
+            </blockquote>
+          </BezelCard>
+        </Reveal>
 
         {/* Right Form Side */}
-        <section className="bg-white flex flex-col justify-between px-6 sm:px-12 py-12 lg:py-16">
-          <div className="flex-1 flex items-center justify-center">
-            <div className="w-full max-w-[440px]">
-              <div className="mb-8">
-                <p className="text-[12px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-                  Customer Portal
-                </p>
-                <h2 className="font-display text-[36px] leading-[1.2] text-[#172033] mb-2">
-                  Welcome back.
-                </h2>
-                <p className="text-[14px] text-[#576375]">
-                  Sign in to continue exploring your next home.
-                </p>
-              </div>
+        <Reveal delay={100} className="lg:col-span-6 flex items-center">
+          <BezelCard variant="light" className="w-full" innerClassName="p-8 sm:p-14">
+            <div className="max-w-[440px] mx-auto">
+              <EyebrowPill className="mb-5">Customer Portal</EyebrowPill>
+              <h2 className="font-display text-[38px] sm:text-[44px] leading-[1.08] text-[#151b26] mb-2">
+                Welcome <span className="italic text-[#785921]">back.</span>
+              </h2>
+              <p className="text-[14px] text-[#5b6472] mb-9">
+                Sign in to continue exploring your next home.
+              </p>
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <label
                     htmlFor="signin-email"
-                    className="block text-[14px] font-bold text-[#394355] mb-2"
+                    className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
                   >
-                    Email address <span className="text-[#b89a5a]">*</span>
+                    Email address <span className="text-[#b5945b]">*</span>
                   </label>
                   <input
                     id="signin-email"
@@ -102,16 +105,16 @@ export default function SignInPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email address"
-                    className="w-full h-[55px] px-4 bg-white border border-[#e2e3df] text-[14px] text-[#172033] placeholder:text-[#576375] focus:outline-none focus:border-[#172033]"
+                    className="w-full h-[54px] px-4 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[14px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="signin-password"
-                    className="block text-[14px] font-bold text-[#394355] mb-2"
+                    className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
                   >
-                    Password <span className="text-[#b89a5a]">*</span>
+                    Password <span className="text-[#b5945b]">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -120,77 +123,72 @@ export default function SignInPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full h-[55px] pl-4 pr-11 bg-white border border-[#e2e3df] text-[14px] text-[#172033] placeholder:text-[#576375] focus:outline-none focus:border-[#172033]"
+                      className="w-full h-[54px] pl-4 pr-12 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[14px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[15px] text-[#576375] hover:text-[#172033] cursor-pointer"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[14px] text-[#5b6472] hover:text-[#151b26] cursor-pointer"
                     >
-                      {showPassword ? "◎" : "◉"}
+                      {showPassword ? "Hide" : "Show"}
                     </button>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[14px] pt-0.5">
-                  <label className="flex items-center gap-2.5 text-[#576375] cursor-pointer select-none">
+                <div className="flex items-center justify-between text-[13px] pt-1">
+                  <label className="flex items-center gap-2.5 text-[#5b6472] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 accent-[#172033] rounded-[3px] border-[#758296]"
+                      className="w-4 h-4 accent-[#151b26] rounded"
                     />
                     Remember me
                   </label>
                   <button
                     type="button"
                     onClick={() => router.push("/register")}
-                    className="font-bold text-[#785921] hover:underline cursor-pointer"
+                    className="font-medium text-[#785921] hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full h-[53px] bg-[#172033] hover:bg-[#24314c] transition-colors text-white text-[14px] font-bold tracking-[0.2px] cursor-pointer"
-                >
-                  Sign In
-                </button>
+                <div className="pt-2">
+                  <MagneticButton type="submit" variant="primary" className="w-full">
+                    Sign In to Portal
+                  </MagneticButton>
+                </div>
               </form>
 
-              <div className="flex items-center gap-3 my-7">
-                <span className="flex-1 h-px bg-[#e2e3df]" />
-                <span className="text-[12px] font-semibold tracking-[1px] text-[#576375]">
-                  OR
+              <div className="flex items-center gap-3 my-8">
+                <span className="flex-1 h-px bg-[#151b26]/10" />
+                <span className="text-[10px] uppercase tracking-[0.22em] text-[#5b6472]">
+                  Or
                 </span>
-                <span className="flex-1 h-px bg-[#e2e3df]" />
+                <span className="flex-1 h-px bg-[#151b26]/10" />
               </div>
 
-              <p className="text-center text-[14px] text-[#737b89] mb-6">
+              <p className="text-center text-[13px] text-[#5b6472] mb-6">
                 Don&apos;t have an account?{" "}
                 <Link
                   href="/register"
-                  className="font-bold text-[#9b7938] hover:underline"
+                  className="font-semibold text-[#785921] hover:underline"
                 >
                   Create an account
                 </Link>
               </p>
 
-              <div className="flex items-center justify-center gap-2 text-[12px] text-[#576375]">
-                <span className="w-[20px] h-[21px] border border-[#aaaeb5] flex items-center justify-center text-[12px]">
+              <div className="flex items-center justify-center gap-2 text-[12px] text-[#5b6472]">
+                <span className="w-5 h-5 rounded-full bg-[#151b26]/[0.05] flex items-center justify-center text-[10px]">
                   ✓
                 </span>
                 <span>Your information is securely protected.</span>
               </div>
             </div>
-          </div>
-
-          <p className="text-[12px] text-[#576375] text-right mt-8">
-            © 2026 Megaworld Corporation
-          </p>
-        </section>
+          </BezelCard>
+        </Reveal>
       </main>
     </div>
   );

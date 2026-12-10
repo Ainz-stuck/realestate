@@ -5,6 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import {
+  ArrowGlyph,
+  BezelCard,
+  EyebrowPill,
+  MagneticButton,
+  MagneticLink,
+  Reveal,
+} from "@/components/luxury-primitives";
+
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const QUICK_FILTERS = [
   { label: "Condominiums", href: "/properties?type=Condominium" },
@@ -23,6 +33,7 @@ const RECOMMENDED = [
     meta: "Condominium · 1–3 Bedrooms",
     priceLabel: "From ₱8.9M",
     image: "/assets/5ec84e29b15d8559.png",
+    spanClass: "lg:col-span-6",
   },
   {
     slug: "maple-grove",
@@ -32,6 +43,7 @@ const RECOMMENDED = [
     meta: "Residential Community · House & Lot",
     priceLabel: "Explore homes",
     image: "/assets/dd744bf015ef69b8.png",
+    spanClass: "lg:col-span-3",
   },
   {
     slug: "forbes-town-residences",
@@ -41,6 +53,7 @@ const RECOMMENDED = [
     meta: "Luxury Residences · 1–3 Bedrooms",
     priceLabel: "Explore residences",
     image: "/assets/42a29ac796f1dec5.png",
+    spanClass: "lg:col-span-3",
   },
 ];
 
@@ -86,232 +99,233 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f6f3]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PortalHeader active="discover" showHeart />
 
-      <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-12">
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
         {/* Welcome Row */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-              Customer Dashboard
-            </p>
-            <h1 className="font-display text-[32px] sm:text-[35px] leading-[1.14] text-[#172033] mb-2">
-              Good morning, {firstName}.
-            </h1>
-            <p className="text-[14px] text-[#576375]">
-              Discover a residence that fits the way you live.
-            </p>
-          </div>
-          <Link
-            href="/reservations/confirmation"
-            className="text-[14px] font-bold text-[#785921] hover:underline self-start sm:self-auto"
-          >
-            VIEW MY PROFILE →
-          </Link>
-        </div>
-
-        {/* Search Panel */}
-        <section className="relative bg-[#172033] p-7 sm:p-9 mb-12 overflow-hidden">
-          <div className="hidden md:block absolute right-[-60px] -top-[170px] w-[390px] h-[390px] rounded-[50px] border border-[#d8c08c2e] pointer-events-none" />
-          <div className="hidden md:block absolute right-[70px] -top-[100px] w-[260px] h-[260px] rounded-[50px] border border-[#d8c08c1f] pointer-events-none" />
-
-          <div className="relative z-10">
-            <h2 className="font-display text-[24px] leading-[1.13] text-white mb-5">
-              What are you looking for?
-            </h2>
-
-            <form
-              onSubmit={handleSearch}
-              className="flex flex-col sm:flex-row gap-2.5 mb-5"
-            >
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by property, township, or location"
-                className="flex-1 h-[56px] px-4 bg-white text-[14px] text-[#172033] placeholder:text-[#576375] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="bg-[#b89a5a] hover:bg-[#a6894b] transition-colors h-[56px] sm:w-[145px] px-6 text-[14px] font-bold text-white cursor-pointer"
-              >
-                SEARCH
-              </button>
-            </form>
-
-            <div className="flex flex-wrap gap-2">
-              {QUICK_FILTERS.map((filter) => (
-                <Link
-                  key={filter.label}
-                  href={filter.href}
-                  className="border border-[#ffffff33] hover:border-[#d8c08c] hover:text-white transition-colors px-3.5 py-2 text-[12px] text-[#c9ced7]"
-                >
-                  {filter.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Recommended Residences */}
-        <section className="mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+        <Reveal>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
-              <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-1.5">
-                Curated for you
+              <EyebrowPill className="mb-5">Customer Dashboard</EyebrowPill>
+              <h1 className="font-display text-[42px] sm:text-[54px] leading-[1.06] text-[#151b26] mb-3">
+                Good morning, <span className="italic text-[#785921]">{firstName}.</span>
+              </h1>
+              <p className="text-[15px] text-[#5b6472]">
+                Discover a residence that fits the way you live.
               </p>
-              <h2 className="font-display text-[27px] leading-[1.15] text-[#172033]">
-                Recommended Residences
-              </h2>
             </div>
-            <Link
-              href="/properties"
-              className="border-b border-[#b89a5a] pb-1 text-[12px] font-bold text-[#172033] hover:text-[#785921] self-start sm:self-auto"
-            >
-              VIEW ALL PROPERTIES →
-            </Link>
+            <MagneticLink href="/reservations/confirmation" variant="outline">
+              View My Profile
+            </MagneticLink>
           </div>
+        </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[18px]">
-            {RECOMMENDED.map((item) => {
+        {/* Double-Bezel Search Panel */}
+        <Reveal delay={80} className="mb-20">
+          <BezelCard variant="dark" innerClassName="relative p-7 sm:p-11 overflow-hidden">
+            <div className="hidden md:block absolute right-[-50px] -top-[160px] w-[360px] h-[360px] rounded-[50px] ring-1 ring-[#d4bc8b]/20 pointer-events-none" />
+            <div className="hidden md:block absolute right-[80px] -top-[90px] w-[240px] h-[240px] rounded-[50px] ring-1 ring-[#d4bc8b]/10 pointer-events-none" />
+
+            <div className="relative z-10">
+              <h2 className="font-display text-[28px] sm:text-[34px] leading-[1.12] text-white mb-6">
+                What are you <span className="italic text-[#d4bc8b]">looking for?</span>
+              </h2>
+
+              <form
+                onSubmit={handleSearch}
+                className="flex flex-col sm:flex-row gap-3 mb-6"
+              >
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by property, township, or location"
+                  className="flex-1 h-[54px] px-5 rounded-full bg-white text-[14px] text-[#151b26] placeholder:text-[#5b6472] focus:outline-none"
+                />
+                <MagneticButton type="submit" variant="gold">
+                  Search
+                </MagneticButton>
+              </form>
+
+              <div className="flex flex-wrap gap-2">
+                {QUICK_FILTERS.map((filter) => (
+                  <Link
+                    key={filter.label}
+                    href={filter.href}
+                    className={`rounded-full ring-1 ring-white/15 hover:ring-[#d4bc8b] hover:text-white px-4 py-2 text-[12px] text-white/75 ${SPRING_EASE}`}
+                  >
+                    {filter.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </BezelCard>
+        </Reveal>
+
+        {/* Recommended Residences — Asymmetrical Bento */}
+        <section className="mb-24">
+          <Reveal>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <EyebrowPill className="mb-4">Curated for you</EyebrowPill>
+                <h2 className="font-display text-[34px] sm:text-[42px] leading-[1.1] text-[#151b26]">
+                  Recommended <span className="italic text-[#785921]">Residences</span>
+                </h2>
+              </div>
+              <MagneticLink href="/properties" variant="outline">
+                View All Properties
+              </MagneticLink>
+            </div>
+          </Reveal>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {RECOMMENDED.map((item, idx) => {
               const isSaved = savedSlugs.includes(item.slug);
               return (
-                <article
+                <Reveal
                   key={item.slug}
-                  className="bg-white border border-[#e5e5e1] flex flex-col overflow-hidden group"
+                  delay={idx * 80}
+                  className={`col-span-1 ${item.spanClass}`}
                 >
-                  <div className="relative h-[215px] w-full overflow-hidden">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                    />
-                    <span className="absolute top-3.5 left-3.5 bg-white px-2.5 py-1 text-[12px] font-bold tracking-[0.8px] uppercase text-[#172033]">
-                      {item.badge}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleSaved(item.slug)}
-                      aria-label={`Save ${item.name}`}
-                      className="absolute top-3.5 right-3.5 bg-[#fffffff0] w-[36px] h-[33px] flex items-center justify-center text-[15px] text-[#172033] hover:bg-white cursor-pointer"
-                    >
-                      {isSaved ? "♥" : "♡"}
-                    </button>
-                  </div>
-
-                  <div className="p-5 flex-1 flex flex-col">
-                    <p className="text-[12px] font-bold tracking-[1.3px] uppercase text-[#785921] mb-1">
-                      {item.location}
-                    </p>
-                    <h3 className="font-display text-[20px] leading-[1.1] text-[#172033] mb-1.5">
-                      {item.name}
-                    </h3>
-                    <p className="text-[12px] text-[#576375] mb-5 flex-1">
-                      {item.meta}
-                    </p>
-                    <div className="pt-3.5 border-t border-[#e5e5e1] flex items-center justify-between">
-                      <span className="text-[14px] font-bold text-[#172033]">
-                        {item.priceLabel}
+                  <BezelCard variant="light" className="h-full" innerClassName="h-full flex flex-col group">
+                    <div className="relative h-[240px] w-full overflow-hidden">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className={`w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.03]`}
+                      />
+                      <span className="absolute top-4 left-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium tracking-[0.18em] uppercase text-[#151b26]">
+                        {item.badge}
                       </span>
-                      <Link
-                        href={`/properties/${item.slug}`}
-                        className="text-[12px] font-bold text-[#785921] hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => toggleSaved(item.slug)}
+                        aria-label={`Save ${item.name}`}
+                        className={`absolute top-4 right-4 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE}`}
                       >
-                        VIEW →
-                      </Link>
+                        {isSaved ? "♥" : "♡"}
+                      </button>
                     </div>
-                  </div>
-                </article>
+
+                    <div className="p-6 flex-1 flex flex-col">
+                      <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#785921] mb-1.5">
+                        {item.location}
+                      </p>
+                      <h3 className="font-display text-[25px] leading-[1.1] text-[#151b26] mb-1.5">
+                        {item.name}
+                      </h3>
+                      <p className="text-[13px] text-[#5b6472] mb-6 flex-1">
+                        {item.meta}
+                      </p>
+                      <div className="pt-4 border-t border-[#151b26]/[0.07] flex items-center justify-between">
+                        <span className="text-[14px] font-semibold text-[#151b26]">
+                          {item.priceLabel}
+                        </span>
+                        <Link
+                          href={`/properties/${item.slug}`}
+                          className={`inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] pl-3.5 pr-1.5 py-1 text-[12px] font-medium text-[#785921] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                        >
+                          <span>View</span>
+                          <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
+                            <ArrowGlyph />
+                          </span>
+                        </Link>
+                      </div>
+                    </div>
+                  </BezelCard>
+                </Reveal>
               );
             })}
           </div>
         </section>
 
-        {/* Lower Grid */}
-        <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 items-start">
-          {/* Popular Townships */}
-          <div className="bg-white border border-[#e5e5e1] p-6">
-            <div className="flex items-end justify-between gap-4 mb-6">
-              <div>
-                <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-1.5">
-                  Explore communities
-                </p>
-                <h2 className="font-display text-[27px] leading-[1.15] text-[#172033]">
-                  Popular Townships
-                </h2>
-              </div>
-              <Link
-                href="/townships"
-                className="border-b border-[#b89a5a] pb-1 text-[12px] font-bold text-[#172033] hover:text-[#785921]"
-              >
-                VIEW ALL →
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {POPULAR_TOWNSHIPS.map((township) => (
+        {/* Lower Bento Grid */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+          <Reveal className="lg:col-span-7">
+            <BezelCard variant="light" className="h-full" innerClassName="p-7 sm:p-9 h-full">
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+                <div>
+                  <EyebrowPill className="mb-3">Explore communities</EyebrowPill>
+                  <h2 className="font-display text-[30px] leading-[1.12] text-[#151b26]">
+                    Popular Townships
+                  </h2>
+                </div>
                 <Link
-                  key={township.slug}
-                  href={`/townships/${township.slug}`}
-                  className="relative h-[127px] overflow-hidden group block"
+                  href="/townships"
+                  className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#785921] hover:underline"
                 >
-                  <img
-                    src={township.image}
-                    alt={township.name}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                  <div className="relative z-10 h-full p-4 flex flex-col justify-end bg-gradient-to-t from-[#101827]/70 via-transparent to-transparent">
-                    <p className="text-[12px] font-bold tracking-[1.2px] uppercase text-[#d8c08c]">
-                      {township.location}
+                  View All →
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {POPULAR_TOWNSHIPS.map((township) => (
+                  <Link
+                    key={township.slug}
+                    href={`/townships/${township.slug}`}
+                    className="relative h-[142px] rounded-2xl overflow-hidden group block"
+                  >
+                    <img
+                      src={township.image}
+                      alt={township.name}
+                      className={`absolute inset-0 w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.04]`}
+                    />
+                    <div className="relative z-10 h-full p-5 flex flex-col justify-end bg-gradient-to-t from-[#0e131b]/80 via-[#0e131b]/20 to-transparent">
+                      <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#d4bc8b]">
+                        {township.location}
+                      </p>
+                      <p className="font-display text-[21px] text-white">
+                        {township.name}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </BezelCard>
+          </Reveal>
+
+          <Reveal delay={100} className="lg:col-span-5">
+            <BezelCard variant="dark" className="h-full" innerClassName="p-7 sm:p-9 h-full flex flex-col justify-between">
+              <div>
+                <EyebrowPill tone="dark" className="mb-5">
+                  Upcoming Viewing
+                </EyebrowPill>
+                <h2 className="font-display text-[30px] leading-[1.12] text-white mb-3">
+                  Your property journey{" "}
+                  <span className="italic text-[#d4bc8b]">continues.</span>
+                </h2>
+                <p className="text-[14px] leading-[1.6] text-white/70 mb-8">
+                  You have no upcoming viewing yet. Find a residence and schedule a private viewing with one of our property specialists.
+                </p>
+              </div>
+
+              <div>
+                <div className="grid grid-cols-2 gap-4 py-5 border-y border-white/10 mb-7">
+                  <div>
+                    <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
+                      Status
                     </p>
-                    <p className="font-display text-[17px] text-white">
-                      {township.name}
+                    <p className="text-[14px] font-medium text-white">
+                      Ready to explore
                     </p>
                   </div>
-                </Link>
-              ))}
-            </div>
-          </div>
+                  <div>
+                    <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
+                      Next step
+                    </p>
+                    <p className="text-[14px] font-medium text-white">
+                      Find a property
+                    </p>
+                  </div>
+                </div>
 
-          {/* Upcoming Viewing Panel */}
-          <div className="bg-[#172033] p-6 sm:p-7 text-white">
-            <p className="text-[12px] font-bold tracking-[2px] uppercase text-[#d8c08c] mb-3">
-              Upcoming Viewing
-            </p>
-            <h2 className="font-display text-[24px] leading-[1.13] text-white mb-2.5">
-              Your property journey continues.
-            </h2>
-            <p className="text-[14px] leading-[1.45] text-[#bfc6d0] mb-6">
-              You have no upcoming viewing yet. Find a residence and schedule a private viewing with one of our property specialists.
-            </p>
-
-            <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#ffffff1f] mb-5">
-              <div>
-                <p className="text-[12px] tracking-[1px] uppercase text-[#c2ccdb] mb-1">
-                  Status
-                </p>
-                <p className="text-[14px] font-semibold text-white">
-                  Ready to explore
-                </p>
+                <MagneticLink href="/properties" variant="gold" className="w-full">
+                  Explore Residences
+                </MagneticLink>
               </div>
-              <div>
-                <p className="text-[12px] tracking-[1px] uppercase text-[#c2ccdb] mb-1">
-                  Next step
-                </p>
-                <p className="text-[14px] font-semibold text-white">
-                  Find a property
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href="/properties"
-              className="border border-[#b89a5a] hover:bg-[#b89a5a] hover:text-white transition-colors h-[43px] w-full flex items-center justify-center text-[12px] font-bold text-[#d8c08c]"
-            >
-              EXPLORE RESIDENCES
-            </Link>
-          </div>
+            </BezelCard>
+          </Reveal>
         </section>
       </main>
 

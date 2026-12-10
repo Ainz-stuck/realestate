@@ -6,6 +6,15 @@ import { useSearchParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { PROPERTIES } from "@/lib/portal-data";
+import {
+  ArrowGlyph,
+  BezelCard,
+  EyebrowPill,
+  MagneticButton,
+  Reveal,
+} from "@/components/luxury-primitives";
+
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const PROPERTY_TYPES = ["Condominium", "House & Lot", "Commercial"] as const;
 const LOCATIONS = ["Taguig", "Pasig", "Quezon City", "Cavite"] as const;
@@ -39,14 +48,11 @@ function PropertiesCatalogInner() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("Recommended");
   const [activeTags, setActiveTags] = useState<string[]>(
-    initialType || initialLocation || initialStatus
-      ? [initialType, initialLocation, initialStatus].filter(Boolean) as string[]
-      : ["Condominium", "Metro Manila"]
+    [initialType, initialLocation, initialStatus].filter(Boolean) as string[]
   );
   const [currentPage, setCurrentPage] = useState(1);
 
   const toggleItem = (
-    list: string[],
     setList: React.Dispatch<React.SetStateAction<string[]>>,
     value: string
   ) => {
@@ -69,12 +75,11 @@ function PropertiesCatalogInner() {
 
   const applyFilters = () => {
     setAppliedQuery(searchInput);
-    const nextTags = [
+    setActiveTags([
       ...selectedTypes,
       ...selectedLocations,
       ...selectedStatuses,
-    ];
-    setActiveTags(nextTags);
+    ]);
     setCurrentPage(1);
   };
 
@@ -86,7 +91,6 @@ function PropertiesCatalogInner() {
   };
 
   const catalogItems = useMemo(() => {
-    // Showcase the 6 primary catalog cards by default, and filter when user applies criteria
     const base = PROPERTIES.slice(0, 6);
     const hasFilter =
       appliedQuery.trim() !== "" ||
@@ -170,196 +174,217 @@ function PropertiesCatalogInner() {
     sortBy,
   ]);
 
-  const availableCount =
+  const isFiltered = Boolean(
     appliedQuery ||
-    selectedTypes.length ||
-    selectedLocations.length ||
-    selectedStatuses.length ||
-    minPrice ||
-    maxPrice
-      ? catalogItems.length
-      : 24;
+      selectedTypes.length ||
+      selectedLocations.length ||
+      selectedStatuses.length ||
+      minPrice ||
+      maxPrice
+  );
+  const availableCount = isFiltered ? catalogItems.length : 24;
 
   return (
-    <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-10">
-      {/* Breadcrumb */}
-      <div className="text-[12px] text-[#989da5] mb-4 flex items-center gap-1.5">
-        <Link href="/" className="hover:text-[#172033]">
+    <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
+      <div className="text-[12px] text-[#5b6472] mb-5 flex items-center gap-2">
+        <Link href="/" className="hover:text-[#151b26]">
           Home
         </Link>
-        <span className="text-[#b89a5a]">›</span>
-        <span>Properties</span>
+        <span className="text-[#b5945b]">›</span>
+        <span className="text-[#151b26]">Properties</span>
       </div>
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
-        <div>
-          <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-            Property Catalog
+      <Reveal>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <EyebrowPill className="mb-4">Property Catalog</EyebrowPill>
+            <h1 className="font-display text-[42px] sm:text-[54px] leading-[1.06] text-[#151b26]">
+              Find your next{" "}
+              <span className="italic text-[#785921]">residence.</span>
+            </h1>
+          </div>
+          <p className="text-[14px] text-[#5b6472]">
+            {availableCount}{" "}
+            {availableCount === 1 ? "property" : "properties"} available
           </p>
-          <h1 className="font-display text-[32px] sm:text-[35px] leading-[1.14] text-[#172033]">
-            Find your next residence.
-          </h1>
         </div>
-        <p className="text-[14px] text-[#576375]">
-          {availableCount} {availableCount === 1 ? "property" : "properties"} available
-        </p>
-      </div>
+      </Reveal>
 
       {/* Search Bar */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setAppliedQuery(searchInput);
-        }}
-        className="bg-white border border-[#e3e4e0] h-[57px] px-4 flex items-center gap-3 mb-7"
-      >
-        <span className="text-[16px] text-[#785921]">⌕</span>
-        <input
-          type="text"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search property name, location, township..."
-          className="flex-1 min-w-0 text-[14px] text-[#172033] placeholder:text-[#576375] focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="bg-[#172033] hover:bg-[#24314c] transition-colors h-[38px] px-6 text-[12px] font-bold text-white cursor-pointer"
-        >
-          SEARCH
-        </button>
-      </form>
-
-      {/* Catalog Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-[235px_1fr] gap-7 items-start">
-        {/* Sidebar Filters */}
-        <aside className="bg-white border border-[#e3e4e0] p-6">
-          <div className="flex items-center justify-between pb-4 border-b border-[#e3e4e0] mb-5">
-            <h2 className="text-[14px] font-bold text-[#172033]">
-              FILTER PROPERTIES
-            </h2>
-            <button
-              type="button"
-              onClick={clearAll}
-              className="text-[12px] font-bold text-[#785921] hover:underline cursor-pointer"
-            >
-              CLEAR
-            </button>
-          </div>
-
-          <div className="pb-5 border-b border-[#e3e4e0] mb-5">
-            <p className="text-[12px] font-bold text-[#172033] mb-3">
-              Property Type
-            </p>
-            <div className="space-y-2.5">
-              {PROPERTY_TYPES.map((type) => (
-                <label
-                  key={type}
-                  className="flex items-center gap-2.5 text-[12px] text-[#576375] cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedTypes.includes(type)}
-                    onChange={() =>
-                      toggleItem(selectedTypes, setSelectedTypes, type)
-                    }
-                    className="w-3.5 h-3.5 accent-[#172033] rounded-[3px] border-[#758296]"
-                  />
-                  <span>{type}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="pb-5 border-b border-[#e3e4e0] mb-5">
-            <p className="text-[12px] font-bold text-[#172033] mb-3">
-              Location
-            </p>
-            <div className="space-y-2.5">
-              {LOCATIONS.map((loc) => (
-                <label
-                  key={loc}
-                  className="flex items-center gap-2.5 text-[12px] text-[#576375] cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedLocations.includes(loc)}
-                    onChange={() =>
-                      toggleItem(selectedLocations, setSelectedLocations, loc)
-                    }
-                    className="w-3.5 h-3.5 accent-[#172033] rounded-[3px] border-[#758296]"
-                  />
-                  <span>{loc}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="pb-5 border-b border-[#e3e4e0] mb-5">
-            <p className="text-[12px] font-bold text-[#172033] mb-3">
-              Property Status
-            </p>
-            <div className="space-y-2.5">
-              {STATUSES.map((status) => (
-                <label
-                  key={status}
-                  className="flex items-center gap-2.5 text-[12px] text-[#576375] cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedStatuses.includes(status)}
-                    onChange={() =>
-                      toggleItem(selectedStatuses, setSelectedStatuses, status)
-                    }
-                    className="w-3.5 h-3.5 accent-[#172033] rounded-[3px] border-[#758296]"
-                  />
-                  <span>{status}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="mb-6">
-            <p className="text-[12px] font-bold text-[#172033] mb-3">
-              Price Range (₱M)
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                value={minPrice}
-                onChange={(e) => setMinPrice(e.target.value)}
-                placeholder="Min"
-                className="h-[41px] px-2.5 bg-white border border-[#e3e4e0] text-[12px] text-[#172033] placeholder:text-[#576375] focus:outline-none focus:border-[#172033]"
-              />
-              <input
-                type="number"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(e.target.value)}
-                placeholder="Max"
-                className="h-[41px] px-2.5 bg-white border border-[#e3e4e0] text-[12px] text-[#172033] placeholder:text-[#576375] focus:outline-none focus:border-[#172033]"
-              />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={applyFilters}
-            className="w-full h-[40px] bg-[#172033] hover:bg-[#24314c] transition-colors text-[12px] font-bold text-white cursor-pointer"
+      <Reveal delay={60} className="mb-10">
+        <BezelCard variant="light" innerClassName="p-2.5 sm:p-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setAppliedQuery(searchInput);
+            }}
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
           >
-            APPLY FILTERS
-          </button>
+            <div className="flex items-center gap-3 flex-1 px-4">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                className="text-[#785921] shrink-0"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="7"
+                  cy="7"
+                  r="5.25"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M11 11L14.25 14.25"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search property name, location, township..."
+                className="w-full h-[44px] text-[14px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none bg-transparent"
+              />
+            </div>
+            <MagneticButton type="submit" variant="primary">
+              Search
+            </MagneticButton>
+          </form>
+        </BezelCard>
+      </Reveal>
+
+      {/* Catalog Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-8 items-start">
+        {/* Double-Bezel Sidebar Filters */}
+        <aside>
+          <BezelCard variant="light" innerClassName="p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#151b26]/[0.07] mb-5">
+              <h2 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#151b26]">
+                Filter Properties
+              </h2>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-[11px] font-medium tracking-[0.15em] uppercase text-[#785921] hover:underline cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
+              <p className="text-[12px] font-medium text-[#151b26] mb-3">
+                Property Type
+              </p>
+              <div className="space-y-2.5">
+                {PROPERTY_TYPES.map((type) => (
+                  <label
+                    key={type}
+                    className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedTypes.includes(type)}
+                      onChange={() => toggleItem(setSelectedTypes, type)}
+                      className="w-3.5 h-3.5 accent-[#151b26] rounded"
+                    />
+                    <span>{type}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
+              <p className="text-[12px] font-medium text-[#151b26] mb-3">
+                Location
+              </p>
+              <div className="space-y-2.5">
+                {LOCATIONS.map((loc) => (
+                  <label
+                    key={loc}
+                    className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedLocations.includes(loc)}
+                      onChange={() => toggleItem(setSelectedLocations, loc)}
+                      className="w-3.5 h-3.5 accent-[#151b26] rounded"
+                    />
+                    <span>{loc}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
+              <p className="text-[12px] font-medium text-[#151b26] mb-3">
+                Property Status
+              </p>
+              <div className="space-y-2.5">
+                {STATUSES.map((status) => (
+                  <label
+                    key={status}
+                    className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedStatuses.includes(status)}
+                      onChange={() => toggleItem(setSelectedStatuses, status)}
+                      className="w-3.5 h-3.5 accent-[#151b26] rounded"
+                    />
+                    <span>{status}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <p className="text-[12px] font-medium text-[#151b26] mb-3">
+                Price Range (₱M)
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                  placeholder="Min"
+                  className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
+                />
+                <input
+                  type="number"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  placeholder="Max"
+                  className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
+                />
+              </div>
+            </div>
+
+            <MagneticButton
+              type="button"
+              onClick={applyFilters}
+              variant="primary"
+              className="w-full"
+            >
+              Apply Filters
+            </MagneticButton>
+          </BezelCard>
         </aside>
 
         {/* Results */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {activeTags.map((tag) => (
                 <button
                   key={tag}
                   type="button"
                   onClick={() => removeTag(tag)}
-                  className="bg-[#ece9df] h-[32px] px-3 text-[12px] font-bold text-[#75623a] hover:bg-[#e2ddd0] cursor-pointer"
+                  className={`rounded-full bg-[#f3ece0] ring-1 ring-[#b5945b]/30 px-3.5 py-1.5 text-[12px] font-medium text-[#785921] hover:bg-[#ebe1cf] cursor-pointer ${SPRING_EASE}`}
                 >
                   {tag} ×
                 </button>
@@ -367,11 +392,11 @@ function PropertiesCatalogInner() {
             </div>
 
             <div className="flex items-center gap-3 ml-auto">
-              <span className="text-[12px] text-[#576375]">Sort by</span>
+              <span className="text-[12px] text-[#5b6472]">Sort by</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="h-[38px] px-3 bg-white border border-[#e3e4e0] text-[12px] text-[#172033] focus:outline-none cursor-pointer"
+                className="h-[38px] px-4 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"
               >
                 <option value="Recommended">Recommended</option>
                 <option value="Price: Low to High">Price: Low to High</option>
@@ -381,121 +406,127 @@ function PropertiesCatalogInner() {
           </div>
 
           {catalogItems.length === 0 ? (
-            <div className="bg-white border border-[#e3e4e0] p-12 text-center">
-              <p className="font-display text-[22px] text-[#172033] mb-2">
+            <BezelCard variant="light" innerClassName="p-14 text-center">
+              <p className="font-display text-[28px] text-[#151b26] mb-2">
                 No residences match those filters.
               </p>
-              <p className="text-[14px] text-[#576375] mb-5">
+              <p className="text-[14px] text-[#5b6472] mb-6">
                 Try adjusting your search criteria or clear active filters.
               </p>
-              <button
-                type="button"
-                onClick={clearAll}
-                className="bg-[#172033] text-white text-[12px] font-bold px-5 h-[40px] cursor-pointer"
-              >
-                RESET FILTERS
-              </button>
-            </div>
+              <MagneticButton type="button" onClick={clearAll} variant="primary">
+                Reset Filters
+              </MagneticButton>
+            </BezelCard>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-[18px]">
-              {catalogItems.map((prop) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {catalogItems.map((prop, idx) => {
                 const isSaved = savedSlugs.includes(prop.slug);
                 return (
-                  <article
-                    key={prop.slug}
-                    className="bg-white border border-[#e3e4e0] flex flex-col overflow-hidden group"
-                  >
-                    <div className="relative h-[205px] w-full overflow-hidden">
-                      <img
-                        src={prop.catalogImage}
-                        alt={prop.name}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                      />
-                      <span className="absolute top-3.5 left-3.5 bg-white px-2.5 py-1 text-[12px] font-bold tracking-[0.8px] uppercase text-[#172033]">
-                        {prop.badge}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleSaved(prop.slug)}
-                        aria-label={`Save ${prop.name}`}
-                        className="absolute top-3.5 right-3.5 bg-[#fffffff2] w-[36px] h-[33px] flex items-center justify-center text-[15px] text-[#172033] hover:bg-white cursor-pointer"
-                      >
-                        {isSaved ? "♥" : "♡"}
-                      </button>
-                    </div>
-
-                    <div className="p-5 flex-1 flex flex-col">
-                      <p className="text-[12px] font-bold tracking-[1.2px] uppercase text-[#785921] mb-1">
-                        {prop.cityTag}
-                      </p>
-                      <h3 className="font-display text-[19px] text-[#172033] mb-1">
-                        {prop.name}
-                      </h3>
-                      <p className="text-[12px] text-[#576375] mb-3.5">
-                        {prop.developer}
-                      </p>
-
-                      <div className="flex items-center gap-4 text-[12px] text-[#606977] pb-3.5 border-b border-[#e3e4e0] mb-4">
-                        <span>{prop.unitsRange}</span>
-                        <span>{prop.areaRange}</span>
-                        <span>{prop.highlight}</span>
-                      </div>
-
-                      <div className="flex items-end justify-between mt-auto">
-                        <div>
-                          <p className="text-[12px] tracking-[0.7px] uppercase text-[#576375]">
-                            Starting from
-                          </p>
-                          <p className="text-[14px] font-bold text-[#172033]">
-                            {prop.startingPrice}
-                          </p>
-                        </div>
-                        <Link
-                          href={`/properties/${prop.slug}`}
-                          onClick={() => setSelectedPropertySlug(prop.slug)}
-                          className="border-b border-[#b89a5a] pb-0.5 text-[12px] font-bold text-[#785921] hover:text-[#172033]"
+                  <Reveal key={prop.slug} delay={(idx % 4) * 70}>
+                    <BezelCard variant="light" className="h-full" innerClassName="h-full flex flex-col group">
+                      <div className="relative h-[220px] w-full overflow-hidden">
+                        <img
+                          src={prop.catalogImage}
+                          alt={prop.name}
+                          className={`w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.03]`}
+                        />
+                        <span className="absolute top-4 left-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium tracking-[0.18em] uppercase text-[#151b26]">
+                          {prop.badge}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleSaved(prop.slug)}
+                          aria-label={`Save ${prop.name}`}
+                          className={`absolute top-4 right-4 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE}`}
                         >
-                          VIEW DETAILS →
-                        </Link>
+                          {isSaved ? "♥" : "♡"}
+                        </button>
                       </div>
-                    </div>
-                  </article>
+
+                      <div className="p-6 flex-1 flex flex-col">
+                        <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#785921] mb-1">
+                          {prop.cityTag}
+                        </p>
+                        <h3 className="font-display text-[25px] leading-[1.12] text-[#151b26] mb-1">
+                          {prop.name}
+                        </h3>
+                        <p className="text-[12px] text-[#5b6472] mb-4">
+                          {prop.developer}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#5b6472] pb-4 border-b border-[#151b26]/[0.07] mb-5">
+                          <span className="rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/[0.06] px-2.5 py-1">
+                            {prop.unitsRange}
+                          </span>
+                          <span className="rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/[0.06] px-2.5 py-1">
+                            {prop.areaRange}
+                          </span>
+                          <span className="rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/[0.06] px-2.5 py-1">
+                            {prop.highlight}
+                          </span>
+                        </div>
+
+                        <div className="flex items-end justify-between mt-auto">
+                          <div>
+                            <p className="text-[10px] tracking-[0.18em] uppercase text-[#5b6472]">
+                              Starting from
+                            </p>
+                            <p className="font-display text-[24px] leading-tight text-[#151b26]">
+                              {prop.startingPrice}
+                            </p>
+                          </div>
+                          <Link
+                            href={`/properties/${prop.slug}`}
+                            onClick={() => setSelectedPropertySlug(prop.slug)}
+                            className={`inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.05] pl-4 pr-1.5 py-1.5 text-[12px] font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                          >
+                            <span>View Details</span>
+                            <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
+                              <ArrowGlyph />
+                            </span>
+                          </Link>
+                        </div>
+                      </div>
+                    </BezelCard>
+                  </Reveal>
                 );
               })}
             </div>
           )}
 
           {/* Pagination */}
-          <div className="flex items-center justify-center gap-2 mt-10">
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="w-[33px] h-[36px] bg-white border border-[#e3e4e0] text-[12px] text-[#576375] hover:border-[#172033] cursor-pointer"
-            >
-              ‹
-            </button>
-            {[1, 2, 3, 4].map((num) => (
+          {!isFiltered && (
+            <div className="flex items-center justify-center gap-2 mt-12">
               <button
-                key={num}
                 type="button"
-                onClick={() => setCurrentPage(num)}
-                className={`w-[34px] h-[36px] border text-[12px] cursor-pointer ${
-                  currentPage === num
-                    ? "bg-[#172033] border-[#172033] text-white font-semibold"
-                    : "bg-white border-[#e3e4e0] text-[#576375] hover:border-[#172033]"
-                }`}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className={`w-9 h-9 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[12px] text-[#5b6472] hover:ring-[#151b26] cursor-pointer ${SPRING_EASE}`}
               >
-                {num}
+                ‹
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.min(4, p + 1))}
-              className="w-[33px] h-[36px] bg-white border border-[#e3e4e0] text-[12px] text-[#576375] hover:border-[#172033] cursor-pointer"
-            >
-              ›
-            </button>
-          </div>
+              {[1, 2, 3, 4].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setCurrentPage(num)}
+                  className={`w-9 h-9 rounded-full text-[12px] cursor-pointer ${SPRING_EASE} ${
+                    currentPage === num
+                      ? "bg-[#151b26] text-white font-semibold"
+                      : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#151b26]"
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(4, p + 1))}
+                className={`w-9 h-9 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[12px] text-[#5b6472] hover:ring-[#151b26] cursor-pointer ${SPRING_EASE}`}
+              >
+                ›
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </main>
@@ -504,11 +535,11 @@ function PropertiesCatalogInner() {
 
 export default function PropertiesPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f6f3]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PortalHeader active="properties" />
       <Suspense
         fallback={
-          <div className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-12 text-[14px] text-[#576375]">
+          <div className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-16 text-[14px] text-[#5b6472]">
             Loading property catalog...
           </div>
         }

@@ -1,29 +1,33 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePortal } from "@/components/portal-provider";
+import { ArrowGlyph } from "@/components/luxury-primitives";
+
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-[11px] shrink-0 group">
+    <Link href="/" className="flex items-center gap-3 shrink-0 group">
       <div
-        className={`bg-[#172033] flex items-center justify-center shrink-0 ${
-          compact ? "h-[42px] w-[40px]" : "h-[44px] w-[42px]"
+        className={`bg-[#151b26] rounded-full flex items-center justify-center shrink-0 ring-1 ring-[#151b26]/10 ${SPRING_EASE} group-hover:scale-105 ${
+          compact ? "h-9 w-9" : "h-10 w-10"
         }`}
       >
-        <span className="font-bold text-[16px] leading-[1.45] text-white tracking-[-1px]">
+        <span className="font-display italic font-semibold text-[18px] text-[#d4bc8b] leading-none">
           M
         </span>
       </div>
       <div className="flex flex-col leading-none">
         <span
-          className={`font-display font-normal text-[#172033] tracking-[1px] ${
-            compact ? "text-[20px] leading-[1.1]" : "text-[22px] leading-[1.14]"
+          className={`font-display font-medium text-[#151b26] tracking-[0.06em] ${
+            compact ? "text-[18px]" : "text-[20px]"
           }`}
         >
           MEGAWORLD
         </span>
-        <span className="font-bold text-[10px] leading-[1.45] text-[#785921] tracking-[2px] uppercase mt-[2px]">
+        <span className="text-[9px] font-medium text-[#785921] tracking-[0.26em] uppercase mt-0.5">
           RESIDENCES
         </span>
       </div>
@@ -31,86 +35,254 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function PublicHeader() {
+function HamburgerButton({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#fffffffa] border-b border-[#eeeeeb] backdrop-blur-sm">
-      <div className="max-w-[1280px] mx-auto px-6 h-[82px] flex items-center justify-between gap-6">
-        <BrandLogo />
-        <div className="flex items-center gap-7 lg:gap-10">
-          <nav className="hidden md:flex items-center gap-7 text-[14px]">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+      aria-expanded={open}
+      className={`relative w-10 h-10 rounded-full flex items-center justify-center ring-1 cursor-pointer ${SPRING_EASE} ${
+        open
+          ? "bg-white/15 ring-white/25 text-white"
+          : "bg-[#151b26]/[0.04] ring-[#151b26]/[0.08] text-[#151b26] hover:bg-[#151b26]/[0.08]"
+      }`}
+    >
+      <span
+        className={`absolute w-4 h-[1.25px] bg-current ${SPRING_EASE} ${
+          open ? "rotate-45 translate-y-0" : "-translate-y-[3.5px]"
+        }`}
+      />
+      <span
+        className={`absolute w-4 h-[1.25px] bg-current ${SPRING_EASE} ${
+          open ? "-rotate-45 translate-y-0" : "translate-y-[3.5px]"
+        }`}
+      />
+    </button>
+  );
+}
+
+function FullscreenNavOverlay({
+  open,
+  onClose,
+  links,
+  ctaHref,
+  ctaLabel,
+}: {
+  open: boolean;
+  onClose: () => void;
+  links: { label: string; href: string; eyebrow: string }[];
+  ctaHref: string;
+  ctaLabel: string;
+}) {
+  const delays = [
+    "delay-100",
+    "delay-150",
+    "delay-200",
+    "delay-250",
+    "delay-300",
+    "delay-350",
+  ];
+
+  return (
+    <div
+      className={`fixed inset-0 z-40 backdrop-blur-3xl bg-[#151b26]/90 flex flex-col justify-between px-6 sm:px-14 py-8 ${SPRING_EASE} ${
+        open
+          ? "opacity-100 pointer-events-auto"
+          : "opacity-0 pointer-events-none"
+      }`}
+      aria-hidden={!open}
+    >
+      <div className="max-w-[1320px] w-full mx-auto flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-full bg-white/10 ring-1 ring-white/20 flex items-center justify-center">
+            <span className="font-display italic font-semibold text-[18px] text-[#d4bc8b]">
+              M
+            </span>
+          </div>
+          <span className="font-display text-[20px] tracking-[0.06em] text-white">
+            MEGAWORLD
+          </span>
+        </div>
+        <HamburgerButton open={open} onToggle={onClose} />
+      </div>
+
+      <nav className="max-w-[1320px] w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 my-auto py-8">
+        {links.map((item, idx) => (
+          <Link
+            key={item.href + item.label}
+            href={item.href}
+            onClick={onClose}
+            className={`group flex items-baseline justify-between border-b border-white/10 pb-4 ${SPRING_EASE} ${
+              delays[idx % delays.length]
+            } ${
+              open ? "translate-y-0 opacity-100" : "translate-y-12 opacity-0"
+            }`}
+          >
+            <div>
+              <span className="block text-[10px] uppercase tracking-[0.24em] text-[#d4bc8b] mb-1">
+                {item.eyebrow}
+              </span>
+              <span className="font-display text-[34px] sm:text-[46px] leading-none text-white group-hover:text-[#d4bc8b] transition-colors duration-500">
+                {item.label}
+              </span>
+            </div>
+            <span
+              className={`w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white ${SPRING_EASE} group-hover:translate-x-1 group-hover:-translate-y-0.5 group-hover:bg-[#b5945b]`}
+            >
+              <ArrowGlyph />
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="max-w-[1320px] w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10 pt-6">
+        <p className="text-[12px] text-white/60 tracking-[0.04em]">
+          Megaworld Residences · Private Discovery &amp; Reservation Concierge
+        </p>
+        <Link
+          href={ctaHref}
+          onClick={onClose}
+          className={`inline-flex items-center gap-3 rounded-full bg-[#b5945b] text-white pl-6 pr-2 py-2 text-[13px] font-medium self-start sm:self-auto ${SPRING_EASE} hover:bg-[#a3834c]`}
+        >
+          <span>{ctaLabel}</span>
+          <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+            <ArrowGlyph />
+          </span>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function PublicHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const overlayLinks = [
+    { eyebrow: "01 · Collection", label: "Properties", href: "/properties" },
+    { eyebrow: "02 · Estates", label: "Townships", href: "/townships" },
+    { eyebrow: "03 · Portal", label: "Residences", href: "/dashboard" },
+    { eyebrow: "04 · Philosophy", label: "About", href: "/#featured" },
+    { eyebrow: "05 · Concierge", label: "Specialist", href: "/support" },
+    { eyebrow: "06 · Finance", label: "Payments", href: "/payment" },
+  ];
+
+  return (
+    <>
+      <div className="sticky top-5 z-30 w-full px-4 pointer-events-none">
+        <header className="pointer-events-auto mx-auto w-full max-w-max rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-4 sm:gap-8">
+          <BrandLogo compact />
+
+          <nav className="hidden lg:flex items-center gap-6 text-[13px]">
             <Link
               href="/properties"
-              className="font-semibold text-[#172033] hover:text-[#785921] transition-colors"
+              className="font-medium text-[#151b26] hover:text-[#785921] transition-colors duration-500"
             >
               Properties
             </Link>
             <Link
               href="/townships"
-              className="font-medium text-[#4e5767] hover:text-[#172033] transition-colors"
+              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
             >
               Townships
             </Link>
             <Link
               href="/dashboard"
-              className="font-medium text-[#4e5767] hover:text-[#172033] transition-colors"
+              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
             >
               Residences
             </Link>
             <Link
               href="/#featured"
-              className="font-medium text-[#4e5767] hover:text-[#172033] transition-colors"
+              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
             >
               About
             </Link>
             <Link
               href="/support"
-              className="font-medium text-[#4e5767] hover:text-[#172033] transition-colors"
+              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
             >
               Contact
             </Link>
           </nav>
-          <Link
-            href="/sign-in"
-            className="border border-[#172033] px-5 h-[45px] flex items-center justify-center text-[14px] font-semibold text-[#172033] hover:bg-[#172033] hover:text-white transition-colors shrink-0"
-          >
-            Sign In
-          </Link>
-        </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/sign-in"
+              className={`group inline-flex items-center gap-3 rounded-full bg-[#151b26] text-white pl-5 pr-1.5 py-1.5 text-[13px] font-medium active:scale-[0.98] ${SPRING_EASE} hover:bg-[#232c3d]`}
+            >
+              <span>Sign In</span>
+              <span
+                className={`w-7 h-7 rounded-full bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5`}
+              >
+                <ArrowGlyph />
+              </span>
+            </Link>
+            <HamburgerButton
+              open={menuOpen}
+              onToggle={() => setMenuOpen((prev) => !prev)}
+            />
+          </div>
+        </header>
       </div>
-    </header>
+
+      <FullscreenNavOverlay
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        links={overlayLinks}
+        ctaHref="/sign-in"
+        ctaLabel="Enter Customer Portal"
+      />
+    </>
   );
 }
 
 export function AuthHeader({ mode }: { mode: "sign-in" | "register" }) {
   return (
-    <header className="w-full bg-white border-b border-[#e9e9e6]">
-      <div className="max-w-[1280px] mx-auto px-6 h-[84px] flex items-center justify-between gap-4">
-        <BrandLogo />
-        <div className="text-[14px]">
+    <div className="sticky top-5 z-30 w-full px-4 pointer-events-none">
+      <header className="pointer-events-auto mx-auto w-full max-w-max rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-4 sm:px-5 py-2 flex items-center gap-6 sm:gap-10">
+        <BrandLogo compact />
+        <div className="text-[13px] flex items-center gap-2">
           {mode === "sign-in" ? (
-            <p className="text-[#737b89]">
-              New to Megaworld?{" "}
+            <>
+              <span className="hidden sm:inline text-[#5b6472]">
+                New to Megaworld?
+              </span>
               <Link
                 href="/register"
-                className="font-bold text-[#172033] hover:text-[#785921] transition-colors"
+                className={`group inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
               >
-                Create an account
+                <span>Create an account</span>
+                <span className="w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center">
+                  <ArrowGlyph />
+                </span>
               </Link>
-            </p>
+            </>
           ) : (
-            <p className="text-[#737b89]">
-              Already have an account?{" "}
-                <Link
+            <>
+              <span className="hidden sm:inline text-[#5b6472]">
+                Already have an account?
+              </span>
+              <Link
                 href="/sign-in"
-                className="font-bold text-[#172033] hover:text-[#785921] transition-colors"
+                className={`group inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
               >
-                Sign in
+                <span>Sign in</span>
+                <span className="w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center">
+                  <ArrowGlyph />
+                </span>
               </Link>
-            </p>
+            </>
           )}
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 }
 
@@ -132,6 +304,7 @@ export function PortalHeader({
   showSupportLinks?: boolean;
 }) {
   const { userName, userInitials, savedSlugs } = usePortal();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const navItems: { key: PortalNavKey; label: string; href: string }[] = [
     { key: "discover", label: "Discover", href: "/dashboard" },
@@ -146,22 +319,32 @@ export function PortalHeader({
       : []),
   ];
 
+  const overlayLinks = [
+    { eyebrow: "01 · Overview", label: "Discover", href: "/dashboard" },
+    { eyebrow: "02 · Collection", label: "Properties", href: "/properties" },
+    { eyebrow: "03 · Estates", label: "Townships", href: "/townships" },
+    { eyebrow: "04 · Unit Booking", label: "Reservations", href: "/reservations" },
+    { eyebrow: "05 · Concierge", label: "Support", href: "/support" },
+    { eyebrow: "06 · Finance", label: "Payments", href: "/payment" },
+  ];
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-[#e1e2de]">
-      <div className="max-w-[1320px] mx-auto px-6 h-[82px] flex items-center justify-between gap-4">
-        <div className="flex items-center gap-10 lg:gap-16">
+    <>
+      <div className="sticky top-5 z-30 w-full px-4 pointer-events-none">
+        <header className="pointer-events-auto mx-auto w-full max-w-max rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-4 sm:gap-7">
           <BrandLogo compact />
-          <nav className="hidden md:flex items-center gap-7 h-[82px] text-[14px]">
+
+          <nav className="hidden lg:flex items-center gap-1.5 text-[13px]">
             {navItems.map((item) => {
               const isActive = item.key === active;
               return (
                 <Link
                   key={item.key}
                   href={item.href}
-                  className={`h-full flex items-center transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-full ${SPRING_EASE} ${
                     isActive
-                      ? "font-bold text-[#172033] border-b-[3px] border-[#172033]"
-                      : "font-medium text-[#576375] hover:text-[#172033]"
+                      ? "bg-[#151b26] text-white font-medium"
+                      : "text-[#5b6472] hover:text-[#151b26] hover:bg-[#151b26]/[0.04]"
                   }`}
                 >
                   {item.label}
@@ -169,45 +352,78 @@ export function PortalHeader({
               );
             })}
           </nav>
-        </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          {showHeart && (
-            <Link
-              href="/properties"
-              title="Saved properties"
-              className="relative border border-[#e5e5e1] h-[37px] w-[41px] flex items-center justify-center text-[#172033] hover:border-[#b89a5a] transition-colors"
-            >
-              <span className="text-[14px]">
-                {savedSlugs.length > 0 ? "♥" : "♡"}
-              </span>
-              {savedSlugs.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-[#b89a5a] text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                  {savedSlugs.length}
+          <div className="flex items-center gap-2">
+            {showHeart && (
+              <Link
+                href="/properties"
+                title="Saved properties"
+                className={`relative rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] h-9 w-9 flex items-center justify-center text-[#151b26] hover:bg-[#151b26]/[0.07] ${SPRING_EASE}`}
+              >
+                <span className="text-[13px]">
+                  {savedSlugs.length > 0 ? "♥" : "♡"}
                 </span>
-              )}
-            </Link>
-          )}
-          <div className="bg-[#d8c8a7] h-[41px] w-[41px] flex items-center justify-center font-bold text-[14px] text-[#172033]">
-            {userInitials}
+                {savedSlugs.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-[#b5945b] text-white text-[10px] font-medium rounded-full w-4 h-4 flex items-center justify-center">
+                    {savedSlugs.length}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            <div className="hidden sm:flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1">
+              <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
+                {userInitials}
+              </div>
+              <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
+                {userName}
+              </span>
+            </div>
+
+            <HamburgerButton
+              open={menuOpen}
+              onToggle={() => setMenuOpen((prev) => !prev)}
+            />
           </div>
-          <span className="hidden sm:inline font-semibold text-[14px] text-[#172033]">
-            {userName}
-          </span>
-        </div>
+        </header>
       </div>
-    </header>
+
+      <FullscreenNavOverlay
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        links={overlayLinks}
+        ctaHref="/reservations"
+        ctaLabel="Continue Reservation"
+      />
+    </>
   );
 }
 
 export function DarkFooter() {
   return (
-    <footer className="w-full bg-[#101827] py-10 mt-auto">
-      <div className="max-w-[1280px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <span className="font-display text-[18px] text-white">MEGAWORLD</span>
-        <p className="text-[14px] text-[#c2ccdb] text-center sm:text-right">
-          © 2026 Megaworld Corporation. UI concept for Figma.
-        </p>
+    <footer className="w-full bg-[#0e131b] text-white py-20 mt-auto">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8 flex flex-col md:flex-row items-start md:items-end justify-between gap-10">
+        <div>
+          <span className="inline-block text-[10px] uppercase tracking-[0.26em] text-[#d4bc8b] mb-3">
+            Megaworld Corporation
+          </span>
+          <p className="font-display text-[36px] sm:text-[42px] leading-none text-white">
+            MEGAWORLD <span className="italic text-[#d4bc8b]">Residences</span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-6 text-[13px] text-white/65">
+          <Link href="/properties" className="hover:text-white transition-colors">
+            Properties
+          </Link>
+          <Link href="/townships" className="hover:text-white transition-colors">
+            Townships
+          </Link>
+          <Link href="/support" className="hover:text-white transition-colors">
+            Specialist
+          </Link>
+          <span className="text-white/40">© 2026 Megaworld Corporation</span>
+        </div>
       </div>
     </footer>
   );
@@ -221,11 +437,13 @@ export function PortalFooter({
   rightText?: string;
 }) {
   return (
-    <footer className="w-full bg-white border-t border-[#e1e2de] mt-auto">
+    <footer className="w-full border-t border-[#151b26]/[0.07] bg-[#fdfbf7] mt-auto">
       <div
-        className={`${maxWidthClass} mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#576375]`}
+        className={`${maxWidthClass} mx-auto px-4 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#5b6472]`}
       >
-        <span>MEGAWORLD RESIDENCES</span>
+        <span className="tracking-[0.18em] uppercase font-medium text-[#151b26]">
+          Megaworld Residences
+        </span>
         <span>{rightText}</span>
       </div>
     </footer>

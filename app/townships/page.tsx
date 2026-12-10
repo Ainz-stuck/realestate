@@ -4,55 +4,58 @@ import { useState } from "react";
 import Link from "next/link";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { TOWNSHIPS } from "@/lib/portal-data";
+import {
+  ArrowGlyph,
+  BezelCard,
+  EyebrowPill,
+  MagneticLink,
+  Reveal,
+} from "@/components/luxury-primitives";
 
+const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 const REGIONS = ["All", "Metro Manila", "Luzon", "Visayas", "Mindanao"] as const;
 
 const BENTO_TOWNSHIPS = [
   {
     slug: "mckinley-west",
-    eyebrow: "TAGUIG CITY · METRO MANILA",
+    eyebrow: "Taguig City · Metro Manila",
     name: "McKinley West",
     description:
       "A distinguished mixed-use community inspired by European architecture, with residences, offices and lifestyle destinations.",
     image: "/assets/1e2efb9bebe024b6.png",
     region: "Metro Manila",
-    featured: true,
   },
   {
     slug: "uptown-bonifacio",
-    eyebrow: "BONIFACIO GLOBAL CITY",
+    eyebrow: "Bonifacio Global City",
     name: "Uptown Bonifacio",
     description: "Elevated urban living in the heart of BGC.",
     image: "/assets/0a21c4ca4299c2b7.png",
     region: "Metro Manila",
-    featured: false,
   },
   {
     slug: "newport-city",
-    eyebrow: "PASAY CITY",
+    eyebrow: "Pasay City",
     name: "Newport City",
     description: "A vibrant resort and entertainment destination.",
     image: "/assets/0a21c4ca4299c2b7.png",
     region: "Metro Manila",
-    featured: false,
   },
   {
     slug: "eastwood-city",
-    eyebrow: "QUEZON CITY",
+    eyebrow: "Quezon City",
     name: "Eastwood City",
     description: "A pioneering live-work-play community.",
     image: "/assets/0a21c4ca4299c2b7.png",
     region: "Metro Manila",
-    featured: false,
   },
   {
     slug: "southwoods-city",
-    eyebrow: "LAGUNA · CAVITE",
+    eyebrow: "Laguna · Cavite",
     name: "Southwoods City",
     description: "Green spaces and modern city living beyond Metro Manila.",
     image: "/assets/0a21c4ca4299c2b7.png",
     region: "Luzon",
-    featured: false,
   },
 ];
 
@@ -106,76 +109,74 @@ export default function TownshipsPage() {
           description: t.description,
           image: t.bentoImage,
           region: t.region,
-          featured: false,
         }));
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f5f1]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PortalHeader active="townships" />
 
-      <main className="flex-1 max-w-[1320px] w-full mx-auto px-6 py-10">
-        {/* Breadcrumb */}
-        <div className="text-[12px] text-[#979da5] mb-4 flex items-center gap-1.5">
-          <Link href="/dashboard" className="hover:text-[#172033]">
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
+        <div className="text-[12px] text-[#5b6472] mb-6 flex items-center gap-2">
+          <Link href="/dashboard" className="hover:text-[#151b26]">
             Discover
           </Link>
-          <span className="text-[#b89a5a]">›</span>
-          <span>Townships</span>
+          <span className="text-[#b5945b]">›</span>
+          <span className="text-[#151b26]">Townships</span>
         </div>
 
         {/* Hero */}
-        <section className="relative h-[340px] sm:h-[355px] overflow-hidden mb-11 bg-[#172033]">
-          <img
-            src="/assets/20dfb0e08ce0f394.png"
-            alt="Megaworld Townships"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="relative z-10 h-full p-8 sm:p-14 flex flex-col justify-center max-w-[590px]">
-            <p className="text-[10px] font-bold tracking-[2.5px] uppercase text-[#d8c28f] mb-3">
-              LIVE · WORK · PLAY
-            </p>
-            <h1 className="font-display text-[36px] sm:text-[43px] leading-[1.05] text-white mb-4">
-              More than a home.
-              <br />A place to belong.
-            </h1>
-            <p className="text-[14px] leading-[1.45] text-[#c4cbd2] max-w-[458px] mb-7">
-              Explore Megaworld townships designed around connected communities, residences, offices, retail destinations, entertainment and everyday experiences.
-            </p>
-            <a
-              href="#townships-grid"
-              className="bg-[#b89a5a] hover:bg-[#a6894b] transition-colors h-[48px] w-[210px] px-5 flex items-center justify-between text-[12px] font-bold tracking-[0.5px] text-white"
-            >
-              <span>EXPLORE TOWNSHIPS</span>
-              <span>→</span>
-            </a>
-          </div>
-        </section>
-
-        {/* Discover Section Heading */}
-        <section id="townships-grid" className="mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-            <div>
-              <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-                FIND YOUR PLACE
+        <Reveal className="mb-20">
+          <BezelCard variant="dark" innerClassName="relative min-h-[380px] p-8 sm:p-16 flex items-center">
+            <img
+              src="/assets/20dfb0e08ce0f394.png"
+              alt="Megaworld Townships"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="relative z-10 max-w-[580px]">
+              <EyebrowPill tone="dark" className="mb-5">
+                Live · Work · Play
+              </EyebrowPill>
+              <h1 className="font-display text-[42px] sm:text-[56px] leading-[1.03] text-white mb-4">
+                More than a home.
+                <br />
+                A place to <span className="italic text-[#d4bc8b]">belong.</span>
+              </h1>
+              <p className="text-[14px] leading-[1.6] text-white/75 max-w-[460px] mb-8">
+                Explore Megaworld townships designed around connected communities, residences, offices, retail destinations, entertainment and everyday experiences.
               </p>
-              <h2 className="font-display text-[29px] leading-[1.14] text-[#172033] mb-1.5">
-                Discover our townships.
-              </h2>
-              <p className="text-[12px] text-[#576375]">
-                Each destination has its own character, lifestyle and collection of residential communities.
-              </p>
+              <MagneticLink href="#townships-grid" variant="gold">
+                Explore Townships
+              </MagneticLink>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveRegion("All")}
-              className="border-b border-[#b89a5a] pb-1 text-[12px] font-bold text-[#172033] hover:text-[#785921] cursor-pointer self-start sm:self-auto"
-            >
-              VIEW ALL TOWNSHIPS →
-            </button>
-          </div>
+          </BezelCard>
+        </Reveal>
 
-          {/* Region Filters */}
-          <div className="flex flex-wrap gap-2.5 mb-5">
+        {/* Discover Grid */}
+        <section id="townships-grid" className="mb-24">
+          <Reveal>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <EyebrowPill className="mb-4">Find Your Place</EyebrowPill>
+                <h2 className="font-display text-[36px] sm:text-[44px] leading-[1.08] text-[#151b26] mb-2">
+                  Discover our{" "}
+                  <span className="italic text-[#785921]">townships.</span>
+                </h2>
+                <p className="text-[14px] text-[#5b6472]">
+                  Each destination has its own character, lifestyle and collection of residential communities.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveRegion("All")}
+                className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#785921] hover:underline cursor-pointer self-start md:self-auto"
+              >
+                View All Townships →
+              </button>
+            </div>
+          </Reveal>
+
+          {/* Region Pills */}
+          <div className="flex flex-wrap gap-2.5 mb-8">
             {REGIONS.map((region) => {
               const isActive = activeRegion === region;
               return (
@@ -183,10 +184,10 @@ export default function TownshipsPage() {
                   key={region}
                   type="button"
                   onClick={() => setActiveRegion(region)}
-                  className={`h-[40px] px-4 border text-[12px] transition-colors cursor-pointer ${
+                  className={`h-[40px] px-5 rounded-full text-[12px] cursor-pointer ${SPRING_EASE} ${
                     isActive
-                      ? "bg-[#172033] border-[#172033] text-white font-semibold"
-                      : "bg-white border-[#dedfdc] text-[#576375] hover:border-[#172033]"
+                      ? "bg-[#151b26] text-white font-medium"
+                      : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#151b26]"
                   }`}
                 >
                   {region}
@@ -195,193 +196,204 @@ export default function TownshipsPage() {
             })}
           </div>
 
-          {/* Asymmetric Bento Grid */}
           {activeRegion === "All" ? (
-            <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr_1fr] gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {BENTO_TOWNSHIPS.map((t, idx) => (
-                <Link
+                <Reveal
                   key={t.slug}
-                  href={`/townships/${t.slug}`}
-                  className={`relative overflow-hidden bg-[#354651] group block ${
+                  delay={idx * 70}
+                  className={`col-span-1 ${
                     idx === 0
-                      ? "lg:row-span-2 min-h-[320px] lg:h-[507px]"
-                      : "min-h-[245px] lg:h-[248px]"
+                      ? "lg:col-span-5 lg:row-span-2 min-h-[340px] lg:min-h-[520px]"
+                      : "lg:col-span-3.5 lg:col-span-3 min-h-[250px]"
+                  } ${idx === 1 || idx === 3 ? "lg:col-span-4" : ""} ${
+                    idx === 2 || idx === 4 ? "lg:col-span-3" : ""
                   }`}
                 >
-                  <img
-                    src={t.image}
-                    alt={t.name}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                  <div className="relative z-10 h-full p-6 flex flex-col justify-end bg-gradient-to-t from-[#101827]/75 via-[#101827]/20 to-transparent">
-                    <p className="text-[12px] font-bold tracking-[1.5px] uppercase text-[#d8c28f] mb-1">
-                      {t.eyebrow}
-                    </p>
-                    <div className="flex items-end justify-between gap-3">
-                      <div>
-                        <h3
-                          className={`font-display text-white leading-[1.13] mb-1.5 ${
-                            idx === 0 ? "text-[31px]" : "text-[25px]"
-                          }`}
-                        >
-                          {t.name}
-                        </h3>
-                        <p className="text-[12px] leading-[1.45] text-[#d1d5d8] max-w-[308px]">
-                          {t.description}
+                  <BezelCard variant="dark" className="h-full" innerClassName="relative h-full min-h-[245px] group">
+                    <Link
+                      href={`/townships/${t.slug}`}
+                      className="block relative h-full min-h-[245px]"
+                    >
+                      <img
+                        src={t.image}
+                        alt={t.name}
+                        className={`absolute inset-0 w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.03]`}
+                      />
+                      <div className="relative z-10 h-full p-6 flex flex-col justify-end bg-gradient-to-t from-[#0e131b]/85 via-[#0e131b]/20 to-transparent">
+                        <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#d4bc8b] mb-1">
+                          {t.eyebrow}
                         </p>
+                        <div className="flex items-end justify-between gap-3">
+                          <div>
+                            <h3
+                              className={`font-display text-white leading-[1.1] mb-1 ${
+                                idx === 0 ? "text-[32px]" : "text-[24px]"
+                              }`}
+                            >
+                              {t.name}
+                            </h3>
+                            <p className="text-[12px] leading-[1.45] text-white/75 max-w-[290px]">
+                              {t.description}
+                            </p>
+                          </div>
+                          <span
+                            className={`w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0 ${SPRING_EASE} group-hover:translate-x-1 group-hover:-translate-y-0.5 group-hover:bg-[#b5945b]`}
+                          >
+                            <ArrowGlyph />
+                          </span>
+                        </div>
                       </div>
-                      <span className="border border-[#ffffff73] w-[31px] h-[36px] flex items-center justify-center text-[14px] text-white shrink-0 group-hover:bg-white group-hover:text-[#172033] transition-colors">
-                        →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                    </Link>
+                  </BezelCard>
+                </Reveal>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {fallbackTownships.map((t) => (
-                <Link
-                  key={t.slug}
-                  href={`/townships/${t.slug}`}
-                  className="relative h-[260px] overflow-hidden bg-[#354651] group block"
-                >
-                  <img
-                    src={t.image}
-                    alt={t.name}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                  <div className="relative z-10 h-full p-6 flex flex-col justify-end bg-gradient-to-t from-[#101827]/75 via-[#101827]/20 to-transparent">
-                    <p className="text-[12px] font-bold tracking-[1.5px] uppercase text-[#d8c28f] mb-1">
-                      {t.eyebrow}
-                    </p>
-                    <div className="flex items-end justify-between gap-3">
-                      <div>
-                        <h3 className="font-display text-[25px] text-white leading-[1.13] mb-1">
-                          {t.name}
-                        </h3>
-                        <p className="text-[12px] text-[#d1d5d8]">
-                          {t.description}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {fallbackTownships.map((t, idx) => (
+                <Reveal key={t.slug} delay={idx * 70}>
+                  <BezelCard variant="dark" innerClassName="relative h-[265px] group">
+                    <Link href={`/townships/${t.slug}`} className="block relative h-full">
+                      <img
+                        src={t.image}
+                        alt={t.name}
+                        className={`absolute inset-0 w-full h-full object-cover ${SPRING_EASE} group-hover:scale-[1.03]`}
+                      />
+                      <div className="relative z-10 h-full p-6 flex flex-col justify-end bg-gradient-to-t from-[#0e131b]/85 via-[#0e131b]/20 to-transparent">
+                        <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#d4bc8b] mb-1">
+                          {t.eyebrow}
                         </p>
+                        <div className="flex items-end justify-between gap-3">
+                          <div>
+                            <h3 className="font-display text-[25px] text-white leading-[1.12] mb-1">
+                              {t.name}
+                            </h3>
+                            <p className="text-[12px] text-white/75">{t.description}</p>
+                          </div>
+                          <span className="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0">
+                            <ArrowGlyph />
+                          </span>
+                        </div>
                       </div>
-                      <span className="border border-[#ffffff73] w-[31px] h-[36px] flex items-center justify-center text-[14px] text-white shrink-0">
-                        →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                    </Link>
+                  </BezelCard>
+                </Reveal>
               ))}
             </div>
           )}
         </section>
 
         {/* Map & Explore by Location */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-12 items-start">
-          {/* Stylized Map */}
-          <div className="relative bg-[#e9e9e3] border border-[#dedfdc] h-[364px] overflow-hidden">
-            <div className="absolute -left-10 -top-12 w-[130%] h-[35px] bg-white border border-[#ddddda] -rotate-[17deg]" />
-            <div className="absolute -left-6 bottom-[18%] w-[125%] h-[26px] bg-white border border-[#ddddda] rotate-[22deg]" />
-            <div className="absolute -left-8 -bottom-6 w-[125%] h-[30px] bg-white border border-[#ddddda] rotate-[13deg]" />
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 mb-24 items-stretch">
+          <Reveal className="lg:col-span-6">
+            <BezelCard variant="light" className="h-full" innerClassName="relative bg-[#eceae2] h-[390px] overflow-hidden">
+              <div className="absolute -left-10 -top-12 w-[130%] h-[34px] bg-[#fdfbf7] -rotate-[17deg]" />
+              <div className="absolute -left-6 bottom-[18%] w-[125%] h-[26px] bg-[#fdfbf7] rotate-[22deg]" />
+              <div className="absolute -left-8 -bottom-6 w-[125%] h-[30px] bg-[#fdfbf7] rotate-[13deg]" />
 
-            <div className="relative z-10 m-5 inline-flex bg-white border border-[#dedfdc] px-3.5 py-2">
-              <span className="text-[12px] font-bold text-[#172033]">
-                MEGAWORLD TOWNSHIPS · PHILIPPINES
-              </span>
-            </div>
+              <div className="relative z-10 m-6 inline-flex rounded-full bg-white/95 ring-1 ring-[#151b26]/10 px-4 py-2">
+                <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#151b26]">
+                  Megaworld Townships · Philippines
+                </span>
+              </div>
 
-            {MAP_PINS.map((pin) => {
-              const isSelected = selectedPin === pin.name;
-              return (
-                <Link
-                  key={pin.name}
-                  href={`/townships/${pin.slug}`}
-                  onMouseEnter={() => setSelectedPin(pin.name)}
-                  style={{ left: pin.left, top: pin.top }}
-                  title={pin.name}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 group"
-                >
-                  <span
-                    className={`block rounded-full border-[3px] border-white shadow-md transition-transform ${
-                      isSelected
-                        ? "w-[18px] h-[18px] bg-[#172033] scale-110"
-                        : "w-[14px] h-[14px] bg-[#b89a5a] group-hover:scale-125"
-                    }`}
-                  />
-                  <span className="mt-1 px-2 py-0.5 bg-[#172033] text-white text-[10px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity block">
-                    {pin.name}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+              {MAP_PINS.map((pin) => {
+                const isSelected = selectedPin === pin.name;
+                return (
+                  <Link
+                    key={pin.name}
+                    href={`/townships/${pin.slug}`}
+                    onMouseEnter={() => setSelectedPin(pin.name)}
+                    style={{ left: pin.left, top: pin.top }}
+                    title={pin.name}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 group"
+                  >
+                    <span
+                      className={`block rounded-full border-[3px] border-white ${SPRING_EASE} ${
+                        isSelected
+                          ? "w-[18px] h-[18px] bg-[#151b26] scale-110"
+                          : "w-[14px] h-[14px] bg-[#b5945b] group-hover:scale-125"
+                      }`}
+                    />
+                    <span className="mt-1 px-2.5 py-0.5 rounded-full bg-[#151b26] text-white text-[10px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity block">
+                      {pin.name}
+                    </span>
+                  </Link>
+                );
+              })}
+            </BezelCard>
+          </Reveal>
 
-          {/* Location List */}
-          <div className="bg-[#172033] p-8 sm:p-9 text-white">
-            <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#d8c28f] mb-2">
-              EXPLORE BY LOCATION
-            </p>
-            <h2 className="font-display text-[28px] leading-[1.15] text-white mb-3">
-              Find a township
-              <br />
-              that fits your life.
-            </h2>
-            <p className="text-[12px] leading-[1.45] text-[#aeb7c1] mb-6">
-              From central business districts to emerging growth areas, explore communities built around the way you live, work and spend your time.
-            </p>
+          <Reveal delay={100} className="lg:col-span-6">
+            <BezelCard variant="dark" className="h-full" innerClassName="p-8 sm:p-10 h-full flex flex-col justify-between">
+              <div>
+                <EyebrowPill tone="dark" className="mb-4">
+                  Explore by Location
+                </EyebrowPill>
+                <h2 className="font-display text-[32px] leading-[1.12] text-white mb-3">
+                  Find a township that{" "}
+                  <span className="italic text-[#d4bc8b]">fits your life.</span>
+                </h2>
+                <p className="text-[13px] leading-[1.55] text-white/70 mb-6">
+                  From central business districts to emerging growth areas, explore communities built around the way you live, work and spend your time.
+                </p>
+              </div>
 
-            <div className="border-t border-[#ffffff21] divide-y divide-[#ffffff21]">
-              {[
-                { num: "01", title: "Metro Manila", sub: "4 featured townships", filter: "Metro Manila" },
-                { num: "02", title: "Luzon", sub: "Growing communities", filter: "Luzon" },
-                { num: "03", title: "Visayas & Mindanao", sub: "Regional destinations", filter: "Visayas" },
-              ].map((row) => (
-                <button
-                  key={row.num}
-                  type="button"
-                  onClick={() => setActiveRegion(row.filter)}
-                  className="w-full py-3.5 flex items-center gap-3.5 text-left hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  <span className="border border-[#b89a5a] w-[31px] h-[33px] flex items-center justify-center text-[12px] text-[#d8c28f] shrink-0">
-                    {row.num}
-                  </span>
-                  <div>
-                    <p className="text-[14px] text-white">{row.title}</p>
-                    <p className="text-[12px] text-[#c2ccdb]">{row.sub}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
+              <div className="border-t border-white/10 divide-y divide-white/10">
+                {[
+                  { num: "01", title: "Metro Manila", sub: "4 featured townships", filter: "Metro Manila" },
+                  { num: "02", title: "Luzon", sub: "Growing communities", filter: "Luzon" },
+                  { num: "03", title: "Visayas & Mindanao", sub: "Regional destinations", filter: "Visayas" },
+                ].map((row) => (
+                  <button
+                    key={row.num}
+                    type="button"
+                    onClick={() => setActiveRegion(row.filter)}
+                    className={`w-full py-3.5 flex items-center gap-4 text-left hover:bg-white/5 px-2 rounded-xl cursor-pointer ${SPRING_EASE}`}
+                  >
+                    <span className="rounded-full ring-1 ring-[#d4bc8b]/50 w-8 h-8 flex items-center justify-center text-[11px] text-[#d4bc8b] shrink-0">
+                      {row.num}
+                    </span>
+                    <div>
+                      <p className="text-[14px] font-medium text-white">{row.title}</p>
+                      <p className="text-[12px] text-white/60">{row.sub}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </BezelCard>
+          </Reveal>
         </section>
 
         {/* Township Lifestyle */}
         <section>
-          <div className="mb-6">
-            <p className="text-[10px] font-bold tracking-[2px] uppercase text-[#785921] mb-2">
-              TOWNSHIP LIFESTYLE
-            </p>
-            <h2 className="font-display text-[27px] leading-[1.15] text-[#172033] mb-1.5">
-              Everything within reach.
-            </h2>
-            <p className="text-[12px] text-[#576375]">
-              Designed to bring the essentials of modern urban living closer together.
-            </p>
-          </div>
+          <Reveal>
+            <div className="mb-10">
+              <EyebrowPill className="mb-4">Township Lifestyle</EyebrowPill>
+              <h2 className="font-display text-[34px] sm:text-[42px] leading-[1.1] text-[#151b26] mb-2">
+                Everything within{" "}
+                <span className="italic text-[#785921]">reach.</span>
+              </h2>
+              <p className="text-[14px] text-[#5b6472]">
+                Designed to bring the essentials of modern urban living closer together.
+              </p>
+            </div>
+          </Reveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {LIFESTYLE_PILLARS.map((pillar) => (
-              <div
-                key={pillar.title}
-                className="bg-white border border-[#dedfdc] p-6"
-              >
-                <p className="text-[18px] text-[#785921] mb-5">{pillar.icon}</p>
-                <h3 className="font-display text-[17px] text-[#172033] mb-2">
-                  {pillar.title}
-                </h3>
-                <p className="text-[12px] leading-[1.45] text-[#576375]">
-                  {pillar.desc}
-                </p>
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {LIFESTYLE_PILLARS.map((pillar, idx) => (
+              <Reveal key={pillar.title} delay={idx * 70}>
+                <BezelCard variant="light" className="h-full" innerClassName="p-7 h-full">
+                  <p className="text-[18px] text-[#785921] mb-6">{pillar.icon}</p>
+                  <h3 className="font-display text-[22px] text-[#151b26] mb-2">
+                    {pillar.title}
+                  </h3>
+                  <p className="text-[13px] leading-[1.55] text-[#5b6472]">
+                    {pillar.desc}
+                  </p>
+                </BezelCard>
+              </Reveal>
             ))}
           </div>
         </section>
