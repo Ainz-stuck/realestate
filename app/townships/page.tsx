@@ -18,43 +18,43 @@ const REGIONS = ["All", "Metro Manila", "Luzon", "Visayas", "Mindanao"] as const
 const BENTO_TOWNSHIPS = [
   {
     slug: "mckinley-west",
-    eyebrow: "Taguig City · Metro Manila",
+    eyebrow: "34.5 ha · Taguig City",
     name: "McKinley West",
     description:
-      "A distinguished mixed-use community inspired by European architecture, with residences, offices and lifestyle destinations.",
-    image: "/assets/1e2efb9bebe024b6.png",
+      "Ultra-exclusive Fort Bonifacio enclave beside Forbes Park combining smart-home suites and Gold LEED offices.",
+    image: "/assets/mw-mckinley-west.webp",
     region: "Metro Manila",
   },
   {
     slug: "uptown-bonifacio",
-    eyebrow: "Bonifacio Global City",
+    eyebrow: "15.4 ha · Bonifacio Global City",
     name: "Uptown Bonifacio",
-    description: "Elevated urban living in the heart of BGC.",
-    image: "/assets/0a21c4ca4299c2b7.png",
-    region: "Metro Manila",
-  },
-  {
-    slug: "newport-city",
-    eyebrow: "Pasay City",
-    name: "Newport City",
-    description: "A vibrant resort and entertainment destination.",
-    image: "/assets/0a21c4ca4299c2b7.png",
+    description: "Cosmopolitan BGC hub with Uptown Mall and international schools.",
+    image: "/assets/mw-uptown-bonifacio.webp",
     region: "Metro Manila",
   },
   {
     slug: "eastwood-city",
-    eyebrow: "Quezon City",
+    eyebrow: "18.5 ha · Quezon City",
     name: "Eastwood City",
-    description: "A pioneering live-work-play community.",
-    image: "/assets/0a21c4ca4299c2b7.png",
+    description: "Megaworld's first township and pioneering cyberpark.",
+    image: "/assets/mw-eastwood-city.webp",
     region: "Metro Manila",
   },
   {
-    slug: "southwoods-city",
-    eyebrow: "Laguna · Cavite",
-    name: "Southwoods City",
-    description: "Green spaces and modern city living beyond Metro Manila.",
-    image: "/assets/0a21c4ca4299c2b7.png",
+    slug: "iloilo-business-park",
+    eyebrow: "72 ha · Iloilo City",
+    name: "Iloilo Business Park",
+    description: "Award-winning Visayas CBD home to Festive Walk and ILOMOCA.",
+    image: "/assets/mw-iloilo-business-park.jpg",
+    region: "Visayas",
+  },
+  {
+    slug: "maple-grove",
+    eyebrow: "140 ha · General Trias, Cavite",
+    name: "Maple Grove",
+    description: "Rising eco-lifestyle CBD framed by a multi-hectare Central Park.",
+    image: "/assets/mw-maple-grove.webp",
     region: "Luzon",
   },
 ];
@@ -62,47 +62,43 @@ const BENTO_TOWNSHIPS = [
 const LIFESTYLE_PILLARS = [
   {
     icon: "⌂",
-    title: "Residences",
-    desc: "Condominiums and residential communities designed for different stages of life.",
+    title: "Live · 700+ Residentials",
+    desc: "High-rise condominiums, smart suites, and botanical village communities built inside self-sustaining estates.",
   },
   {
     icon: "▦",
-    title: "Business",
-    desc: "Integrated offices and business districts close to home.",
+    title: "Work · 80+ Office Towers",
+    desc: "Over 1.5M sqm of PEZA and LEED-certified workspaces serving 400+ global enterprises close to home.",
   },
   {
     icon: "◇",
-    title: "Retail & Dining",
-    desc: "Shopping, restaurants and everyday conveniences at your doorstep.",
+    title: "Play · 24 Lifestyle Malls",
+    desc: "Open-air promenades, museums, 20 hotel properties with 8,500 rooms, and premier dining destinations.",
   },
   {
     icon: "○",
-    title: "Leisure",
-    desc: "Parks, entertainment and spaces for recreation and relaxation.",
+    title: "Learn · MEGreen & Schools",
+    desc: "Direct proximity to leading international schools, civic institutions, and sustainable iTownship infrastructure.",
   },
 ];
 
 const MAP_PINS = [
-  { name: "Eastwood City", slug: "eastwood-city", left: "31%", top: "34%" },
-  { name: "Uptown Bonifacio", slug: "uptown-bonifacio", left: "66%", top: "26%" },
-  { name: "McKinley West", slug: "mckinley-west", left: "54%", top: "58%" },
-  { name: "Newport City", slug: "newport-city", left: "25%", top: "69%" },
-  { name: "Southwoods City", slug: "southwoods-city", left: "75%", top: "73%" },
+  { name: "Eastwood City", slug: "eastwood-city", left: "34%", top: "24%" },
+  { name: "Capital Town (Luzon)", slug: "capital-town", left: "21%", top: "38%" },
+  { name: "Uptown Bonifacio", slug: "uptown-bonifacio", left: "58%", top: "30%" },
+  { name: "Maple Grove (Cavite)", slug: "maple-grove", left: "40%", top: "55%" },
+  { name: "Iloilo Business Park", slug: "iloilo-business-park", left: "52%", top: "71%" },
+  { name: "Davao Park District", slug: "davao-park-district", left: "78%", top: "82%" },
 ];
 
 export default function TownshipsPage() {
   const [activeRegion, setActiveRegion] = useState<string>("All");
-  const [selectedPin, setSelectedPin] = useState<string>("McKinley West");
+  const [selectedPin, setSelectedPin] = useState<string>("Uptown Bonifacio");
 
-  const visibleBento =
+  const filteredTownships =
     activeRegion === "All"
       ? BENTO_TOWNSHIPS
-      : BENTO_TOWNSHIPS.filter((t) => t.region === activeRegion);
-
-  const fallbackTownships =
-    visibleBento.length > 0
-      ? visibleBento
-      : TOWNSHIPS.slice(0, 3).map((t) => ({
+      : TOWNSHIPS.filter((t) => t.region === activeRegion).map((t) => ({
           slug: t.slug,
           eyebrow: t.subtitle,
           name: t.name,
@@ -128,13 +124,14 @@ export default function TownshipsPage() {
         <Reveal className="mb-20">
           <BezelCard variant="dark" innerClassName="relative min-h-[380px] p-8 sm:p-16 flex items-center">
             <img
-              src="/assets/20dfb0e08ce0f394.png"
-              alt="Megaworld Townships"
+              src="/assets/mw-mckinley-west.webp"
+              alt="Megaworld Townships across the Philippines"
               className="absolute inset-0 w-full h-full object-cover"
             />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0e131b]/90 via-[#151b26]/65 to-transparent" />
             <div className="relative z-10 max-w-[580px]">
               <EyebrowPill tone="dark" className="mb-5">
-                Live · Work · Play
+                Live · Work · Play · Learn
               </EyebrowPill>
               <h1 className="font-display text-[42px] sm:text-[56px] leading-[1.03] text-white mb-4">
                 More than a home.
@@ -259,7 +256,7 @@ export default function TownshipsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {fallbackTownships.map((t, idx) => (
+              {filteredTownships.map((t, idx) => (
                 <Reveal key={t.slug} delay={idx * 70}>
                   <BezelCard variant="dark" innerClassName="relative h-[265px] group">
                     <Link href={`/townships/${t.slug}`} className="block relative h-full">
@@ -354,9 +351,10 @@ export default function TownshipsPage() {
 
               <div className="border-t border-white/10 divide-y divide-white/10">
                 {[
-                  { num: "01", title: "Metro Manila", sub: "4 featured townships", filter: "Metro Manila" },
-                  { num: "02", title: "Luzon", sub: "Growing communities", filter: "Luzon" },
-                  { num: "03", title: "Visayas & Mindanao", sub: "Regional destinations", filter: "Visayas" },
+                  { num: "01", title: "Metro Manila", sub: "5 integrated CBDs & enclaves", filter: "Metro Manila" },
+                  { num: "02", title: "Luzon", sub: "Cavite & Pampanga estates", filter: "Luzon" },
+                  { num: "03", title: "Visayas", sub: "Iloilo, Cebu & Bacolod", filter: "Visayas" },
+                  { num: "04", title: "Mindanao", sub: "Davao & Cagayan de Oro", filter: "Mindanao" },
                 ].map((row) => (
                   <button
                     key={row.num}

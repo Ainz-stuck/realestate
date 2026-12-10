@@ -19,23 +19,23 @@ const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,
 const EXPERIENCE_CARDS = [
   {
     icon: "⌂",
-    title: "Distinctive Residences",
-    desc: "Premium residential communities designed for modern city living.",
+    title: "Residences",
+    desc: "Thoughtfully planned condominiums and residential villages integrated into the estate.",
   },
   {
     icon: "▦",
-    title: "Business District",
-    desc: "Offices and commercial spaces integrated within the community.",
+    title: "Premier Offices",
+    desc: "PEZA and LEED-certified office towers placing global employers within walking distance.",
   },
   {
     icon: "◇",
-    title: "Retail & Dining",
-    desc: "Restaurants, shopping and everyday conveniences nearby.",
+    title: "Lifestyle Malls",
+    desc: "Curated retail promenades, cinema complexes, museums, and dining plazas nearby.",
   },
   {
     icon: "○",
-    title: "Parks & Leisure",
-    desc: "Open spaces and lifestyle destinations for relaxation.",
+    title: "Hospitality & Learning",
+    desc: "Homegrown hotels, convention centers, schools, and landscaped open parks.",
   },
 ];
 
@@ -67,11 +67,7 @@ function TownshipDetailsInner() {
               alt={township.name}
               className="absolute inset-0 w-full h-full object-cover"
             />
-            <img
-              src={township.heroOverlayImage}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover"
-            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0e131b]/90 via-[#0e131b]/55 to-[#0e131b]/20 pointer-events-none" />
             <div className="relative z-10 max-w-[580px]">
               <EyebrowPill tone="dark" className="mb-5">
                 {township.name} · {township.location}

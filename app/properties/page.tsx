@@ -17,12 +17,22 @@ import {
 const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const PROPERTY_TYPES = ["Condominium", "House & Lot", "Commercial"] as const;
-const LOCATIONS = ["Taguig", "Pasig", "Quezon City", "Cavite"] as const;
+const LOCATIONS = [
+  "Taguig",
+  "Pasig",
+  "Quezon City",
+  "Cavite",
+  "Pampanga",
+  "Iloilo",
+  "Cebu",
+  "Bacolod",
+] as const;
 const STATUSES = [
   "Pre-selling",
   "Ready for Occupancy",
   "Newly Launched",
 ] as const;
+const PAGE_SIZE = 6;
 
 function PropertiesCatalogInner() {
   const searchParams = useSearchParams();
@@ -91,18 +101,7 @@ function PropertiesCatalogInner() {
   };
 
   const catalogItems = useMemo(() => {
-    const base = PROPERTIES.slice(0, 6);
-    const hasFilter =
-      appliedQuery.trim() !== "" ||
-      selectedTypes.length > 0 ||
-      selectedLocations.length > 0 ||
-      selectedStatuses.length > 0 ||
-      minPrice !== "" ||
-      maxPrice !== "";
-
-    const pool = hasFilter ? PROPERTIES : base;
-
-    const filtered = pool.filter((prop) => {
+    const filtered = PROPERTIES.filter((prop) => {
       if (appliedQuery.trim()) {
         const q = appliedQuery.toLowerCase();
         const matchesText =
@@ -123,7 +122,8 @@ function PropertiesCatalogInner() {
             return (
               prop.location.includes("Taguig") ||
               prop.location.includes("Pasig") ||
-              prop.location.includes("Quezon")
+              prop.location.includes("Quezon") ||
+              prop.location.includes("Pasay")
             );
           }
           return (
@@ -174,15 +174,13 @@ function PropertiesCatalogInner() {
     sortBy,
   ]);
 
-  const isFiltered = Boolean(
-    appliedQuery ||
-      selectedTypes.length ||
-      selectedLocations.length ||
-      selectedStatuses.length ||
-      minPrice ||
-      maxPrice
+  const totalPages = Math.max(1, Math.ceil(catalogItems.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedItems = catalogItems.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
   );
-  const availableCount = isFiltered ? catalogItems.length : 24;
+  const availableCount = catalogItems.length;
 
   return (
     <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
@@ -203,10 +201,15 @@ function PropertiesCatalogInner() {
               <span className="italic text-[#785921]">residence.</span>
             </h1>
           </div>
-          <p className="text-[14px] text-[#5b6472]">
-            {availableCount}{" "}
-            {availableCount === 1 ? "property" : "properties"} available
-          </p>
+          <div className="text-left md:text-right">
+            <p className="text-[14px] text-[#5b6472]">
+              {availableCount}{" "}
+              {availableCount === 1 ? "property" : "properties"} available
+            </p>
+            <p className="text-[11px] text-[#5b6472]/80">
+              Indicative guide prices from verified Megaworld project specs.
+            </p>
+          </div>
         </div>
       </Reveal>
 
@@ -419,7 +422,7 @@ function PropertiesCatalogInner() {
             </BezelCard>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {catalogItems.map((prop, idx) => {
+              {pagedItems.map((prop, idx) => {
                 const isSaved = savedSlugs.includes(prop.slug);
                 return (
                   <Reveal key={prop.slug} delay={(idx % 4) * 70}>
@@ -499,7 +502,7 @@ function PropertiesCatalogInner() {
           )}
 
           {/* Pagination */}
-          {!isFiltered && (
+          {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 mt-12">
               <button
                 type="button"
@@ -508,13 +511,13 @@ function PropertiesCatalogInner() {
               >
                 ‹
               </button>
-              {[1, 2, 3, 4].map((num) => (
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
                 <button
                   key={num}
                   type="button"
                   onClick={() => setCurrentPage(num)}
                   className={`w-9 h-9 rounded-full text-[12px] cursor-pointer ${SPRING_EASE} ${
-                    currentPage === num
+                    safePage === num
                       ? "bg-[#151b26] text-white font-semibold"
                       : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#151b26]"
                   }`}
@@ -524,7 +527,7 @@ function PropertiesCatalogInner() {
               ))}
               <button
                 type="button"
-                onClick={() => setCurrentPage((p) => Math.min(4, p + 1))}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 className={`w-9 h-9 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[12px] text-[#5b6472] hover:ring-[#151b26] cursor-pointer ${SPRING_EASE}`}
               >
                 ›

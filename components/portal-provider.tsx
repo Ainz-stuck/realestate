@@ -72,8 +72,8 @@ const DEFAULT_CHAT: ChatMessage[] = [
     id: "m1",
     sender: "agent",
     senderName: "Maria Santos",
-    roleLabel: "Property Specialist",
-    text: "Good morning, Juan! Welcome to your dedicated property consultation channel for The Florence, Unit 08-03. I'm here to help with any questions about your reservation, payment options, or property details.",
+    roleLabel: "Megaworld Premier Specialist",
+    text: "Good morning, Juan! Welcome to your consultation channel for The Florence at McKinley Hill, Unit 08-03. I'm here to help with any questions about indicative payment schedules, site viewings, or unit reservations.",
     timestamp: "Sep 3, 2026 · 9:15 AM",
   },
   {

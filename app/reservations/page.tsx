@@ -163,9 +163,14 @@ export default function ReservationsPage() {
 
               {/* Units Header + Legend */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h2 className="font-display text-[24px] text-[#151b26]">
-                  Available units · Floor {selectedFloor}
-                </h2>
+                <div>
+                  <h2 className="font-display text-[24px] text-[#151b26]">
+                    Available units · Floor {selectedFloor}
+                  </h2>
+                  <p className="text-[11px] text-[#5b6472]">
+                    Indicative guide pricing and sample floor inventory for portal demonstration.
+                  </p>
+                </div>
                 <div className="flex items-center gap-4 text-[12px] text-[#5b6472]">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-white ring-1 ring-[#151b26]/20 inline-block" />

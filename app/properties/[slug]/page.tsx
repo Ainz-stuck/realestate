@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES } from "@/lib/portal-data";
+import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
@@ -15,13 +15,6 @@ import {
 
 const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
-const GALLERY_SLIDES = [
-  { label: "01 / 08 · Exterior Facade", src: "/assets/844241f3d7828b37.png" },
-  { label: "02 / 08 · Lobby & Arrival", src: "/assets/001f05be9a132270.png" },
-  { label: "03 / 08 · Amenity Deck", src: "/assets/9f0745c6286a1480.png" },
-  { label: "04 / 08 · Garden Courtyard", src: "/assets/fae884e2af3e7667.png" },
-];
-
 function PropertyDetailsInner() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
@@ -30,6 +23,17 @@ function PropertyDetailsInner() {
   const property =
     PROPERTIES.find((p) => p.slug === params.slug) ?? PROPERTIES[0];
   const isSaved = savedSlugs.includes(property.slug);
+
+  const township = TOWNSHIPS.find((t) => t.slug === property.townshipSlug);
+  const gallerySlides = [
+    { label: `01 / 04 · ${property.name}`, src: property.heroImage },
+    {
+      label: `02 / 04 · ${township?.name ?? "Township Estate"}`,
+      src: township?.heroImage ?? "/assets/mw-mckinley-west.webp",
+    },
+    { label: "03 / 04 · Architectural Perspective", src: "/assets/mw-uptown-bonifacio.webp" },
+    { label: "04 / 04 · Lifestyle & Greens", src: "/assets/mw-arden-estate.webp" },
+  ];
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
@@ -76,7 +80,7 @@ function PropertyDetailsInner() {
                 className="w-full h-full object-cover"
               />
               <span className="absolute top-6 left-6 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-medium tracking-[0.2em] uppercase text-[#151b26]">
-                Featured Residence
+                {property.badge}
               </span>
               <button
                 type="button"
@@ -91,7 +95,7 @@ function PropertyDetailsInner() {
                 onClick={() => setGalleryOpen(true)}
                 className={`absolute bottom-6 left-6 rounded-full bg-[#151b26]/85 hover:bg-[#151b26] px-5 py-2.5 text-[11px] font-medium tracking-[0.14em] uppercase text-white cursor-pointer ${SPRING_EASE}`}
               >
-                01 / 08 · View Gallery
+                01 / 04 · View Gallery
               </button>
             </div>
 
@@ -106,10 +110,13 @@ function PropertyDetailsInner() {
                 </p>
 
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
-                  Starting price
+                  Indicative guide price
                 </p>
-                <p className="font-display text-[34px] leading-none text-[#151b26] mb-8">
+                <p className="font-display text-[34px] leading-none text-[#151b26] mb-1.5">
                   {property.startingPrice}
+                </p>
+                <p className="text-[11px] text-[#5b6472] mb-8">
+                  For portal estimation based on verified Megaworld project specs.
                 </p>
 
                 <div className="grid grid-cols-3 border-y border-[#151b26]/[0.08] py-4 mb-8">
@@ -268,7 +275,7 @@ function PropertyDetailsInner() {
             <BezelCard variant="light" innerClassName="p-6">
               <div className="flex items-center justify-between mb-4">
                 <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#785921]">
-                  {property.name} · {GALLERY_SLIDES[galleryIndex].label}
+                  {property.name} · {gallerySlides[galleryIndex].label}
                 </p>
                 <button
                   type="button"
@@ -280,8 +287,8 @@ function PropertyDetailsInner() {
               </div>
               <div className="h-[380px] rounded-2xl w-full overflow-hidden mb-4">
                 <img
-                  src={GALLERY_SLIDES[galleryIndex].src}
-                  alt={GALLERY_SLIDES[galleryIndex].label}
+                  src={gallerySlides[galleryIndex].src}
+                  alt={gallerySlides[galleryIndex].label}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -292,7 +299,7 @@ function PropertyDetailsInner() {
                   onClick={() =>
                     setGalleryIndex(
                       (i) =>
-                        (i - 1 + GALLERY_SLIDES.length) % GALLERY_SLIDES.length
+                        (i - 1 + gallerySlides.length) % gallerySlides.length
                     )
                   }
                 >
@@ -302,7 +309,7 @@ function PropertyDetailsInner() {
                   type="button"
                   variant="primary"
                   onClick={() =>
-                    setGalleryIndex((i) => (i + 1) % GALLERY_SLIDES.length)
+                    setGalleryIndex((i) => (i + 1) % gallerySlides.length)
                   }
                 >
                   Next

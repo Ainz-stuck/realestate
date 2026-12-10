@@ -18,22 +18,22 @@ const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,
 
 const FEATURED_HOME_CARDS = [
   {
-    slug: "maple-grove",
-    location: "General Trias, Cavite",
-    name: "Maple Grove Park Village",
+    slug: "the-albany",
+    location: "McKinley West · Taguig City",
+    name: "The Albany",
     description:
-      "A modern residential community within Maple Grove, surrounded by landscaped parks and lifestyle destinations.",
-    image: "/assets/001f05be9a132270.png",
+      "Ultra-low-density 64 smart-home suites featuring private keycard elevator lobbies beside Forbes Park and Manila Polo Club.",
+    image: "/assets/mw-the-albany.webp",
     spanClass: "lg:col-span-7",
     imageHeight: "h-[320px] lg:h-[400px]",
   },
   {
-    slug: "arcovia-city",
-    location: "Pasig City",
-    name: "ArcoVia City",
+    slug: "arcovia-palazzo",
+    location: "ArcoVia City · Pasig City",
+    name: "ArcoVia Palazzo",
     description:
-      "A vibrant integrated community combining residences, offices, retail, dining, and entertainment along C-5.",
-    image: "/assets/9f0745c6286a1480.png",
+      "Neo-Classical residential towers inside 12.4-hectare ArcoVia City bordered by landscaped C-5 green promenades.",
+    image: "/assets/mw-arcovia-palazzo.webp",
     spanClass: "lg:col-span-5",
     imageHeight: "h-[280px] lg:h-[300px]",
   },
@@ -42,8 +42,8 @@ const FEATURED_HOME_CARDS = [
     location: "Trece Martires, Cavite",
     name: "Arden Botanical Village",
     description:
-      "A nature-oriented residential destination within the Arden Botanical Estate township.",
-    image: "/assets/fae884e2af3e7667.png",
+      "An 18-hectare eco-botanical village offering 329 residential lots ranging from 280 to 609 sqm across sculpted flower gardens.",
+    image: "/assets/mw-arden-village.webp",
     spanClass: "lg:col-span-12",
     imageHeight: "h-[280px] lg:h-[340px]",
   },
@@ -52,29 +52,29 @@ const FEATURED_HOME_CARDS = [
 const HOME_TOWNSHIP_CARDS = [
   {
     slug: "eastwood-city",
-    location: "Quezon City",
+    location: "Libis · Quezon City",
     name: "Eastwood City",
     description:
-      "An integrated urban community bringing together residences, offices, dining, shopping and entertainment.",
-    image: "/assets/cdca06db4d59ee39.png",
+      "Megaworld's 18.5-hectare pioneering integrated township and the Philippines' first cyberpark.",
+    image: "/assets/mw-eastwood-city.webp",
     spanClass: "lg:col-span-7 lg:row-span-2",
     minHeightClass: "min-h-[340px] lg:min-h-[524px]",
   },
   {
-    slug: "arcovia-city",
-    location: "Pasig City",
-    name: "ArcoVia City",
-    description: "A vibrant lifestyle destination along C-5.",
-    image: "/assets/4e71311f6bbf0fe0.png",
+    slug: "uptown-bonifacio",
+    location: "Fort Bonifacio · Taguig City",
+    name: "Uptown Bonifacio",
+    description: "15.4-hectare cosmopolitan flagship in northern BGC.",
+    image: "/assets/mw-uptown-bonifacio.webp",
     spanClass: "lg:col-span-5",
     minHeightClass: "min-h-[250px]",
   },
   {
-    slug: "forbes-town",
-    location: "Taguig City",
-    name: "Forbes Town",
-    description: "A premium destination for dining, leisure and urban living.",
-    image: "/assets/ffa5b5aa13cc633a.png",
+    slug: "iloilo-business-park",
+    location: "Mandurriao · Iloilo City",
+    name: "Iloilo Business Park",
+    description: "72-hectare award-winning regional CBD anchored by Festive Walk.",
+    image: "/assets/mw-iloilo-business-park.jpg",
     spanClass: "lg:col-span-5",
     minHeightClass: "min-h-[250px]",
   },
@@ -121,16 +121,16 @@ export default function HomePage() {
 
             <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
               <div className="lg:col-span-8">
-                <EyebrowPill tone="dark" className="mb-7">
-                  Megaworld Residences
+                <EyebrowPill tone="dark" className="mb-7 bg-[#0e131b]/80">
+                  Megaworld · Est. 1989
                 </EyebrowPill>
                 <h1 className="font-display text-[48px] sm:text-[68px] lg:text-[84px] leading-[0.98] tracking-[-0.02em] text-white mb-6">
-                  Find a place
+                  Live, work,
                   <br />
-                  to call <span className="italic text-[#d4bc8b]">home.</span>
+                  play, and <span className="italic text-[#d4bc8b]">learn.</span>
                 </h1>
-                <p className="text-[15px] sm:text-[17px] leading-[1.6] text-white/75 max-w-[490px] mb-10">
-                  Discover thoughtfully designed residences within vibrant communities built for the way you live, work, and play.
+                <p className="text-[15px] sm:text-[17px] leading-[1.6] text-white/75 max-w-[510px] mb-10">
+                  Discover thoughtfully master-planned residences across the Philippines&apos; pioneer integrated townships — built by the country&apos;s premier lifestyle developer.
                 </p>
                 <div className="flex flex-wrap items-center gap-4">
                   <MagneticLink href="/properties" variant="gold">
@@ -144,12 +144,12 @@ export default function HomePage() {
 
               <div className="lg:col-span-4 lg:text-right text-white/70 text-[12px] space-y-1.5">
                 <p className="uppercase tracking-[0.22em] text-[#d4bc8b] text-[10px]">
-                  Curated Portfolio
+                  National Portfolio
                 </p>
                 <p className="font-display text-[28px] text-white leading-tight">
-                  24 Private Enclaves
+                  35 Townships · 5,500+ ha
                 </p>
-                <p>Across Metro Manila, Luzon &amp; Visayas</p>
+                <p>700+ Residentials across Metro Manila, Luzon, Visayas &amp; Mindanao</p>
               </div>
             </div>
           </BezelCard>
@@ -179,6 +179,10 @@ export default function HomePage() {
                     <option value="Pasig">Pasig City</option>
                     <option value="Quezon City">Quezon City</option>
                     <option value="Cavite">Cavite</option>
+                    <option value="Pampanga">Pampanga</option>
+                    <option value="Iloilo">Iloilo City</option>
+                    <option value="Cebu">Mactan · Cebu</option>
+                    <option value="Bacolod">Bacolod City</option>
                   </select>
                 </div>
 
@@ -343,7 +347,7 @@ export default function HomePage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
               <div>
                 <EyebrowPill tone="dark" className="mb-5">
-                  Live · Work · Play
+                  Live · Work · Play · Learn
                 </EyebrowPill>
                 <h2 className="font-display text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.02em] text-white">
                   Explore Our <span className="italic text-[#d4bc8b]">Townships</span>

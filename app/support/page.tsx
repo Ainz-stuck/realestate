@@ -254,7 +254,7 @@ export default function AgentSupportPage() {
                     Senior Property Specialist
                   </p>
                   <p className="text-[13px] text-white/65">
-                    Megaworld - McKinley West Division
+                    36th St. cor. 11th Ave., Uptown Bonifacio, Taguig City
                   </p>
                 </div>
               </div>
@@ -262,7 +262,7 @@ export default function AgentSupportPage() {
               <div className="p-7 space-y-6">
                 <div className="space-y-3">
                   <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#785921]">
-                    Contact Information
+                    Megaworld Official Support
                   </p>
                   <div className="flex items-center gap-3 text-[13px] text-[#151b26]">
                     <svg
@@ -290,7 +290,7 @@ export default function AgentSupportPage() {
                       />
                     </svg>
                     <span className="truncate">
-                      maria.santos@megaworld.com.ph
+                      customerservice@megaworldcorp.com
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-[13px] text-[#151b26]">
@@ -310,7 +310,7 @@ export default function AgentSupportPage() {
                         strokeLinejoin="round"
                       />
                     </svg>
-                    <span>+63 917 555 8901</span>
+                    <span>+63 (02) 8888-6342 · +63 (02) 8894-6300</span>
                   </div>
                 </div>
 
@@ -322,7 +322,7 @@ export default function AgentSupportPage() {
                   </p>
                   <div className="bg-[#eef4ee] inline-flex items-center gap-2 px-3 py-1 rounded-full text-[12px] font-medium text-[#5b6d5b]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#5b6d5b]" />
-                    <span>Available Today</span>
+                    <span>Customer Desk Open</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-[13px] text-[#5b6472]">
                     <svg
@@ -346,7 +346,7 @@ export default function AgentSupportPage() {
                         strokeLinecap="round"
                       />
                     </svg>
-                    <span>9:00 AM – 6:00 PM PST</span>
+                    <span>Mon – Sat · 8:00 AM – 12:00 MN</span>
                   </div>
                 </div>
 

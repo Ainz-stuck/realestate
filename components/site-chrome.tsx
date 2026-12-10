@@ -155,7 +155,7 @@ function FullscreenNavOverlay({
 
       <div className="max-w-[1320px] w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10 pt-6">
         <p className="text-[12px] text-white/60 tracking-[0.04em]">
-          Megaworld Residences · Private Discovery &amp; Reservation Concierge
+          Megaworld Corporation · Pioneering Live-Work-Play-Learn Townships Since 1989
         </p>
         <Link
           href={ctaHref}
@@ -419,7 +419,7 @@ export function DarkFooter() {
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 flex flex-col md:flex-row items-start md:items-end justify-between gap-10">
         <div>
           <span className="inline-block text-[10px] uppercase tracking-[0.26em] text-[#d4bc8b] mb-3">
-            Megaworld Corporation
+            36th St. cor. 11th Ave., Uptown Bonifacio, Taguig City
           </span>
           <p className="font-display text-[36px] sm:text-[42px] leading-none text-white">
             MEGAWORLD <span className="italic text-[#d4bc8b]">Residences</span>
@@ -436,6 +436,8 @@ export function DarkFooter() {
           <Link href="/support" className={`hover:text-white ${SPRING_EASE}`}>
             Specialist
           </Link>
+          <span className="text-white/55">+63 (02) 8888-6342</span>
+          <span className="text-white/55">customerservice@megaworldcorp.com</span>
           <span className="text-white/40">© 2026 Megaworld Corporation</span>
         </div>
       </div>

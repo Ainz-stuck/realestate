@@ -345,20 +345,20 @@ export default function PaymentPage() {
                   Maria Santos
                 </h2>
                 <p className="text-[13px] text-white/65 mb-5">
-                  Senior Property Specialist · Megaworld - McKinley West Division
+                  Customer Service · Megaworld Corporation
                 </p>
 
                 <div className="border-t border-white/10 pt-4 space-y-3 text-[13px]">
                   <div className="flex justify-between gap-2">
                     <span className="text-white/60">Email</span>
                     <span className="font-medium text-white truncate">
-                      maria.santos@megaworld.com.ph
+                      customerservice@megaworldcorp.com
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-white/60">Hours</span>
                     <span className="font-medium text-white">
-                      9:00 AM – 6:00 PM
+                      Mon – Sat · 8:00 AM – 12:00 MN
                     </span>
                   </div>
                 </div>
