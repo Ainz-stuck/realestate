@@ -310,7 +310,7 @@ export default function RegisterPage() {
                 <div className="border-t border-[#151b26]/[0.07] pt-7 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <Link
                     href="/sign-in"
-                    className="text-[13px] font-medium text-[#5b6472] hover:text-[#151b26] transition-colors"
+                    className={`text-[13px] font-medium text-[#5b6472] hover:text-[#151b26] ${SPRING_EASE}`}
                   >
                     <span className="text-[#b5945b]">←</span> Back to Sign In
                   </Link>

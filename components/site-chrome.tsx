@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
-import { ArrowGlyph } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
+import { ArrowGlyph, SPRING_EASE } from "@/components/luxury-primitives";
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
   return (
@@ -90,8 +89,18 @@ function FullscreenNavOverlay({
     "delay-350",
   ];
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [open, onClose]);
+
   return (
     <div
+      inert={!open}
       className={`fixed inset-0 z-40 backdrop-blur-3xl bg-[#151b26]/90 flex flex-col justify-between px-6 sm:px-14 py-8 ${SPRING_EASE} ${
         open
           ? "opacity-100 pointer-events-auto"
@@ -129,7 +138,9 @@ function FullscreenNavOverlay({
               <span className="block text-[10px] uppercase tracking-[0.24em] text-[#d4bc8b] mb-1">
                 {item.eyebrow}
               </span>
-              <span className="font-display text-[34px] sm:text-[46px] leading-none text-white group-hover:text-[#d4bc8b] transition-colors duration-500">
+              <span
+                className={`font-display text-[34px] sm:text-[46px] leading-none text-white group-hover:text-[#d4bc8b] ${SPRING_EASE}`}
+              >
                 {item.label}
               </span>
             </div>
@@ -149,10 +160,12 @@ function FullscreenNavOverlay({
         <Link
           href={ctaHref}
           onClick={onClose}
-          className={`inline-flex items-center gap-3 rounded-full bg-[#b5945b] text-white pl-6 pr-2 py-2 text-[13px] font-medium self-start sm:self-auto ${SPRING_EASE} hover:bg-[#a3834c]`}
+          className={`group inline-flex items-center gap-3 rounded-full bg-[#b5945b] text-white pl-6 pr-2 py-2 text-[13px] font-medium self-start sm:self-auto active:scale-[0.98] ${SPRING_EASE} hover:bg-[#a3834c]`}
         >
           <span>{ctaLabel}</span>
-          <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+          <span
+            className={`w-8 h-8 rounded-full bg-white/20 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105`}
+          >
             <ArrowGlyph />
           </span>
         </Link>
@@ -163,6 +176,15 @@ function FullscreenNavOverlay({
 
 export function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  const publicLinks = [
+    { label: "Properties", href: "/properties" },
+    { label: "Townships", href: "/townships" },
+    { label: "Residences", href: "/dashboard" },
+    { label: "About", href: "/#featured" },
+    { label: "Contact", href: "/support" },
+  ];
 
   const overlayLinks = [
     { eyebrow: "01 · Collection", label: "Properties", href: "/properties" },
@@ -180,36 +202,23 @@ export function PublicHeader() {
           <BrandLogo compact />
 
           <nav className="hidden lg:flex items-center gap-6 text-[13px]">
-            <Link
-              href="/properties"
-              className="font-medium text-[#151b26] hover:text-[#785921] transition-colors duration-500"
-            >
-              Properties
-            </Link>
-            <Link
-              href="/townships"
-              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
-            >
-              Townships
-            </Link>
-            <Link
-              href="/dashboard"
-              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
-            >
-              Residences
-            </Link>
-            <Link
-              href="/#featured"
-              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
-            >
-              About
-            </Link>
-            <Link
-              href="/support"
-              className="font-normal text-[#5b6472] hover:text-[#151b26] transition-colors duration-500"
-            >
-              Contact
-            </Link>
+            {publicLinks.map((item) => {
+              const isActive =
+                item.href !== "/#featured" && pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`${SPRING_EASE} ${
+                    isActive
+                      ? "font-medium text-[#785921]"
+                      : "font-normal text-[#5b6472] hover:text-[#151b26]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -256,10 +265,12 @@ export function AuthHeader({ mode }: { mode: "sign-in" | "register" }) {
               </span>
               <Link
                 href="/register"
-                className={`group inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                className={`group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white active:scale-[0.98] ${SPRING_EASE}`}
               >
                 <span>Create an account</span>
-                <span className="w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center">
+                <span
+                  className={`w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105`}
+                >
                   <ArrowGlyph />
                 </span>
               </Link>
@@ -271,10 +282,12 @@ export function AuthHeader({ mode }: { mode: "sign-in" | "register" }) {
               </span>
               <Link
                 href="/sign-in"
-                className={`group inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                className={`group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 rounded-full bg-[#151b26]/[0.05] ring-1 ring-[#151b26]/10 pl-4 pr-1.5 py-1.5 font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white active:scale-[0.98] ${SPRING_EASE}`}
               >
                 <span>Sign in</span>
-                <span className="w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center">
+                <span
+                  className={`w-6 h-6 rounded-full bg-black/5 group-hover:bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105`}
+                >
                   <ArrowGlyph />
                 </span>
               </Link>
@@ -413,13 +426,13 @@ export function DarkFooter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-[13px] text-white/65">
-          <Link href="/properties" className="hover:text-white transition-colors">
+          <Link href="/properties" className={`hover:text-white ${SPRING_EASE}`}>
             Properties
           </Link>
-          <Link href="/townships" className="hover:text-white transition-colors">
+          <Link href="/townships" className={`hover:text-white ${SPRING_EASE}`}>
             Townships
           </Link>
-          <Link href="/support" className="hover:text-white transition-colors">
+          <Link href="/support" className={`hover:text-white ${SPRING_EASE}`}>
             Specialist
           </Link>
           <span className="text-white/40">© 2026 Megaworld Corporation</span>

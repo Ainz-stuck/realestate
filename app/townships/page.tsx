@@ -198,22 +198,29 @@ export default function TownshipsPage() {
 
           {activeRegion === "All" ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {BENTO_TOWNSHIPS.map((t, idx) => (
+              {BENTO_TOWNSHIPS.map((t, idx) => {
+                const spanClass =
+                  idx === 0
+                    ? "lg:col-span-5 lg:row-span-2"
+                    : idx === 1 || idx === 3
+                    ? "lg:col-span-4"
+                    : "lg:col-span-3";
+                const heightClass =
+                  idx === 0 ? "min-h-[340px] lg:min-h-[524px]" : "min-h-[250px]";
+                return (
                 <Reveal
                   key={t.slug}
                   delay={idx * 70}
-                  className={`col-span-1 ${
-                    idx === 0
-                      ? "lg:col-span-5 lg:row-span-2 min-h-[340px] lg:min-h-[520px]"
-                      : "lg:col-span-3.5 lg:col-span-3 min-h-[250px]"
-                  } ${idx === 1 || idx === 3 ? "lg:col-span-4" : ""} ${
-                    idx === 2 || idx === 4 ? "lg:col-span-3" : ""
-                  }`}
+                  className={`col-span-1 ${spanClass}`}
                 >
-                  <BezelCard variant="dark" className="h-full" innerClassName="relative h-full min-h-[245px] group">
+                  <BezelCard
+                    variant="dark"
+                    className="h-full"
+                    innerClassName={`relative h-full ${heightClass} group`}
+                  >
                     <Link
                       href={`/townships/${t.slug}`}
-                      className="block relative h-full min-h-[245px]"
+                      className={`block relative h-full ${heightClass}`}
                     >
                       <img
                         src={t.image}
@@ -247,7 +254,8 @@ export default function TownshipsPage() {
                     </Link>
                   </BezelCard>
                 </Reveal>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -271,7 +279,9 @@ export default function TownshipsPage() {
                             </h3>
                             <p className="text-[12px] text-white/75">{t.description}</p>
                           </div>
-                          <span className="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0">
+                          <span
+                            className={`w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0 ${SPRING_EASE} group-hover:translate-x-1 group-hover:-translate-y-0.5 group-hover:bg-[#b5945b]`}
+                          >
                             <ArrowGlyph />
                           </span>
                         </div>
@@ -307,7 +317,7 @@ export default function TownshipsPage() {
                     onMouseEnter={() => setSelectedPin(pin.name)}
                     style={{ left: pin.left, top: pin.top }}
                     title={pin.name}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 group"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 group hover:z-20"
                   >
                     <span
                       className={`block rounded-full border-[3px] border-white ${SPRING_EASE} ${
@@ -316,7 +326,9 @@ export default function TownshipsPage() {
                           : "w-[14px] h-[14px] bg-[#b5945b] group-hover:scale-125"
                       }`}
                     />
-                    <span className="mt-1 px-2.5 py-0.5 rounded-full bg-[#151b26] text-white text-[10px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity block">
+                    <span
+                      className={`mt-1 px-2.5 py-0.5 rounded-full bg-[#151b26] text-white text-[10px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 block ${SPRING_EASE}`}
+                    >
                       {pin.name}
                     </span>
                   </Link>

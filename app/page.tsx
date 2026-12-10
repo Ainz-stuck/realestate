@@ -57,7 +57,8 @@ const HOME_TOWNSHIP_CARDS = [
     description:
       "An integrated urban community bringing together residences, offices, dining, shopping and entertainment.",
     image: "/assets/cdca06db4d59ee39.png",
-    spanClass: "lg:col-span-7 lg:row-span-2 min-h-[340px] lg:min-h-[520px]",
+    spanClass: "lg:col-span-7 lg:row-span-2",
+    minHeightClass: "min-h-[340px] lg:min-h-[524px]",
   },
   {
     slug: "arcovia-city",
@@ -65,7 +66,8 @@ const HOME_TOWNSHIP_CARDS = [
     name: "ArcoVia City",
     description: "A vibrant lifestyle destination along C-5.",
     image: "/assets/4e71311f6bbf0fe0.png",
-    spanClass: "lg:col-span-5 min-h-[250px]",
+    spanClass: "lg:col-span-5",
+    minHeightClass: "min-h-[250px]",
   },
   {
     slug: "forbes-town",
@@ -73,7 +75,8 @@ const HOME_TOWNSHIP_CARDS = [
     name: "Forbes Town",
     description: "A premium destination for dining, leisure and urban living.",
     image: "/assets/ffa5b5aa13cc633a.png",
-    spanClass: "lg:col-span-5 min-h-[250px]",
+    spanClass: "lg:col-span-5",
+    minHeightClass: "min-h-[250px]",
   },
 ];
 
@@ -280,7 +283,9 @@ export default function HomePage() {
                         type="button"
                         onClick={() => toggleSaved(card.slug)}
                         aria-label={`Save ${card.name}`}
-                        className={`absolute top-5 right-5 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE} active:scale-95`}
+                        className={`absolute top-5 right-5 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] hover:bg-white cursor-pointer ${SPRING_EASE} active:scale-95 ${
+                          isSaved ? "text-[#b5945b]" : "text-[#151b26]"
+                        }`}
                       >
                         {isSaved ? "♥" : "♡"}
                       </button>
@@ -306,16 +311,18 @@ export default function HomePage() {
                       <div className="pt-5 border-t border-[#151b26]/[0.07] flex items-center justify-between">
                         <Link
                           href={`/properties/${card.slug}`}
-                          className="text-[13px] font-medium text-[#151b26] hover:text-[#785921] transition-colors"
+                          className={`text-[13px] font-medium text-[#151b26] hover:text-[#785921] ${SPRING_EASE}`}
                         >
                           Explore residences
                         </Link>
                         <Link
                           href={`/properties/${card.slug}`}
-                          className={`group/btn inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.04] pl-4 pr-1.5 py-1.5 text-[12px] font-medium text-[#785921] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                          className={`group/btn inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.04] pl-4 pr-1.5 py-1.5 text-[12px] font-medium text-[#785921] hover:bg-[#151b26] hover:text-white active:scale-[0.98] ${SPRING_EASE}`}
                         >
                           <span>View</span>
-                          <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
+                          <span
+                            className={`w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26] ${SPRING_EASE} group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 group-hover/btn:scale-105`}
+                          >
                             <ArrowGlyph />
                           </span>
                         </Link>
@@ -355,10 +362,14 @@ export default function HomePage() {
                 delay={idx * 90}
                 className={`col-span-1 ${township.spanClass}`}
               >
-                <BezelCard variant="dark" className="h-full" innerClassName="relative h-full min-h-[260px] group">
+                <BezelCard
+                  variant="dark"
+                  className="h-full"
+                  innerClassName={`relative h-full ${township.minHeightClass} group`}
+                >
                   <Link
                     href={`/townships/${township.slug}`}
-                    className="block relative h-full min-h-[260px]"
+                    className={`block relative h-full ${township.minHeightClass}`}
                   >
                     <img
                       src={township.image}

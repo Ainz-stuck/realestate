@@ -202,7 +202,9 @@ export default function DashboardPage() {
                         type="button"
                         onClick={() => toggleSaved(item.slug)}
                         aria-label={`Save ${item.name}`}
-                        className={`absolute top-4 right-4 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE}`}
+                        className={`absolute top-4 right-4 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] hover:bg-white cursor-pointer active:scale-95 ${SPRING_EASE} ${
+                          isSaved ? "text-[#b5945b]" : "text-[#151b26]"
+                        }`}
                       >
                         {isSaved ? "♥" : "♡"}
                       </button>
@@ -224,10 +226,12 @@ export default function DashboardPage() {
                         </span>
                         <Link
                           href={`/properties/${item.slug}`}
-                          className={`inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] pl-3.5 pr-1.5 py-1 text-[12px] font-medium text-[#785921] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                          className={`group/btn inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] pl-3.5 pr-1.5 py-1 text-[12px] font-medium text-[#785921] hover:bg-[#151b26] hover:text-white active:scale-[0.98] ${SPRING_EASE}`}
                         >
                           <span>View</span>
-                          <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
+                          <span
+                            className={`w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26] ${SPRING_EASE} group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 group-hover/btn:scale-105`}
+                          >
                             <ArrowGlyph />
                           </span>
                         </Link>

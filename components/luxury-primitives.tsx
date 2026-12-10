@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
+export const SPRING_EASE =
+  "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export function BezelCard({
   children,
@@ -216,8 +217,10 @@ export function Reveal({
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-[850ms] ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
+      className={`transition-[transform,opacity,filter] duration-[850ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        visible
+          ? "opacity-100 translate-y-0 blur-0"
+          : "opacity-0 translate-y-12 blur-[6px] will-change-[transform,opacity]"
       } ${className}`}
     >
       {children}
