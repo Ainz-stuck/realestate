@@ -1,7 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
-import { FLOOR_08_UNITS, PROPERTIES, type PropertyItem, type UnitItem } from "@/lib/portal-data";
+import React, { createContext, useContext, useSyncExternalStore } from "react";
+import {
+  FLOOR_08_UNITS,
+  PROPERTIES,
+  calculateFinancing,
+  type PropertyItem,
+  type UnitItem,
+} from "@/lib/portal-data";
+
+const STORAGE_KEY = "mw-portal-state-v1";
 
 export interface ReservationDetailsForm {
   firstName: string;
@@ -114,40 +122,145 @@ const DEFAULT_CHAT: ChatMessage[] = [
   },
 ];
 
+interface PortalStoreState {
+  userName: string;
+  savedSlugs: string[];
+  selectedPropertySlug: string;
+  selectedUnit: UnitItem;
+  reservationForm: ReservationDetailsForm;
+  paymentRecord: PaymentRecord;
+  chatMessages: ChatMessage[];
+}
+
+const DEFAULT_STATE: PortalStoreState = {
+  userName: "Juan Dela Cruz",
+  savedSlugs: [],
+  selectedPropertySlug: "the-florence",
+  selectedUnit: FLOOR_08_UNITS[2],
+  reservationForm: DEFAULT_FORM,
+  paymentRecord: {
+    method: "Bank Transfer",
+    amount: calculateFinancing(FLOOR_08_UNITS[2].priceNumeric).monthlyPayment,
+    referenceNo: "MW-PAY-20260904-0803",
+    submittedDate: "September 4, 2026",
+  },
+  chatMessages: DEFAULT_CHAT,
+};
+
+let clientState: PortalStoreState | null = null;
+const listeners = new Set<() => void>();
+
+function getServerSnapshot(): PortalStoreState {
+  return DEFAULT_STATE;
+}
+
+function getClientSnapshot(): PortalStoreState {
+  if (clientState) return clientState;
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      clientState = {
+        userName: typeof saved.userName === "string" ? saved.userName : DEFAULT_STATE.userName,
+        savedSlugs: Array.isArray(saved.savedSlugs) ? saved.savedSlugs : DEFAULT_STATE.savedSlugs,
+        selectedPropertySlug:
+          typeof saved.selectedPropertySlug === "string"
+            ? saved.selectedPropertySlug
+            : DEFAULT_STATE.selectedPropertySlug,
+        selectedUnit:
+          saved.selectedUnit && typeof saved.selectedUnit.id === "string"
+            ? saved.selectedUnit
+            : DEFAULT_STATE.selectedUnit,
+        reservationForm:
+          saved.reservationForm && typeof saved.reservationForm === "object"
+            ? { ...DEFAULT_FORM, ...saved.reservationForm }
+            : DEFAULT_STATE.reservationForm,
+        paymentRecord:
+          saved.paymentRecord && typeof saved.paymentRecord.amount === "number"
+            ? saved.paymentRecord
+            : DEFAULT_STATE.paymentRecord,
+        chatMessages:
+          Array.isArray(saved.chatMessages) && saved.chatMessages.length > 0
+            ? saved.chatMessages
+            : DEFAULT_STATE.chatMessages,
+      };
+      return clientState;
+    }
+  } catch {
+    // Ignore unavailable or malformed sessionStorage
+  }
+  clientState = DEFAULT_STATE;
+  return clientState;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function setPortalState(updater: (prev: PortalStoreState) => PortalStoreState) {
+  clientState = updater(getClientSnapshot());
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(clientState));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+  listeners.forEach((listener) => listener());
+}
+
 const PortalContext = createContext<PortalContextValue | null>(null);
 
 export function PortalProvider({ children }: { children: React.ReactNode }) {
-  const [userName, setUserName] = useState("Juan Dela Cruz");
-  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
-  const [selectedPropertySlug, setSelectedPropertySlug] = useState("the-florence");
-  const [selectedUnit, setSelectedUnit] = useState<UnitItem>(FLOOR_08_UNITS[2]); // 08-03
-  const [reservationForm, setReservationForm] = useState<ReservationDetailsForm>(DEFAULT_FORM);
-  const [paymentRecord, setPaymentRecord] = useState<PaymentRecord>({
-    method: "Bank Transfer",
-    amount: 71757,
-    referenceNo: "MW-PAY-20260904-0803",
-    submittedDate: "September 4, 2026",
-  });
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(DEFAULT_CHAT);
+  const state = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+  const {
+    userName,
+    savedSlugs,
+    selectedPropertySlug,
+    selectedUnit,
+    reservationForm,
+    paymentRecord,
+    chatMessages,
+  } = state;
 
   const setUserProfile = (firstName: string, lastName: string) => {
     const full = `${firstName.trim()} ${lastName.trim()}`.trim() || "Juan Dela Cruz";
-    setUserName(full);
-    setReservationForm((prev) => ({
+    setPortalState((prev) => ({
       ...prev,
-      firstName: firstName.trim() || prev.firstName,
-      lastName: lastName.trim() || prev.lastName,
+      userName: full,
+      reservationForm: {
+        ...prev.reservationForm,
+        firstName: firstName.trim() || prev.reservationForm.firstName,
+        lastName: lastName.trim() || prev.reservationForm.lastName,
+      },
     }));
   };
 
   const toggleSaved = (slug: string) => {
-    setSavedSlugs((prev) =>
-      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
-    );
+    setPortalState((prev) => ({
+      ...prev,
+      savedSlugs: prev.savedSlugs.includes(slug)
+        ? prev.savedSlugs.filter((item) => item !== slug)
+        : [...prev.savedSlugs, slug],
+    }));
+  };
+
+  const setSelectedPropertySlug = (slug: string) => {
+    setPortalState((prev) => ({ ...prev, selectedPropertySlug: slug }));
+  };
+
+  const setSelectedUnit = (unit: UnitItem) => {
+    setPortalState((prev) => ({ ...prev, selectedUnit: unit }));
   };
 
   const updateReservationForm = (patch: Partial<ReservationDetailsForm>) => {
-    setReservationForm((prev) => ({ ...prev, ...patch }));
+    setPortalState((prev) => ({
+      ...prev,
+      reservationForm: { ...prev.reservationForm, ...patch },
+    }));
+  };
+
+  const setPaymentRecord = (record: PaymentRecord) => {
+    setPortalState((prev) => ({ ...prev, paymentRecord: record }));
   };
 
   const addChatMessage = (text: string) => {
@@ -166,7 +279,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       text: trimmed,
       timestamp: `Today · ${timeStr}`,
     };
-    setChatMessages((prev) => [...prev, newMsg]);
+    setPortalState((prev) => ({
+      ...prev,
+      chatMessages: [...prev.chatMessages, newMsg],
+    }));
   };
 
   const selectedProperty =

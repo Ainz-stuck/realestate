@@ -1,18 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
+import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
   MagneticButton,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const PAYMENT_OPTIONS = [
   {
@@ -41,8 +42,24 @@ export default function ReservationDetailsPage() {
     updateReservationForm,
   } = usePortal();
 
+  const [formError, setFormError] = useState("");
+
   const handleReview = (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      !reservationForm.firstName.trim() ||
+      !reservationForm.lastName.trim() ||
+      !reservationForm.email.trim() ||
+      !reservationForm.mobile.trim()
+    ) {
+      setFormError("Please complete all required buyer details.");
+      return;
+    }
+    if (!reservationForm.agreedToTerms) {
+      setFormError("Please confirm the reservation terms before continuing.");
+      return;
+    }
+    setFormError("");
     router.push("/reservations/review");
   };
 
@@ -106,11 +123,17 @@ export default function ReservationDetailsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-first-name"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       First Name
                     </label>
                     <input
+                      id="res-first-name"
+                      name="firstName"
                       type="text"
+                      required
                       value={reservationForm.firstName}
                       onChange={(e) =>
                         updateReservationForm({ firstName: e.target.value })
@@ -119,11 +142,17 @@ export default function ReservationDetailsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-last-name"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       Last Name
                     </label>
                     <input
+                      id="res-last-name"
+                      name="lastName"
                       type="text"
+                      required
                       value={reservationForm.lastName}
                       onChange={(e) =>
                         updateReservationForm({ lastName: e.target.value })
@@ -132,11 +161,17 @@ export default function ReservationDetailsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-email"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       Email Address
                     </label>
                     <input
+                      id="res-email"
+                      name="email"
                       type="email"
+                      required
                       value={reservationForm.email}
                       onChange={(e) =>
                         updateReservationForm({ email: e.target.value })
@@ -145,11 +180,17 @@ export default function ReservationDetailsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-mobile"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       Mobile Number
                     </label>
                     <input
+                      id="res-mobile"
+                      name="mobile"
                       type="tel"
+                      required
                       value={reservationForm.mobile}
                       onChange={(e) =>
                         updateReservationForm({ mobile: e.target.value })
@@ -158,10 +199,15 @@ export default function ReservationDetailsPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-address"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       Current Address
                     </label>
                     <input
+                      id="res-address"
+                      name="address"
                       type="text"
                       value={reservationForm.address}
                       onChange={(e) =>
@@ -187,10 +233,15 @@ export default function ReservationDetailsPage() {
 
                 <div className="rounded-2xl bg-[#f8f4ec] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-preferred-date"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       Preferred Date
                     </label>
                     <input
+                      id="res-preferred-date"
+                      name="preferredDate"
                       type="date"
                       value={reservationForm.preferredDate}
                       onChange={(e) =>
@@ -200,10 +251,15 @@ export default function ReservationDetailsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                    <label
+                      htmlFor="res-preferred-time"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                    >
                       Preferred Time
                     </label>
                     <select
+                      id="res-preferred-time"
+                      name="preferredTime"
                       value={reservationForm.preferredTime}
                       onChange={(e) =>
                         updateReservationForm({ preferredTime: e.target.value })
@@ -273,11 +329,15 @@ export default function ReservationDetailsPage() {
 
                 <label className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#151b26]/[0.06] p-4 flex items-start gap-3 cursor-pointer">
                   <input
+                    id="res-agreed-terms"
+                    name="agreedToTerms"
                     type="checkbox"
+                    required
                     checked={reservationForm.agreedToTerms}
-                    onChange={(e) =>
-                      updateReservationForm({ agreedToTerms: e.target.checked })
-                    }
+                    onChange={(e) => {
+                      updateReservationForm({ agreedToTerms: e.target.checked });
+                      setFormError("");
+                    }}
                     className="mt-0.5 w-4 h-4 accent-[#151b26]"
                   />
                   <span className="text-[12px] leading-[1.55] text-[#5b6472]">
@@ -346,16 +406,27 @@ export default function ReservationDetailsPage() {
 
               <div className="rounded-2xl bg-white/[0.06] p-3.5 space-y-1.5 text-[12px] mb-6">
                 <div className="flex justify-between">
-                  <span className="text-white/65">Reservation Fee</span>
-                  <span className="font-price text-[#d4bc8b]">₱100,000</span>
+                  <span className="text-white/65">Unit Reservation Hold</span>
+                  <span className="font-price text-[#d4bc8b]">
+                    {formatPeso(RESERVATION_FEE)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/65">Balance</span>
                   <span className="font-price text-[#d4bc8b]">
-                    ₱{((selectedUnit.priceNumeric - 100000) / 1_000_000).toFixed(1)}M
+                    ₱{((selectedUnit.priceNumeric - RESERVATION_FEE) / 1_000_000).toFixed(1)}M
                   </span>
                 </div>
               </div>
+
+              {formError && (
+                <p
+                  role="alert"
+                  className="text-[12px] font-medium text-[#f5b7b1] mb-3"
+                >
+                  {formError}
+                </p>
+              )}
 
               <MagneticButton type="submit" variant="gold" className="w-full mb-3.5">
                 Review Reservation

@@ -10,10 +10,10 @@ import {
   EyebrowPill,
   MagneticButton,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
 
 const INTEREST_OPTIONS = ["Condominium", "House & Lot", "Commercial"] as const;
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -30,6 +30,7 @@ export default function RegisterPage() {
   const [interests, setInterests] = useState<string[]>([]);
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [wantsUpdates, setWantsUpdates] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const toggleInterest = (item: string) => {
     setInterests((prev) =>
@@ -39,15 +40,28 @@ export default function RegisterPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (firstName.trim() || lastName.trim()) {
-      setUserProfile(firstName || "Juan", lastName || "Dela Cruz");
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !mobile.trim()) {
+      setFormError("Please complete all required personal information fields.");
+      return;
     }
-    if (email.trim() || mobile.trim()) {
-      updateReservationForm({
-        email: email.trim() || "juan.delacruz@email.com",
-        mobile: mobile.trim() ? `+63 ${mobile.trim()}` : "+63 917 123 4567",
-      });
+    if (password.length < 8) {
+      setFormError("Password must be at least 8 characters long.");
+      return;
     }
+    if (password !== confirmPassword) {
+      setFormError("Passwords do not match.");
+      return;
+    }
+    if (!agreedTerms) {
+      setFormError("Please agree to the Terms & Conditions and Privacy Policy.");
+      return;
+    }
+    setFormError("");
+    setUserProfile(firstName, lastName);
+    updateReservationForm({
+      email: email.trim(),
+      mobile: `+63 ${mobile.trim()}`,
+    });
     router.push("/dashboard");
   };
 
@@ -85,11 +99,17 @@ export default function RegisterPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-first-name"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         First name <span className="text-[#b5945b]">*</span>
                       </label>
                       <input
+                        id="reg-first-name"
+                        name="firstName"
                         type="text"
+                        required
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
                         placeholder="Enter first name"
@@ -98,11 +118,17 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-last-name"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Last name <span className="text-[#b5945b]">*</span>
                       </label>
                       <input
+                        id="reg-last-name"
+                        name="lastName"
                         type="text"
+                        required
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
                         placeholder="Enter last name"
@@ -111,11 +137,17 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-email"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Email address <span className="text-[#b5945b]">*</span>
                       </label>
                       <input
+                        id="reg-email"
+                        name="email"
                         type="email"
+                        required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
@@ -124,7 +156,10 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-mobile"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Mobile number <span className="text-[#b5945b]">*</span>
                       </label>
                       <div className="flex gap-2">
@@ -132,7 +167,10 @@ export default function RegisterPage() {
                           +63
                         </div>
                         <input
+                          id="reg-mobile"
+                          name="mobile"
                           type="tel"
+                          required
                           value={mobile}
                           onChange={(e) => setMobile(e.target.value)}
                           placeholder="9XX XXX XXXX"
@@ -156,11 +194,18 @@ export default function RegisterPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-password"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Password <span className="text-[#b5945b]">*</span>
                       </label>
                       <input
+                        id="reg-password"
+                        name="password"
                         type="password"
+                        required
+                        minLength={8}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Create a password"
@@ -172,11 +217,18 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-confirm-password"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Confirm password <span className="text-[#b5945b]">*</span>
                       </label>
                       <input
+                        id="reg-confirm-password"
+                        name="confirmPassword"
                         type="password"
+                        required
+                        minLength={8}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Re-enter your password"
@@ -276,8 +328,13 @@ export default function RegisterPage() {
                   <label className="flex items-start gap-3 text-[13px] text-[#5b6472] cursor-pointer">
                     <input
                       type="checkbox"
+                      name="agreedTerms"
+                      required
                       checked={agreedTerms}
-                      onChange={(e) => setAgreedTerms(e.target.checked)}
+                      onChange={(e) => {
+                        setAgreedTerms(e.target.checked);
+                        setFormError("");
+                      }}
                       className="mt-0.5 w-4 h-4 accent-[#151b26] rounded"
                     />
                     <span>
@@ -307,6 +364,14 @@ export default function RegisterPage() {
                 </div>
 
                 {/* Actions */}
+                {formError && (
+                  <p
+                    role="alert"
+                    className="text-[13px] font-medium text-[#9f2f2f] mb-5"
+                  >
+                    {formError}
+                  </p>
+                )}
                 <div className="border-t border-[#151b26]/[0.07] pt-7 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <Link
                     href="/sign-in"

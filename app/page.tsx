@@ -12,9 +12,8 @@ import {
   MagneticButton,
   MagneticLink,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const FEATURED_HOME_CARDS = [
   {

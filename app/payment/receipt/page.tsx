@@ -2,39 +2,12 @@
 
 import { BrandLogo } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { formatPeso } from "@/lib/portal-data";
+import { calculateFinancing, formatPeso } from "@/lib/portal-data";
 import {
   BezelCard,
   MagneticButton,
   MagneticLink,
 } from "@/components/luxury-primitives";
-
-const COST_POSITION_ROWS = [
-  { label: "Total Property Price", value: "₱13,600,000", tinted: false },
-  { label: "Reservation Fee (20%)", value: "₱2,720,000", tinted: true },
-  { label: "Financed Balance", value: "₱10,880,000", tinted: false },
-  { label: "Financing Term", value: "20 years · 240 months", tinted: false },
-  { label: "Annual Interest Rate", value: "5%", tinted: false },
-];
-
-const SAMPLE_FINANCE_CARDS = [
-  { label: "Principal", value: "₱10,880,000" },
-  { label: "Annual Interest", value: "5%" },
-  { label: "Monthly Interest", value: "0.4167%" },
-  { label: "Term", value: "240 months" },
-  { label: "Estimated Monthly Payment", value: "₱71,757" },
-  { label: "Estimated Total Payments", value: "₱17,221,680" },
-  { label: "Estimated Total Interest", value: "₱6,341,680" },
-  { label: "Estimated Interest Share", value: "58.29% of principal" },
-];
-
-const AT_A_GLANCE_ROWS = [
-  { label: "Property Price", value: "₱13,600,000", tinted: false },
-  { label: "Less: Reservation Fee", value: "− ₱2,720,000", tinted: false },
-  { label: "Remaining / Financed Principal", value: "₱10,880,000", tinted: false },
-  { label: "Estimated Total Interest", value: "₱6,341,680", tinted: false },
-  { label: "Estimated Total Loan Payments", value: "₱17,221,680", tinted: true },
-];
 
 export default function PaymentReceiptPage() {
   const {
@@ -45,7 +18,35 @@ export default function PaymentReceiptPage() {
     paymentRecord,
   } = usePortal();
 
+  const finance = calculateFinancing(selectedUnit.priceNumeric);
   const formattedAmount = formatPeso(paymentRecord.amount);
+
+  const costPositionRows = [
+    { label: "Total Property Price", value: formatPeso(finance.propertyPrice), tinted: false },
+    { label: "Downpayment (20%)", value: formatPeso(finance.downpayment), tinted: true },
+    { label: "Financed Balance", value: formatPeso(finance.principal), tinted: false },
+    { label: "Financing Term", value: `${finance.termYears} years · ${finance.termMonths} months`, tinted: false },
+    { label: "Annual Interest Rate", value: `${finance.annualRatePct}%`, tinted: false },
+  ];
+
+  const sampleFinanceCards = [
+    { label: "Principal", value: formatPeso(finance.principal) },
+    { label: "Annual Interest", value: `${finance.annualRatePct}%` },
+    { label: "Monthly Interest", value: finance.monthlyRatePct },
+    { label: "Term", value: `${finance.termMonths} months` },
+    { label: "Estimated Monthly Payment", value: formatPeso(finance.monthlyPayment) },
+    { label: "Estimated Total Payments", value: formatPeso(finance.totalLoanPayments) },
+    { label: "Estimated Total Interest", value: formatPeso(finance.totalInterest) },
+    { label: "Estimated Interest Share", value: `${finance.interestSharePct}% of principal` },
+  ];
+
+  const atAGlanceRows = [
+    { label: "Property Price", value: formatPeso(finance.propertyPrice), tinted: false },
+    { label: "Less: Downpayment (20%)", value: `− ${formatPeso(finance.downpayment)}`, tinted: false },
+    { label: "Remaining / Financed Principal", value: formatPeso(finance.principal), tinted: false },
+    { label: "Estimated Total Interest", value: formatPeso(finance.totalInterest), tinted: false },
+    { label: "Estimated Total Loan Payments", value: formatPeso(finance.totalLoanPayments), tinted: true },
+  ];
 
   return (
     <div className="min-h-[100dvh] bg-[#fdfbf7] py-12 px-4 sm:px-8">
@@ -141,7 +142,7 @@ export default function PaymentReceiptPage() {
               </h2>
 
               <div className="ring-1 ring-[#151b26]/[0.08] rounded-2xl overflow-hidden divide-y divide-[#151b26]/[0.07]">
-                {COST_POSITION_ROWS.map((row) => (
+                {costPositionRows.map((row) => (
                   <div
                     key={row.label}
                     className={`px-5 py-3.5 flex items-center justify-between text-[14px] ${
@@ -159,7 +160,7 @@ export default function PaymentReceiptPage() {
                     Estimated Monthly Payment
                   </span>
                   <span className="font-price text-[24px] text-[#151b26]">
-                    ₱71,757
+                    {formatPeso(finance.monthlyPayment)}
                   </span>
                 </div>
               </div>
@@ -175,7 +176,7 @@ export default function PaymentReceiptPage() {
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                {SAMPLE_FINANCE_CARDS.map((card) => (
+                {sampleFinanceCards.map((card) => (
                   <div
                     key={card.label}
                     className="bg-[#fdfbf7] ring-1 ring-[#151b26]/[0.07] rounded-2xl p-4"
@@ -260,7 +261,7 @@ export default function PaymentReceiptPage() {
               </h2>
 
               <div className="ring-1 ring-[#151b26]/[0.08] rounded-2xl overflow-hidden divide-y divide-[#151b26]/[0.07] mb-4">
-                {AT_A_GLANCE_ROWS.map((row) => (
+                {atAGlanceRows.map((row) => (
                   <div
                     key={row.label}
                     className={`px-5 py-3.5 flex items-center justify-between text-[14px] ${
@@ -275,10 +276,10 @@ export default function PaymentReceiptPage() {
                 ))}
                 <div className="bg-[#f8f4ec] px-5 py-5 flex items-center justify-between gap-4">
                   <span className="text-[15px] text-[#5b6472]">
-                    Estimated Total Outlay Including Reservation Fee
+                    Estimated Total Outlay Including Downpayment
                   </span>
                   <span className="font-price text-[24px] text-[#151b26] shrink-0">
-                    ₱19,941,680
+                    {formatPeso(finance.totalOutlay)}
                   </span>
                 </div>
               </div>
@@ -288,8 +289,9 @@ export default function PaymentReceiptPage() {
                   <span className="w-1.5 h-1.5 rounded-full bg-[#b5945b] shrink-0" />
                   Estimated total outlay is shown as
                 </p>
-                <p className="font-semibold text-[#151b26]">
-                  ₱2,720,000 reservation fee + ₱17,221,680 estimated financed payments.
+                <p className="font-price text-[#151b26]">
+                  {formatPeso(finance.downpayment)} downpayment +{" "}
+                  {formatPeso(finance.totalLoanPayments)} estimated financed payments.
                 </p>
               </div>
             </section>

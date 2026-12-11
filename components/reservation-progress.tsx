@@ -1,6 +1,8 @@
-import Link from "next/link";
+"use client";
 
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
+import Link from "next/link";
+import { usePortal } from "@/components/portal-provider";
+import { SPRING_EASE } from "@/components/luxury-primitives";
 
 export function ReservationProgress({
   currentStep,
@@ -9,8 +11,9 @@ export function ReservationProgress({
   currentStep: 2 | 3 | 4;
   variant?: "card" | "inline";
 }) {
+  const { selectedPropertySlug } = usePortal();
   const steps = [
-    { num: 1, label: "Property", href: "/properties/the-florence" },
+    { num: 1, label: "Property", href: `/properties/${selectedPropertySlug}` },
     { num: 2, label: "Select Unit", href: "/reservations" },
     { num: 3, label: "Reservation", href: "/reservations/details" },
     {

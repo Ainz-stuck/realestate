@@ -4,14 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { calculateFinancing, formatPeso } from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
   MagneticButton,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const PAYMENT_METHODS = [
   {
@@ -31,16 +31,6 @@ const PAYMENT_METHODS = [
   },
 ];
 
-const FINANCING_ROWS = [
-  { label: "Principal", value: "₱10,880,000" },
-  { label: "Annual Interest", value: "5%" },
-  { label: "Monthly Interest", value: "0.4167%" },
-  { label: "Term", value: "240 months" },
-  { label: "Estimated Monthly Payment", value: "₱71,757", highlight: true },
-  { label: "Estimated Total Payments", value: "₱17,221,680" },
-  { label: "Estimated Total Interest", value: "₱6,341,680" },
-];
-
 export default function PaymentPage() {
   const router = useRouter();
   const {
@@ -51,19 +41,62 @@ export default function PaymentPage() {
     setPaymentRecord,
   } = usePortal();
 
+  const finance = calculateFinancing(selectedUnit.priceNumeric);
+  const financingRows = [
+    { label: "Principal", value: formatPeso(finance.principal) },
+    { label: "Annual Interest", value: `${finance.annualRatePct}%` },
+    { label: "Monthly Interest", value: finance.monthlyRatePct },
+    { label: "Term", value: `${finance.termMonths} months` },
+    {
+      label: "Estimated Monthly Payment",
+      value: formatPeso(finance.monthlyPayment),
+      highlight: true,
+    },
+    {
+      label: "Estimated Total Payments",
+      value: formatPeso(finance.totalLoanPayments),
+    },
+    {
+      label: "Estimated Total Interest",
+      value: formatPeso(finance.totalInterest),
+    },
+  ];
+
   const [selectedMethod, setSelectedMethod] = useState<
     "Bank Transfer" | "Cheque" | "Cash" | null
   >(null);
-  const [amountInput, setAmountInput] = useState("71757");
+  const [customAmount, setCustomAmount] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
+  const amountInput = customAmount ?? String(finance.monthlyPayment);
 
   const handleMakePayment = (e: React.FormEvent) => {
     e.preventDefault();
-    const numericAmount = parseFloat(amountInput.replace(/,/g, "")) || 71757;
+    if (!selectedMethod) {
+      setFormError("Please select a payment method before submitting.");
+      return;
+    }
+    const numericAmount = Number(amountInput.replace(/,/g, "").trim());
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setFormError("Please enter a valid payment amount greater than zero.");
+      return;
+    }
+    setFormError("");
+    const now = new Date();
+    const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}${String(now.getDate()).padStart(2, "0")}`;
+    const unitCode = selectedUnit.id.replace(/[^A-Za-z0-9]/g, "");
+    const submittedDate = now.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
     setPaymentRecord({
-      method: selectedMethod ?? "Bank Transfer",
+      method: selectedMethod,
       amount: numericAmount,
-      referenceNo: "MW-PAY-20260904-0803",
-      submittedDate: "September 4, 2026",
+      referenceNo: `MW-PAY-${ymd}-${unitCode}`,
+      submittedDate,
     });
     router.push("/payment/receipt");
   };
@@ -126,15 +159,15 @@ export default function PaymentPage() {
                       Property Price
                     </p>
                     <p className="font-price text-[24px] text-[#151b26]">
-                      ₱13,600,000
+                      {formatPeso(finance.propertyPrice)}
                     </p>
                   </div>
                   <div className="bg-[#f8f4ec] p-5">
                     <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1.5">
-                      Reservation Fee (20%)
+                      Downpayment (20%)
                     </p>
                     <p className="font-price text-[24px] text-[#151b26]">
-                      ₱2,720,000
+                      {formatPeso(finance.downpayment)}
                     </p>
                   </div>
                   <div className="bg-white p-5">
@@ -142,7 +175,7 @@ export default function PaymentPage() {
                       Financed Balance
                     </p>
                     <p className="font-price text-[18px] text-[#151b26]">
-                      ₱10,880,000
+                      {formatPeso(finance.principal)}
                     </p>
                   </div>
                   <div className="bg-white p-5">
@@ -150,9 +183,9 @@ export default function PaymentPage() {
                       Loan Term
                     </p>
                     <p className="text-[18px] font-semibold text-[#151b26]">
-                      20 years{" "}
+                      {finance.termYears} years{" "}
                       <span className="text-[12px] font-normal text-[#5b6472]">
-                        (240 months)
+                        ({finance.termMonths} months)
                       </span>
                     </p>
                   </div>
@@ -161,7 +194,7 @@ export default function PaymentPage() {
                       Annual Interest Rate
                     </p>
                     <p className="text-[18px] font-semibold text-[#151b26]">
-                      5%
+                      {finance.annualRatePct}%
                     </p>
                   </div>
                   <div className="bg-[#f8f4ec] p-5">
@@ -169,7 +202,7 @@ export default function PaymentPage() {
                       Estimated Monthly Payment
                     </p>
                     <p className="font-price text-[18px] text-[#151b26]">
-                      ₱71,757
+                      {formatPeso(finance.monthlyPayment)}
                     </p>
                   </div>
                 </div>
@@ -195,7 +228,7 @@ export default function PaymentPage() {
                 </div>
 
                 <div className="border-t border-[#151b26]/[0.07] divide-y divide-[#151b26]/[0.07]">
-                  {FINANCING_ROWS.map((row) => (
+                  {financingRows.map((row) => (
                     <div
                       key={row.label}
                       className={`flex items-center justify-between gap-4 ${
@@ -241,7 +274,10 @@ export default function PaymentPage() {
                         <button
                           key={method.name}
                           type="button"
-                          onClick={() => setSelectedMethod(method.name)}
+                          onClick={() => {
+                            setSelectedMethod(method.name);
+                            setFormError("");
+                          }}
                           className={`rounded-2xl p-4 text-left cursor-pointer ${SPRING_EASE} ${
                             isSelected
                               ? "bg-[#f8f4ec] ring-2 ring-[#b5945b]"
@@ -274,12 +310,26 @@ export default function PaymentPage() {
                     </span>
                     <input
                       id="payment-amount"
+                      name="paymentAmount"
                       type="text"
+                      inputMode="decimal"
                       value={amountInput}
-                      onChange={(e) => setAmountInput(e.target.value)}
-                      className="flex-1 px-4 bg-white text-[16px] font-semibold text-[#151b26] focus:outline-none"
+                      onChange={(e) => {
+                        setCustomAmount(e.target.value);
+                        setFormError("");
+                      }}
+                      className="flex-1 px-4 bg-white font-price text-[16px] text-[#151b26] focus:outline-none"
                     />
                   </div>
+
+                  {formError && (
+                    <p
+                      role="alert"
+                      className="text-[12px] font-medium text-[#9f2f2f] mb-4"
+                    >
+                      {formError}
+                    </p>
+                  )}
 
                   <MagneticButton
                     type="submit"

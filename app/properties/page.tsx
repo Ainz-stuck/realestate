@@ -12,9 +12,8 @@ import {
   EyebrowPill,
   MagneticButton,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 const PROPERTY_TYPES = ["Condominium", "House & Lot", "Commercial"] as const;
 const LOCATIONS = [
@@ -247,6 +246,9 @@ function PropertiesCatalogInner() {
                 />
               </svg>
               <input
+                id="properties-search"
+                name="q"
+                aria-label="Search property name, location, or township"
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -351,6 +353,9 @@ function PropertiesCatalogInner() {
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <input
+                  id="properties-min-price"
+                  name="minPrice"
+                  aria-label="Minimum price in millions"
                   type="number"
                   value={minPrice}
                   onChange={(e) => setMinPrice(e.target.value)}
@@ -358,6 +363,9 @@ function PropertiesCatalogInner() {
                   className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
                 />
                 <input
+                  id="properties-max-price"
+                  name="maxPrice"
+                  aria-label="Maximum price in millions"
                   type="number"
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(e.target.value)}
@@ -395,8 +403,12 @@ function PropertiesCatalogInner() {
             </div>
 
             <div className="flex items-center gap-3 ml-auto">
-              <span className="text-[12px] text-[#5b6472]">Sort by</span>
+              <label htmlFor="properties-sort" className="text-[12px] text-[#5b6472]">
+                Sort by
+              </label>
               <select
+                id="properties-sort"
+                name="sortBy"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="h-[38px] px-4 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"

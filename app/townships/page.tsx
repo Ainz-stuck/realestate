@@ -10,9 +10,8 @@ import {
   EyebrowPill,
   MagneticLink,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 const REGIONS = ["All", "Metro Manila", "Luzon", "Visayas", "Mindanao"] as const;
 
 const BENTO_TOWNSHIPS = [

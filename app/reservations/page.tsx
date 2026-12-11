@@ -12,9 +12,8 @@ import {
   EyebrowPill,
   MagneticButton,
   Reveal,
+  SPRING_EASE,
 } from "@/components/luxury-primitives";
-
-const SPRING_EASE = "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export default function ReservationsPage() {
   const router = useRouter();
@@ -98,6 +97,9 @@ export default function ReservationsPage() {
               <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#151b26]/[0.07] mb-7">
                 <div className="flex flex-wrap gap-2.5">
                   <select
+                    id="res-unit-type"
+                    name="unitType"
+                    aria-label="Filter by unit type"
                     value={unitTypeFilter}
                     onChange={(e) => setUnitTypeFilter(e.target.value)}
                     className="h-[40px] px-4 rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"
@@ -108,6 +110,9 @@ export default function ReservationsPage() {
                     <option value="2 Bedroom">2 Bedroom</option>
                   </select>
                   <select
+                    id="res-area-filter"
+                    name="areaFilter"
+                    aria-label="Filter by floor area"
                     value={areaFilter}
                     onChange={(e) => setAreaFilter(e.target.value)}
                     className="h-[40px] px-4 rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"

@@ -40,7 +40,6 @@ export interface TownshipItem {
   dashboardImage: string;
   bentoImage: string;
   heroImage: string;
-  heroOverlayImage: string;
   aboutText: string;
   collection: {
     tier: string;
@@ -614,7 +613,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-mckinley-west.webp",
     bentoImage: "/assets/mw-mckinley-west.webp",
     heroImage: "/assets/mw-mckinley-west.webp",
-    heroOverlayImage: "/assets/mw-mckinley-west.webp",
     aboutText:
       "Adjacent to Forbes Park and bordering McKinley Hill, 34.5-hectare McKinley West unites ultra-low-density smart-home residences like The Albany with multinational Gold LEED-certified campus offices along Lawton Avenue.",
     collection: [
@@ -657,7 +655,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-uptown-bonifacio.webp",
     bentoImage: "/assets/mw-uptown-bonifacio.webp",
     heroImage: "/assets/mw-uptown-bonifacio.webp",
-    heroOverlayImage: "/assets/mw-uptown-bonifacio.webp",
     aboutText:
       "Home to Megaworld's headquarters at Alliance Global Tower, Uptown Bonifacio integrates Uptown Mall, Uptown Parade, multinational offices, and walkable access to British School Manila and International School Manila.",
     collection: [
@@ -700,7 +697,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-eastwood-city.webp",
     bentoImage: "/assets/mw-eastwood-city.webp",
     heroImage: "/assets/mw-eastwood-city.webp",
-    heroOverlayImage: "/assets/mw-eastwood-city.webp",
     aboutText:
       "Launched as Megaworld's flagship proof of the integrated live-work-play model, 18.5-hectare Eastwood City seamlessly weaves residential high-rises around PEZA BPO towers, Eastwood Mall, a hotel, schools, and 24/7 dining.",
     collection: [
@@ -743,7 +739,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-arcovia-city.webp",
     bentoImage: "/assets/mw-arcovia-city.webp",
     heroImage: "/assets/mw-arcovia-city.webp",
-    heroOverlayImage: "/assets/mw-arcovia-city.webp",
     aboutText:
       "Strategically linking Ortigas, Quezon City, and BGC along C-5, ArcoVia City devotes generous acreage to open parks, bicycle lanes, ArcoVia Parade dining strips, and signature condominiums.",
     collection: [
@@ -786,7 +781,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-newport-city.jpg",
     bentoImage: "/assets/mw-newport-city.jpg",
     heroImage: "/assets/mw-newport-city.jpg",
-    heroOverlayImage: "/assets/mw-newport-city.jpg",
     aboutText:
       "Connected to NAIA Terminal 3 via the Runway Manila skybridge and Skyway ramps, 25-hectare Newport City blends international hotel brands, Newport Performing Arts Theater, luxury shopping, and residential clusters.",
     collection: [
@@ -829,7 +823,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-maple-grove.webp",
     bentoImage: "/assets/mw-maple-grove.webp",
     heroImage: "/assets/mw-maple-grove.webp",
-    heroOverlayImage: "/assets/mw-maple-grove.webp",
     aboutText:
       "Accessible from Metro Manila via CAVITEX, Maple Grove is Cavite's modern green business district — combining a 35-hectare Makati-inspired commercial core, multi-hectare Central Park, and gated residential enclaves.",
     collection: [
@@ -872,7 +865,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-arden-estate.webp",
     bentoImage: "/assets/mw-arden-estate.webp",
     heroImage: "/assets/mw-arden-estate.webp",
-    heroOverlayImage: "/assets/mw-arden-estate.webp",
     aboutText:
       "Co-developed with subsidiary Global-Estate Resorts, Inc. (GERI), Arden Botanical Estate reserves generous breathing space for flower gardens, meditation trails, and low-density residential villages.",
     collection: [
@@ -915,7 +907,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-capital-town.webp",
     bentoImage: "/assets/mw-capital-town.webp",
     heroImage: "/assets/mw-capital-town.webp",
-    heroOverlayImage: "/assets/mw-capital-town.webp",
     aboutText:
       "Preserving Pampanga's sugar-central heritage, 35.6-hectare Capital Town integrates Parisian-inspired residences, a bustling Shophouse District, One Pasudeco Tower BPO offices, and a central rainwater park.",
     collection: [
@@ -958,7 +949,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-iloilo-business-park.jpg",
     bentoImage: "/assets/mw-iloilo-business-park.jpg",
     heroImage: "/assets/mw-iloilo-business-park.jpg",
-    heroOverlayImage: "/assets/mw-iloilo-business-park.jpg",
     aboutText:
       "Transforming the former Mandurriao airport into Western Visayas' flagship modern CBD, 72-hectare Iloilo Business Park combines the 1.7-hectare Iloilo Convention Center, museums, malls, and upscale towers.",
     collection: [
@@ -1001,7 +991,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-mactan-newtown.webp",
     bentoImage: "/assets/mw-mactan-newtown.webp",
     heroImage: "/assets/mw-mactan-newtown.webp",
-    heroOverlayImage: "/assets/mw-mactan-newtown.webp",
     aboutText:
       "Minutes from Mactan-Cebu International Airport, 30-hectare The Mactan Newtown integrates beachfront living, Newtown School of Excellence, Savoy and Belmont hotels, Mactan World Museum, and resort-style residences.",
     collection: [
@@ -1044,7 +1033,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-upper-east.webp",
     bentoImage: "/assets/mw-upper-east.webp",
     heroImage: "/assets/mw-upper-east.webp",
-    heroOverlayImage: "/assets/mw-upper-east.webp",
     aboutText:
       "Reimagining eastern Bacolod with iconic civic landmarks like The Upper East House, green central plazas, boutique malls, and wireless smart-home condominiums across Negros Occidental's urban heart.",
     collection: [
@@ -1087,7 +1075,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-davao-park-district.webp",
     bentoImage: "/assets/mw-davao-park-district.webp",
     heroImage: "/assets/mw-davao-park-district.webp",
-    heroOverlayImage: "/assets/mw-davao-park-district.webp",
     aboutText:
       "Situated on the historic Lanang Golf and Country Club grounds, 11-hectare Davao Park District serves as Mindanao's premier BPO hub integrated with themed condominium clusters, retail strips, and Davao Whisky Park.",
     collection: [
@@ -1130,7 +1117,6 @@ export const TOWNSHIPS: TownshipItem[] = [
     dashboardImage: "/assets/mw-upper-central.webp",
     bentoImage: "/assets/mw-upper-central.webp",
     heroImage: "/assets/mw-upper-central.webp",
-    heroOverlayImage: "/assets/mw-upper-central.webp",
     aboutText:
       "Developed by Global-Estate Resorts, Inc. (GERI), 117-hectare The Upper Central unites elevated residential villages with a pedestrianized commercial shophouse district and panoramic views over Macajalar Bay.",
     collection: [
@@ -1195,6 +1181,57 @@ export function getUnitsForFloor(floor: string): UnitItem[] {
       priceDisplay: isSold ? "SOLD" : `₱${adjustedMillions.toFixed(1)}M`,
     };
   });
+}
+
+export const RESERVATION_FEE = 100_000;
+
+export interface FinancingBreakdown {
+  propertyPrice: number;
+  downpayment: number;
+  principal: number;
+  annualRatePct: number;
+  monthlyRatePct: string;
+  termYears: number;
+  termMonths: number;
+  monthlyPayment: number;
+  totalLoanPayments: number;
+  totalInterest: number;
+  interestSharePct: string;
+  totalOutlay: number;
+}
+
+export function calculateFinancing(priceNumeric: number): FinancingBreakdown {
+  const propertyPrice = Math.max(0, Math.round(priceNumeric));
+  const downpayment = Math.round(propertyPrice * 0.2);
+  const principal = propertyPrice - downpayment;
+  const annualRate = 0.05;
+  const termYears = 20;
+  const termMonths = termYears * 12;
+  const monthlyRate = annualRate / 12;
+  const monthlyPayment =
+    principal > 0
+      ? Math.round(
+          (principal * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -termMonths))
+        )
+      : 0;
+  const totalLoanPayments = monthlyPayment * termMonths;
+  const totalInterest = totalLoanPayments - principal;
+  const interestSharePct =
+    principal > 0 ? ((totalInterest / principal) * 100).toFixed(2) : "0.00";
+  return {
+    propertyPrice,
+    downpayment,
+    principal,
+    annualRatePct: 5,
+    monthlyRatePct: `${(monthlyRate * 100).toFixed(4)}%`,
+    termYears,
+    termMonths,
+    monthlyPayment,
+    totalLoanPayments,
+    totalInterest,
+    interestSharePct,
+    totalOutlay: downpayment + totalLoanPayments,
+  };
 }
 
 export function formatPeso(amount: number): string {
