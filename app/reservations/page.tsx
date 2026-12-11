@@ -215,7 +215,7 @@ export default function ReservationsPage() {
                       <p className="text-[12px] text-[#5b6472] mb-1">
                         {unit.type} · {unit.areaSqm} sqm
                       </p>
-                      <p className="text-[13px] font-semibold text-[#151b26]">
+                      <p className="font-price text-[13px] text-[#151b26]">
                         {unit.priceDisplay}
                       </p>
                       <span
@@ -279,7 +279,7 @@ export default function ReservationsPage() {
               <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
                 Indicative Price
               </p>
-              <p className="font-display text-[34px] leading-none text-white mb-6">
+              <p className="font-price text-[30px] leading-none text-white mb-6">
                 {selectedUnit.priceDisplay}
               </p>
 

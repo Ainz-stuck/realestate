@@ -144,13 +144,13 @@ export default function ReservationConfirmationPage() {
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
                   Reservation Fee
                 </p>
-                <p className="font-medium text-[#151b26]">₱100,000</p>
+                <p className="font-price text-[#151b26]">₱100,000</p>
               </div>
               <div>
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
                   Indicative Property Price
                 </p>
-                <p className="font-medium text-[#151b26]">
+                <p className="font-price text-[#151b26]">
                   {selectedUnit.priceDisplay}
                 </p>
               </div>

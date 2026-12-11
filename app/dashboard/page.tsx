@@ -221,7 +221,7 @@ export default function DashboardPage() {
                         {item.meta}
                       </p>
                       <div className="pt-4 border-t border-[#151b26]/[0.07] flex items-center justify-between">
-                        <span className="text-[14px] font-semibold text-[#151b26]">
+                        <span className="font-price text-[15px] text-[#151b26]">
                           {item.priceLabel}
                         </span>
                         <Link

@@ -112,7 +112,7 @@ function PropertyDetailsInner() {
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
                   Indicative guide price
                 </p>
-                <p className="font-display text-[34px] leading-none text-[#151b26] mb-1.5">
+                <p className="font-price text-[30px] leading-none text-[#151b26] mb-1.5">
                   {property.startingPrice}
                 </p>
                 <p className="text-[11px] text-[#5b6472] mb-8">

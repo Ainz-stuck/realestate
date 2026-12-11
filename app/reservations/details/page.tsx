@@ -340,18 +340,18 @@ export default function ReservationDetailsPage() {
               <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
                 Indicative Price
               </p>
-              <p className="font-display text-[32px] text-white mb-4">
+              <p className="font-price text-[28px] text-white mb-4">
                 {selectedUnit.priceDisplay}
               </p>
 
               <div className="rounded-2xl bg-white/[0.06] p-3.5 space-y-1.5 text-[12px] mb-6">
                 <div className="flex justify-between">
                   <span className="text-white/65">Reservation Fee</span>
-                  <span className="font-semibold text-[#d4bc8b]">₱100,000</span>
+                  <span className="font-price text-[#d4bc8b]">₱100,000</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/65">Balance</span>
-                  <span className="font-semibold text-[#d4bc8b]">
+                  <span className="font-price text-[#d4bc8b]">
                     ₱{((selectedUnit.priceNumeric - 100000) / 1_000_000).toFixed(1)}M
                   </span>
                 </div>

@@ -476,7 +476,7 @@ function PropertiesCatalogInner() {
                             <p className="text-[10px] tracking-[0.18em] uppercase text-[#5b6472]">
                               Starting from
                             </p>
-                            <p className="font-display text-[24px] leading-tight text-[#151b26]">
+                            <p className="font-price text-[20px] leading-tight text-[#151b26]">
                               {prop.startingPrice}
                             </p>
                           </div>

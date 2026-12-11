@@ -146,7 +146,7 @@ export default function ReviewReservationPage() {
                   </div>
                   <div className="text-right">
                     <p className="text-[#5b6472] mb-1">Reservation fee</p>
-                    <p className="font-semibold text-[#151b26]">₱100,000</p>
+                    <p className="font-price text-[#151b26]">₱100,000</p>
                   </div>
                 </div>
               </BezelCard>
@@ -209,7 +209,7 @@ export default function ReviewReservationPage() {
               <p className="text-[10px] uppercase tracking-[0.2em] text-white/55 mb-1">
                 Indicative Price
               </p>
-              <p className="font-display text-[32px] leading-none text-white mb-6">
+              <p className="font-price text-[28px] leading-none text-white mb-6">
                 {selectedUnit.priceDisplay}
               </p>
 

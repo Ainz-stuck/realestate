@@ -149,7 +149,7 @@ export default function PaymentReceiptPage() {
                     }`}
                   >
                     <span className="text-[#5b6472]">{row.label}</span>
-                    <span className="font-semibold text-[#151b26]">
+                    <span className="font-price text-[#151b26]">
                       {row.value}
                     </span>
                   </div>
@@ -158,7 +158,7 @@ export default function PaymentReceiptPage() {
                   <span className="text-[15px] text-[#5b6472]">
                     Estimated Monthly Payment
                   </span>
-                  <span className="font-display text-[28px] text-[#151b26]">
+                  <span className="font-price text-[24px] text-[#151b26]">
                     ₱71,757
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export default function PaymentReceiptPage() {
                     <p className="text-[10px] tracking-[0.18em] uppercase text-[#5b6472] mb-1">
                       {card.label}
                     </p>
-                    <p className="text-[18px] font-semibold text-[#151b26]">
+                    <p className="font-price text-[18px] text-[#151b26]">
                       {card.value}
                     </p>
                   </div>
@@ -215,7 +215,7 @@ export default function PaymentReceiptPage() {
                   <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
                     Payment Amount Paid
                   </p>
-                  <p className="font-display text-[40px] leading-tight text-[#151b26]">
+                  <p className="font-price text-[34px] leading-tight text-[#151b26]">
                     {formattedAmount}
                   </p>
                   <p className="text-[13px] text-[#5b6472]">
@@ -268,7 +268,7 @@ export default function PaymentReceiptPage() {
                     }`}
                   >
                     <span className="text-[#5b6472]">{row.label}</span>
-                    <span className="font-semibold text-[#151b26]">
+                    <span className="font-price text-[#151b26]">
                       {row.value}
                     </span>
                   </div>
@@ -277,7 +277,7 @@ export default function PaymentReceiptPage() {
                   <span className="text-[15px] text-[#5b6472]">
                     Estimated Total Outlay Including Reservation Fee
                   </span>
-                  <span className="font-display text-[28px] text-[#151b26] shrink-0">
+                  <span className="font-price text-[24px] text-[#151b26] shrink-0">
                     ₱19,941,680
                   </span>
                 </div>

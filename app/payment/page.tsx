@@ -125,7 +125,7 @@ export default function PaymentPage() {
                     <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1.5">
                       Property Price
                     </p>
-                    <p className="font-display text-[28px] text-[#151b26]">
+                    <p className="font-price text-[24px] text-[#151b26]">
                       ₱13,600,000
                     </p>
                   </div>
@@ -133,7 +133,7 @@ export default function PaymentPage() {
                     <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1.5">
                       Reservation Fee (20%)
                     </p>
-                    <p className="font-display text-[28px] text-[#151b26]">
+                    <p className="font-price text-[24px] text-[#151b26]">
                       ₱2,720,000
                     </p>
                   </div>
@@ -141,7 +141,7 @@ export default function PaymentPage() {
                     <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1.5">
                       Financed Balance
                     </p>
-                    <p className="text-[18px] font-semibold text-[#151b26]">
+                    <p className="font-price text-[18px] text-[#151b26]">
                       ₱10,880,000
                     </p>
                   </div>
@@ -168,7 +168,7 @@ export default function PaymentPage() {
                     <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1.5">
                       Estimated Monthly Payment
                     </p>
-                    <p className="text-[18px] font-semibold text-[#151b26]">
+                    <p className="font-price text-[18px] text-[#151b26]">
                       ₱71,757
                     </p>
                   </div>
@@ -210,8 +210,8 @@ export default function PaymentPage() {
                         {row.label}
                       </span>
                       <span
-                        className={`font-semibold text-[#151b26] ${
-                          row.highlight ? "font-display text-[24px]" : "text-[13px]"
+                        className={`text-[#151b26] ${
+                          row.highlight ? "font-price text-[21px]" : "font-price text-[13px]"
                         }`}
                       >
                         {row.value}

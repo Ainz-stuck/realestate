@@ -34,6 +34,13 @@ body {
   font-family: var(--font-display);
 }
 
+.font-price {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
 /* Fixed subtle film-grain overlay for Editorial Luxury physical paper feel */
 .film-grain-overlay {
   position: fixed;
