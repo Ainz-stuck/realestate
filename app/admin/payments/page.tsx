@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
 
 interface PaymentRow {
@@ -22,7 +23,7 @@ interface PaymentRow {
 const FILTERS = ["All", "Pending Verification", "Verified & Posted", "Flagged"] as const;
 
 export default function AdminPaymentsPage() {
-  const { authUser, properties } = usePortal();
+  const { authUser, userName, userRole, properties } = usePortal();
   const [rows, setRows] = useState<PaymentRow[]>([]);
   const [filter, setFilter] = useState<string>("All");
   const [notice, setNotice] = useState("");
@@ -58,7 +59,18 @@ export default function AdminPaymentsPage() {
       return;
     }
     setNotice(`Marked ${row.reference_no} as ${status}.`);
-    await loadRows();
+    await Promise.all([
+      loadRows(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "payment.status_updated",
+        entityType: "payment",
+        entityId: row.reference_no,
+        summary: `Marked payment ${row.reference_no} as ${status}`,
+      }),
+    ]);
   };
 
   const propName = (slug: string) =>

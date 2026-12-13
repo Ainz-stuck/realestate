@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
 
 interface ViewingRow {
@@ -20,7 +21,7 @@ interface ViewingRow {
 const VIEWING_STATUSES = ["All", "Scheduled", "Confirmed", "Completed", "Cancelled"] as const;
 
 export default function AdminViewingsPage() {
-  const { userRole, properties } = usePortal();
+  const { authUser, userName, userRole, properties } = usePortal();
   const isAdmin = userRole === "admin";
   const [rows, setRows] = useState<ViewingRow[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
@@ -41,21 +42,7 @@ export default function AdminViewingsPage() {
   useEffect(() => {
     void Promise.resolve().then(() => loadRows());
     if (isAdmin) {
-      fetch("/api/admin/agents")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((json) => {
-          if (Array.isArray(json?.agents)) {
-            setAgents(
-              json.agents.map((a: Record<string, unknown>) => ({
-                id: String(a.id),
-                name:
-                  `${String(a.first_name ?? "")} ${String(a.last_name ?? "")}`.trim() ||
-                  String(a.email ?? "Agent"),
-              }))
-            );
-          }
-        })
-        .catch(() => undefined);
+      void fetchStaffOptions().then(setAgents);
     }
   }, [loadRows, isAdmin]);
 
@@ -74,7 +61,18 @@ export default function AdminViewingsPage() {
       return;
     }
     setNotice("Viewing schedule updated.");
-    await loadRows();
+    await Promise.all([
+      loadRows(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "viewing.updated",
+        entityType: "scheduled_viewing",
+        entityId: id,
+        summary: `Updated viewing ${id} (${patch.status ?? "reassigned"})`,
+      }),
+    ]);
   };
 
   const propName = (slug: string) =>

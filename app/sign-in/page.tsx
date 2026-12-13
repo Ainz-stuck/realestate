@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { sanitizeNextPath } from "@/lib/catalog-helpers";
 import { Check } from "@/components/portal-icons";
 import {
   BezelCard,
@@ -46,9 +47,12 @@ function SignInInner() {
         return;
       }
 
-      if (nextPath && nextPath.startsWith("/")) {
-        router.push(nextPath);
-        return;
+      if (nextPath) {
+        const safeNext = sanitizeNextPath(nextPath, "");
+        if (safeNext) {
+          router.push(safeNext);
+          return;
+        }
       }
 
       if (data.user) {

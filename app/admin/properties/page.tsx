@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-primitives";
 import {
   MagnifyingGlass,
@@ -66,7 +67,7 @@ const EMPTY_FORM: PropertyRow = {
 };
 
 export default function AdminPropertiesPage() {
-  const { townships, refreshCatalog } = usePortal();
+  const { authUser, userName, userRole, townships, refreshCatalog } = usePortal();
   const [rows, setRows] = useState<PropertyRow[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [search, setSearch] = useState("");
@@ -91,21 +92,7 @@ export default function AdminPropertiesPage() {
 
   useEffect(() => {
     void Promise.resolve().then(() => loadData());
-    fetch("/api/admin/agents")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (Array.isArray(json?.agents)) {
-          setAgents(
-            json.agents.map((a: Record<string, unknown>) => ({
-              id: String(a.id),
-              name:
-                `${String(a.first_name ?? "")} ${String(a.last_name ?? "")}`.trim() ||
-                String(a.email ?? "Agent"),
-            }))
-          );
-        }
-      })
-      .catch(() => undefined);
+    void fetchStaffOptions().then(setAgents);
   }, [loadData]);
 
   const openCreate = () => {
@@ -172,7 +159,19 @@ export default function AdminPropertiesPage() {
 
     setDrawerOpen(false);
     setNotice(`Saved ${form.name}. Customer catalog updated live.`);
-    await Promise.all([loadData(), refreshCatalog()]);
+    await Promise.all([
+      loadData(),
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: editingSlug ? "property.updated" : "property.created",
+        entityType: "property",
+        entityId: slug,
+        summary: `${editingSlug ? "Updated" : "Created"} property ${form.name}`,
+      }),
+    ]);
   };
 
   const toggleFlag = async (
@@ -186,15 +185,46 @@ export default function AdminPropertiesPage() {
       .from("properties")
       .update({ [field]: value, updated_at: new Date().toISOString() })
       .eq("slug", slug);
-    await Promise.all([loadData(), refreshCatalog()]);
+    await Promise.all([
+      loadData(),
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "property.flag_toggled",
+        entityType: "property",
+        entityId: slug,
+        summary: `Set ${field}=${value} on ${slug}`,
+      }),
+    ]);
   };
 
   const handleDelete = async (slug: string, name: string) => {
+    if (
+      !window.confirm(
+        `Delete "${name}" and all its unit inventory? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     await supabase.from("properties").delete().eq("slug", slug);
     setNotice(`Removed ${name}.`);
-    await Promise.all([loadData(), refreshCatalog()]);
+    await Promise.all([
+      loadData(),
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "property.deleted",
+        entityType: "property",
+        entityId: slug,
+        summary: `Deleted property ${name} (${slug})`,
+      }),
+    ]);
   };
 
   const filtered = rows.filter(

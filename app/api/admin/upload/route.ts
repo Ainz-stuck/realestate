@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { logAuditEvent, requireStaffSession } from "@/lib/admin-auth";
-
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_BYTES = 5 * 1024 * 1024;
+import { validateUploadMeta } from "@/lib/catalog-helpers";
 
 export async function POST(request: Request) {
   const auth = await requireStaffSession(["admin"]);
@@ -16,18 +14,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No image file provided." }, { status: 400 });
   }
 
-  if (!ALLOWED_TYPES.has(file.type)) {
-    return NextResponse.json(
-      { error: "Only JPG, PNG, and WEBP images are supported." },
-      { status: 400 }
-    );
-  }
-
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Image must be 5 MB or smaller." },
-      { status: 400 }
-    );
+  const check = validateUploadMeta(file.type, file.size);
+  if (!check.ok) {
+    return NextResponse.json({ error: check.error }, { status: 400 });
   }
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "webp";

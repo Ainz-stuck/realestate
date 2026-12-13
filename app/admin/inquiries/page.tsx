@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchStaffOptions, type StaffOption } from "@/lib/admin-client";
 import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-primitives";
 import {
   ChatCircle,
@@ -42,13 +43,6 @@ interface MessageRecord {
   created_at: string;
 }
 
-interface StaffOption {
-  id: string;
-  name: string;
-  role: string;
-  online: boolean;
-}
-
 const CANNED_REPLIES = [
   "Thank you for your interest. I can prepare an updated sample computation and payment schedule for this unit.",
   "I have checked our viewing calendar and can confirm a private tour slot for you. Which date works best?",
@@ -75,7 +69,9 @@ function InquiriesDeskInner() {
     size: string;
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const appliedDeepLinkRef = useRef(false);
 
   const loadThreads = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -88,11 +84,21 @@ function InquiriesDeskInner() {
     if (Array.isArray(data)) {
       const typed = data as ThreadRecord[];
       setThreads(typed);
+      if (initialThreadId && !appliedDeepLinkRef.current) {
+        const target = typed.find((t) => t.id === initialThreadId);
+        if (target) {
+          appliedDeepLinkRef.current = true;
+          if (target.status === "resolved") setTab("resolved");
+          else if (!target.assigned_agent_id) setTab("unassigned");
+          else if (target.assigned_agent_id === authUser?.id) setTab("mine");
+          else if (isAdmin) setTab("all");
+        }
+      }
       setSelectedId((prev) =>
         prev && typed.some((t) => t.id === prev) ? prev : typed[0]?.id ?? null
       );
     }
-  }, []);
+  }, [initialThreadId, authUser?.id, isAdmin]);
 
   const loadMessages = useCallback(async (threadId: string) => {
     const supabase = getSupabaseBrowserClient();
@@ -109,23 +115,7 @@ function InquiriesDeskInner() {
 
   useEffect(() => {
     void Promise.resolve().then(() => loadThreads());
-    fetch("/api/admin/agents")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (Array.isArray(json?.agents)) {
-          setStaffOptions(
-            json.agents.map((a: Record<string, unknown>) => ({
-              id: String(a.id),
-              name:
-                `${String(a.first_name ?? "")} ${String(a.last_name ?? "")}`.trim() ||
-                String(a.email ?? "Agent"),
-              role: String(a.role ?? "agent"),
-              online: Boolean(a.agent_online),
-            }))
-          );
-        }
-      })
-      .catch(() => undefined);
+    void fetchStaffOptions().then(setStaffOptions);
   }, [loadThreads]);
 
   useEffect(() => {
@@ -209,10 +199,22 @@ function InquiriesDeskInner() {
 
   const handleClaim = async () => {
     if (!activeThread || !authUser) return;
-    await updateThread(activeThread.id, {
-      assigned_agent_id: authUser.id,
-      status: "open",
-    });
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    setNotice("");
+    const { data } = await supabase
+      .from("inquiry_threads")
+      .update({ assigned_agent_id: authUser.id, status: "open" })
+      .eq("id", activeThread.id)
+      .is("assigned_agent_id", null)
+      .select("id");
+
+    if (!data || data.length === 0) {
+      setNotice("Already claimed by another specialist.");
+    } else {
+      setTab("mine");
+    }
+    await loadThreads();
   };
 
   const handleSendReply = async (e: React.FormEvent) => {
@@ -222,12 +224,13 @@ function InquiriesDeskInner() {
     if (!supabase) return;
 
     setSending(true);
+    setNotice("");
     const bodyText = draft.trim() || `Attached file: ${attachment?.filename}`;
     const nowIso = new Date().toISOString();
 
-    // Auto-claim if replying to an unassigned thread
+    // Atomic auto-claim if replying to an unassigned thread
     if (!activeThread.assigned_agent_id) {
-      await supabase
+      const { data: claimed } = await supabase
         .from("inquiry_threads")
         .update({
           assigned_agent_id: authUser.id,
@@ -235,7 +238,17 @@ function InquiriesDeskInner() {
           last_message_preview: bodyText.slice(0, 140),
           last_message_at: nowIso,
         })
-        .eq("id", activeThread.id);
+        .eq("id", activeThread.id)
+        .is("assigned_agent_id", null)
+        .select("id");
+
+      if (!claimed || claimed.length === 0) {
+        setSending(false);
+        setNotice("Already claimed by another specialist. Refreshing queue.");
+        await loadThreads();
+        return;
+      }
+      setTab("mine");
     } else {
       await supabase
         .from("inquiry_threads")
@@ -278,6 +291,12 @@ function InquiriesDeskInner() {
           Claim unassigned buyer inquiries and answer in real time. Replies sync instantly to `/support`.
         </p>
       </div>
+
+      {notice && (
+        <div className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/35 px-4 py-3 text-[13px] text-[#785921]">
+          {notice}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr_290px] gap-5 items-start">
         {/* Queue Column */}

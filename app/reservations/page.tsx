@@ -108,7 +108,7 @@ export default function ReservationsPage() {
       : "Unit";
 
   const handleSelectUnit = (unit: UnitItem) => {
-    if (unit.status === "Sold") return;
+    if (unit.status !== "Available") return;
     setSelectedUnit(unit);
   };
 
@@ -269,28 +269,35 @@ export default function ReservationsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                 {filteredUnits.map((unit) => {
                   const isSelected = selectedUnit.id === unit.id;
-                  const isSold = unit.status === "Sold";
+                  const isUnavailable = unit.status !== "Available";
                   return (
                     <button
                       key={unit.id}
                       type="button"
-                      disabled={isSold}
+                      disabled={isUnavailable}
                       onClick={() => handleSelectUnit(unit)}
                       className={`relative min-h-[120px] rounded-2xl p-4 text-left ${SPRING_EASE} ${
-                        isSold
+                        isUnavailable
                           ? "bg-[#efeee9] ring-1 ring-[#151b26]/[0.05] cursor-not-allowed opacity-70"
                           : isSelected
                           ? "bg-[#f8f4ec] ring-2 ring-[#b5945b] cursor-pointer"
                           : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 hover:ring-[#b5945b] cursor-pointer"
                       }`}
                     >
-                      <p
-                        className={`text-[13px] font-semibold mb-1 ${
-                          isSold ? "text-[#5b6472]" : "text-[#151b26]"
-                        }`}
-                      >
-                        {unit.id}
-                      </p>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <p
+                          className={`text-[13px] font-semibold ${
+                            isUnavailable ? "text-[#5b6472]" : "text-[#151b26]"
+                          }`}
+                        >
+                          {unit.id}
+                        </p>
+                        {unit.status === "Reserved" && (
+                          <span className="text-[9px] uppercase tracking-[0.14em] text-[#785921] font-semibold">
+                            Reserved
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[12px] text-[#5b6472] mb-1">
                         {unit.type} · {unit.areaSqm} sqm
                       </p>
@@ -299,7 +306,7 @@ export default function ReservationsPage() {
                       </p>
                       <span
                         className={`absolute bottom-3 right-3 w-2 h-2 rounded-full ${
-                          isSold
+                          isUnavailable
                             ? "bg-[#b7b9b6]"
                             : isSelected
                             ? "bg-[#b5945b]"

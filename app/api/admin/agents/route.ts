@@ -112,6 +112,8 @@ export async function POST(request: Request) {
   });
 
   if (profileError) {
+    // Roll back Auth user so the email is not left orphaned
+    await adminClient.auth.admin.deleteUser(created.user.id).catch(() => undefined);
     return NextResponse.json({ error: profileError.message }, { status: 500 });
   }
 

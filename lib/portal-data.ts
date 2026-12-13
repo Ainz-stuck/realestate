@@ -64,7 +64,7 @@ export interface UnitItem {
   priceDisplay: string;
   priceNumeric: number;
   orientation: string;
-  status: "Available" | "Sold";
+  status: "Available" | "Reserved" | "Sold";
 }
 
 export interface InventoryGroup {

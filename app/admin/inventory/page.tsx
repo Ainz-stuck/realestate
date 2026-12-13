@@ -4,11 +4,19 @@ import { useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { formatPeso, getInventoryGroups } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-primitives";
 import { Plus } from "@/components/portal-icons";
 
 export default function AdminInventoryPage() {
-  const { properties, getInventoryForProperty, refreshCatalog } = usePortal();
+  const {
+    authUser,
+    userName,
+    userRole,
+    properties,
+    getInventoryForProperty,
+    refreshCatalog,
+  } = usePortal();
   const [selectedSlug, setSelectedSlug] = useState(properties[0]?.slug ?? "the-florence");
   const property =
     properties.find((p) => p.slug === selectedSlug) ?? properties[0];
@@ -64,7 +72,18 @@ export default function AdminInventoryPage() {
     setNotice(
       `Updated ${unit.unit_code} (${unit.status}). Live on customer /reservations.`
     );
-    await refreshCatalog();
+    await Promise.all([
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "inventory.updated",
+        entityType: "inventory_unit",
+        entityId: `${property.slug}:${unit.unit_code}`,
+        summary: `Set ${property.name} ${unit.unit_code} to ${unit.status}`,
+      }),
+    ]);
   };
 
   const handleAddUnit = async (e: React.FormEvent) => {
@@ -150,6 +169,8 @@ export default function AdminInventoryPage() {
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                       unit.status === "Available"
                         ? "bg-[#eef4ee] text-[#5b6d5b]"
+                        : unit.status === "Reserved"
+                        ? "bg-[#f8efdc] text-[#785921]"
                         : "bg-[#efeee9] text-[#5b6472]"
                     }`}
                   >
@@ -180,8 +201,7 @@ export default function AdminInventoryPage() {
                       })
                     }
                     className={`py-1 rounded-lg text-[10px] font-medium cursor-pointer ${SPRING_EASE} ${
-                      (st === "Available" && unit.status === "Available") ||
-                      (st === "Sold" && unit.status === "Sold")
+                      unit.status === st
                         ? "bg-[#151b26] text-white"
                         : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#b5945b]"
                     }`}

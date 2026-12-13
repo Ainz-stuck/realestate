@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -182,6 +183,7 @@ interface PortalStoreState {
   savedSlugs: string[];
   compareSlugs: string[];
   financingConfig: FinancingConfig;
+  financingCustomized: boolean;
   scheduledViewings: ScheduledViewing[];
   selectedPropertySlug: string;
   selectedUnit: UnitItem;
@@ -199,6 +201,7 @@ const DEFAULT_STATE: PortalStoreState = {
   savedSlugs: [],
   compareSlugs: [],
   financingConfig: DEFAULT_FINANCING,
+  financingCustomized: false,
   scheduledViewings: [],
   selectedPropertySlug: DEFAULT_PROPERTY.slug,
   selectedUnit: DEFAULT_UNIT,
@@ -244,6 +247,7 @@ function getClientSnapshot(): PortalStoreState {
           typeof saved.financingConfig.downpaymentPct === "number"
             ? { ...DEFAULT_FINANCING, ...saved.financingConfig }
             : DEFAULT_STATE.financingConfig,
+        financingCustomized: Boolean(saved.financingCustomized),
         scheduledViewings: Array.isArray(saved.scheduledViewings)
           ? saved.scheduledViewings
           : DEFAULT_STATE.scheduledViewings,
@@ -294,6 +298,16 @@ function setPortalState(
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(clientState));
   } catch {
     // Ignore storage quota or private browsing errors
+  }
+  listeners.forEach((listener) => listener());
+}
+
+function resetPortalSession() {
+  clientState = DEFAULT_STATE;
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore unavailable sessionStorage
   }
   listeners.forEach((listener) => listener());
 }
@@ -378,6 +392,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   >({});
   const [agentsList, setAgentsList] = useState<AgentPublicProfile[]>([]);
   const [activeThread, setActiveThread] = useState<InquiryThread | null>(null);
+  const creatingThreadRef = useRef<Promise<InquiryThread | null> | null>(null);
 
   const refreshCatalog = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -432,6 +447,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       if (settingsRes.data) {
         const mapped = mapPortalSettingsRow(settingsRes.data);
         setPortalSettings(mapped);
+        setPortalState((prev) =>
+          prev.financingCustomized
+            ? prev
+            : {
+                ...prev,
+                financingConfig: {
+                  downpaymentPct: mapped.defaultDownpaymentPct,
+                  termYears: mapped.defaultTermYears,
+                  annualRatePct: mapped.defaultAnnualRatePct,
+                },
+              }
+        );
       }
 
       if (Array.isArray(agentsRes.data)) {
@@ -636,7 +663,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         if (cancelled) return;
         const user = session?.user;
         if (user) {
@@ -646,6 +673,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           setAuthUser(null);
           setUserRole("customer");
           setActiveThread(null);
+          if (event === "SIGNED_OUT") {
+            resetPortalSession();
+          }
         }
         setAuthLoading(false);
       }
@@ -747,6 +777,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     setAuthUser(null);
     setUserRole("customer");
     setActiveThread(null);
+    resetPortalSession();
   };
 
   const setUserProfile = (firstName: string, lastName: string) => {
@@ -827,7 +858,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setFinancingConfig = (config: FinancingConfig) => {
-    setPortalState((prev) => ({ ...prev, financingConfig: config }));
+    setPortalState((prev) => ({
+      ...prev,
+      financingConfig: config,
+      financingCustomized: true,
+    }));
   };
 
   const selectedProperty =
@@ -1035,36 +1070,40 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     void (async () => {
       try {
         let thread = activeThread;
-        let isNewThread = false;
 
         if (!thread) {
-          const routedAgentId = resolveThreadAssignee(
-            propertyDefaultAgents[selectedProperty.slug],
-            agentsList
-          );
-          const { data: createdThread } = await supabase
-            .from("inquiry_threads")
-            .insert({
-              customer_id: authUser.id,
-              customer_name: userName,
-              customer_email: authUser.email,
-              property_slug: selectedProperty.slug,
-              unit_id: selectedUnit.id,
-              assigned_agent_id: routedAgentId,
-              status: "open",
-              priority: "normal",
-              subject: `${selectedProperty.name} · ${selectedUnit.id}`,
-              last_message_preview: bodyText.slice(0, 140),
-              last_message_at: now.toISOString(),
-            })
-            .select("*")
-            .single();
-
-          if (createdThread) {
-            thread = mapThreadRow(createdThread);
-            setActiveThread(thread);
-            isNewThread = true;
+          if (!creatingThreadRef.current) {
+            const routedAgentId = resolveThreadAssignee(
+              propertyDefaultAgents[selectedProperty.slug],
+              agentsList
+            );
+            creatingThreadRef.current = (async () => {
+              const { data: createdThread } = await supabase
+                .from("inquiry_threads")
+                .insert({
+                  customer_id: authUser.id,
+                  customer_name: userName,
+                  customer_email: authUser.email,
+                  property_slug: selectedProperty.slug,
+                  unit_id: selectedUnit.id,
+                  assigned_agent_id: routedAgentId,
+                  status: "open",
+                  priority: "normal",
+                  subject: `${selectedProperty.name} · ${selectedUnit.id}`,
+                  last_message_preview: bodyText.slice(0, 140),
+                  last_message_at: now.toISOString(),
+                })
+                .select("*")
+                .single();
+              if (!createdThread) return null;
+              const mapped = mapThreadRow(createdThread);
+              setActiveThread(mapped);
+              return mapped;
+            })().finally(() => {
+              creatingThreadRef.current = null;
+            });
           }
+          thread = await creatingThreadRef.current;
         } else {
           await supabase
             .from("inquiry_threads")
@@ -1076,6 +1115,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             .eq("id", thread.id);
         }
 
+        // One-time concierge greeting is inserted automatically by Postgres trigger trg_inquiry_thread_greeting
         await supabase.from("support_messages").insert({
           user_id: authUser.id,
           sender_id: authUser.id,
@@ -1089,20 +1129,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           attachment_name: attachment?.filename ?? null,
           attachment_size: attachment?.size ?? null,
         });
-
-        // One-time polite greeting only on a brand-new thread before a live specialist joins
-        if (isNewThread && thread) {
-          await supabase.from("support_messages").insert({
-            user_id: authUser.id,
-            thread_id: thread.id,
-            property_slug: selectedProperty.slug,
-            unit_id: selectedUnit.id,
-            sender: "agent",
-            sender_name: "Megaworld Concierge",
-            role_label: "Concierge Desk",
-            body: portalSettings.supportGreetingText,
-          });
-        }
       } catch {
         // Optimistic message remains visible
       }

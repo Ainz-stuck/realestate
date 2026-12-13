@@ -15,49 +15,13 @@ import {
 } from "@/components/luxury-primitives";
 const REGIONS = ["All", "Metro Manila", "Luzon", "Visayas", "Mindanao"] as const;
 
-const BENTO_TOWNSHIPS = [
-  {
-    slug: "mckinley-west",
-    eyebrow: "34.5 ha · Taguig City",
-    name: "McKinley West",
-    description:
-      "Ultra-exclusive Fort Bonifacio enclave beside Forbes Park combining smart-home suites and Gold LEED offices.",
-    image: "/assets/mw-mckinley-west.webp",
-    region: "Metro Manila",
-  },
-  {
-    slug: "uptown-bonifacio",
-    eyebrow: "15.4 ha · Bonifacio Global City",
-    name: "Uptown Bonifacio",
-    description: "Cosmopolitan BGC hub with Uptown Mall and international schools.",
-    image: "/assets/mw-uptown-bonifacio.webp",
-    region: "Metro Manila",
-  },
-  {
-    slug: "eastwood-city",
-    eyebrow: "18.5 ha · Quezon City",
-    name: "Eastwood City",
-    description: "Megaworld's first township and pioneering cyberpark.",
-    image: "/assets/mw-eastwood-city.webp",
-    region: "Metro Manila",
-  },
-  {
-    slug: "iloilo-business-park",
-    eyebrow: "72 ha · Iloilo City",
-    name: "Iloilo Business Park",
-    description: "Award-winning Visayas CBD home to Festive Walk and ILOMOCA.",
-    image: "/assets/mw-iloilo-business-park.jpg",
-    region: "Visayas",
-  },
-  {
-    slug: "maple-grove",
-    eyebrow: "140 ha · General Trias, Cavite",
-    name: "Maple Grove",
-    description: "Rising eco-lifestyle CBD framed by a multi-hectare Central Park.",
-    image: "/assets/mw-maple-grove.webp",
-    region: "Luzon",
-  },
-];
+const BENTO_PREFERRED_SLUGS = [
+  "mckinley-west",
+  "uptown-bonifacio",
+  "eastwood-city",
+  "iloilo-business-park",
+  "maple-grove",
+] as const;
 
 const LIFESTYLE_PILLARS: {
   icon: "live" | "work" | "play" | "learn";
@@ -100,9 +64,26 @@ export default function TownshipsPage() {
   const [activeRegion, setActiveRegion] = useState<string>("All");
   const [selectedPin, setSelectedPin] = useState<string>("Uptown Bonifacio");
 
+  const bentoTownships = (() => {
+    const preferred = BENTO_PREFERRED_SLUGS.map((slug) =>
+      townships.find((t) => t.slug === slug)
+    ).filter((t): t is NonNullable<typeof t> => Boolean(t));
+    const extras = townships.filter(
+      (t) => !preferred.some((p) => p.slug === t.slug)
+    );
+    return [...preferred, ...extras].slice(0, 5).map((t) => ({
+      slug: t.slug,
+      eyebrow: t.subtitle || t.location,
+      name: t.name,
+      description: t.description,
+      image: t.bentoImage,
+      region: t.region,
+    }));
+  })();
+
   const filteredTownships =
     activeRegion === "All"
-      ? BENTO_TOWNSHIPS
+      ? bentoTownships
       : townships.filter((t) => t.region === activeRegion).map((t) => ({
           slug: t.slug,
           eyebrow: t.subtitle,
@@ -199,7 +180,7 @@ export default function TownshipsPage() {
 
           {activeRegion === "All" ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {BENTO_TOWNSHIPS.map((t, idx) => {
+              {bentoTownships.map((t, idx) => {
                 const spanClass =
                   idx === 0
                     ? "lg:col-span-5 lg:row-span-2"

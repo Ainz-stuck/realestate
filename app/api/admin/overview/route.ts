@@ -10,33 +10,52 @@ export async function GET() {
   try {
     if (role === "admin") {
       const [
-        reservationsRes,
-        paymentsRes,
-        threadsRes,
-        viewingsRes,
+        pipelineRes,
+        pendingResCount,
+        pendingPayCount,
+        unassignedCount,
+        openThreadsCount,
+        upcomingViewingsCount,
+        recentReservationsRes,
+        recentThreadsRes,
         agentsRes,
         logsRes,
       ] = await Promise.all([
         adminClient
           .from("reservations")
-          .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, buyer_snapshot")
-          .order("created_at", { ascending: false })
-          .limit(50),
+          .select("unit_price")
+          .neq("status", "Cancelled"),
+        adminClient
+          .from("reservations")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "Pending Verification"),
         adminClient
           .from("payments")
-          .select("id, reference_no, amount, method, status, submitted_date, created_at")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "Pending Verification"),
+        adminClient
+          .from("inquiry_threads")
+          .select("id", { count: "exact", head: true })
+          .is("assigned_agent_id", null)
+          .neq("status", "resolved"),
+        adminClient
+          .from("inquiry_threads")
+          .select("id", { count: "exact", head: true })
+          .neq("status", "resolved"),
+        adminClient
+          .from("scheduled_viewings")
+          .select("id", { count: "exact", head: true })
+          .in("status", ["Scheduled", "Confirmed"]),
+        adminClient
+          .from("reservations")
+          .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, buyer_snapshot")
           .order("created_at", { ascending: false })
-          .limit(50),
+          .limit(6),
         adminClient
           .from("inquiry_threads")
           .select("id, customer_name, property_slug, assigned_agent_id, status, priority, last_message_preview, last_message_at")
           .order("last_message_at", { ascending: false })
-          .limit(50),
-        adminClient
-          .from("scheduled_viewings")
-          .select("id, property_slug, visit_date, visit_time, visit_mode, status, assigned_agent_id")
-          .order("created_at", { ascending: false })
-          .limit(50),
+          .limit(6),
         adminClient
           .from("profiles")
           .select("id, first_name, last_name, email, agent_title, agent_online, is_active")
@@ -49,91 +68,91 @@ export async function GET() {
           .limit(12),
       ]);
 
-      const reservations = reservationsRes.data ?? [];
-      const payments = paymentsRes.data ?? [];
-      const threads = threadsRes.data ?? [];
-      const viewings = viewingsRes.data ?? [];
+      const pipelineValue = (pipelineRes.data ?? []).reduce(
+        (sum, r) => sum + (Number(r.unit_price) || 0),
+        0
+      );
       const agents = agentsRes.data ?? [];
-
-      const pipelineValue = reservations
-        .filter((r) => r.status !== "Cancelled")
-        .reduce((sum, r) => sum + (Number(r.unit_price) || 0), 0);
-      const pendingReservations = reservations.filter(
-        (r) => r.status === "Pending Verification"
-      ).length;
-      const pendingPayments = payments.filter(
-        (p) => p.status === "Pending Verification"
-      ).length;
-      const unassignedInquiries = threads.filter(
-        (t) => t.status !== "resolved" && !t.assigned_agent_id
-      ).length;
-      const openInquiries = threads.filter((t) => t.status !== "resolved").length;
-      const upcomingViewings = viewings.filter(
-        (v) => v.status === "Scheduled" || v.status === "Confirmed"
-      ).length;
 
       return NextResponse.json({
         role,
         kpis: {
           pipelineValue,
-          pendingReservations,
-          pendingPayments,
-          unassignedInquiries,
-          openInquiries,
-          upcomingViewings,
+          pendingReservations: pendingResCount.count ?? 0,
+          pendingPayments: pendingPayCount.count ?? 0,
+          unassignedInquiries: unassignedCount.count ?? 0,
+          openInquiries: openThreadsCount.count ?? 0,
+          upcomingViewings: upcomingViewingsCount.count ?? 0,
           onlineAgents: agents.filter((a) => a.is_active && a.agent_online).length,
           totalAgents: agents.filter((a) => a.is_active).length,
         },
-        recentReservations: reservations.slice(0, 6),
-        recentInquiries: threads.slice(0, 6),
+        recentReservations: recentReservationsRes.data ?? [],
+        recentInquiries: recentThreadsRes.data ?? [],
         agents,
         auditLogs: logsRes.data ?? [],
       });
     }
 
-    // Agent-scoped overview
-    const [threadsRes, viewingsRes, reservationsRes] = await Promise.all([
+    // Agent-scoped overview with exact DB counts
+    const [
+      myOpenCount,
+      unassignedCount,
+      myViewingsCount,
+      myResCount,
+      recentThreadsRes,
+      recentViewingsRes,
+      recentResRes,
+    ] = await Promise.all([
+      adminClient
+        .from("inquiry_threads")
+        .select("id", { count: "exact", head: true })
+        .eq("assigned_agent_id", userId)
+        .neq("status", "resolved"),
+      adminClient
+        .from("inquiry_threads")
+        .select("id", { count: "exact", head: true })
+        .is("assigned_agent_id", null)
+        .neq("status", "resolved"),
+      adminClient
+        .from("scheduled_viewings")
+        .select("id", { count: "exact", head: true })
+        .eq("assigned_agent_id", userId)
+        .in("status", ["Scheduled", "Confirmed"]),
+      adminClient
+        .from("reservations")
+        .select("id", { count: "exact", head: true })
+        .eq("assigned_agent_id", userId),
       adminClient
         .from("inquiry_threads")
         .select("id, customer_name, property_slug, assigned_agent_id, status, priority, last_message_preview, last_message_at")
         .or(`assigned_agent_id.is.null,assigned_agent_id.eq.${userId}`)
         .order("last_message_at", { ascending: false })
-        .limit(40),
+        .limit(8),
       adminClient
         .from("scheduled_viewings")
         .select("id, property_slug, visit_date, visit_time, visit_mode, status")
         .eq("assigned_agent_id", userId)
         .order("created_at", { ascending: false })
-        .limit(20),
+        .limit(6),
       adminClient
         .from("reservations")
         .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, buyer_snapshot")
         .eq("assigned_agent_id", userId)
         .order("created_at", { ascending: false })
-        .limit(20),
+        .limit(6),
     ]);
-
-    const threads = threadsRes.data ?? [];
-    const viewings = viewingsRes.data ?? [];
-    const reservations = reservationsRes.data ?? [];
 
     return NextResponse.json({
       role,
       kpis: {
-        myOpenThreads: threads.filter(
-          (t) => t.assigned_agent_id === userId && t.status !== "resolved"
-        ).length,
-        unassignedInquiries: threads.filter(
-          (t) => !t.assigned_agent_id && t.status !== "resolved"
-        ).length,
-        myUpcomingViewings: viewings.filter(
-          (v) => v.status === "Scheduled" || v.status === "Confirmed"
-        ).length,
-        myAssignedReservations: reservations.length,
+        myOpenThreads: myOpenCount.count ?? 0,
+        unassignedInquiries: unassignedCount.count ?? 0,
+        myUpcomingViewings: myViewingsCount.count ?? 0,
+        myAssignedReservations: myResCount.count ?? 0,
       },
-      recentInquiries: threads.slice(0, 8),
-      recentReservations: reservations.slice(0, 6),
-      recentViewings: viewings.slice(0, 6),
+      recentInquiries: recentThreadsRes.data ?? [],
+      recentReservations: recentResRes.data ?? [],
+      recentViewings: recentViewingsRes.data ?? [],
     });
   } catch (err) {
     return NextResponse.json(

@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Megaworld Residences Portal
 
-## Getting Started
+Next.js 16 + Supabase real estate discovery portal, buyer workflow, unified RBAC `/admin` control plane, and Realtime Agent Inquiry Desk.
 
-First, run the development server:
+## Environment Variables (`.env.local`)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+# Optional: one-time first-admin promotion via POST /api/admin/bootstrap
+ADMIN_BOOTSTRAP_EMAIL=admin@yourdomain.com
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Run the idempotent migrations in order inside the Supabase SQL Editor:
+1. `supabase/migrations/001_portal_schema.sql` — customer tables & auth profile trigger
+2. `supabase/migrations/002_admin_and_agents.sql` — RBAC roles, dynamic catalog/settings/inventory, Realtime inquiry threads, RLS policies, and `portal-media` storage bucket
+3. `supabase/migrations/003_seed_catalog.sql` — initial Megaworld townships, properties, and sample inventory
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Promote your first admin account after registering on `/register`:
+```sql
+update public.profiles set role = 'admin', is_active = true where email = 'your-admin@email.com';
+```
 
-## Learn More
+## Development & Verification
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install
+npm run dev
+npm test
+npm run lint
+npm run build
+```

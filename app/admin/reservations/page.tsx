@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
 
 interface ReservationRow {
@@ -37,7 +38,7 @@ const STATUS_OPTIONS = [
 ] as const;
 
 export default function AdminReservationsPage() {
-  const { userRole, properties, refreshCatalog } = usePortal();
+  const { authUser, userName, userRole, properties, refreshCatalog } = usePortal();
   const isAdmin = userRole === "admin";
   const [rows, setRows] = useState<ReservationRow[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
@@ -58,21 +59,7 @@ export default function AdminReservationsPage() {
   useEffect(() => {
     void Promise.resolve().then(() => loadRows());
     if (isAdmin) {
-      fetch("/api/admin/agents")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((json) => {
-          if (Array.isArray(json?.agents)) {
-            setAgents(
-              json.agents.map((a: Record<string, unknown>) => ({
-                id: String(a.id),
-                name:
-                  `${String(a.first_name ?? "")} ${String(a.last_name ?? "")}`.trim() ||
-                  String(a.email ?? "Agent"),
-              }))
-            );
-          }
-        })
-        .catch(() => undefined);
+      void fetchStaffOptions().then(setAgents);
     }
   }, [loadRows, isAdmin]);
 
@@ -102,7 +89,18 @@ export default function AdminReservationsPage() {
     }
 
     setNotice(`Updated reservation ${row.reference_no}.`);
-    await loadRows();
+    await Promise.all([
+      loadRows(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "reservation.updated",
+        entityType: "reservation",
+        entityId: row.reference_no,
+        summary: `Updated reservation ${row.reference_no} (${patch.status ?? "reassigned"})`,
+      }),
+    ]);
   };
 
   const propName = (slug: string) =>

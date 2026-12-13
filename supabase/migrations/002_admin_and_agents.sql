@@ -281,18 +281,26 @@ create policy "scheduled_viewings_rbac_select" on public.scheduled_viewings
   );
 create policy "scheduled_viewings_rbac_insert" on public.scheduled_viewings
   for insert with check (
-    auth.uid() = user_id or public.current_user_role() = 'admin'
+    public.current_user_role() = 'admin'
+    or (
+      auth.uid() = user_id
+      and status = 'Scheduled'
+      and admin_notes = ''
+    )
   );
 create policy "scheduled_viewings_rbac_update" on public.scheduled_viewings
   for update using (
-    auth.uid() = user_id
-    or public.current_user_role() = 'admin'
+    public.current_user_role() = 'admin'
+    or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid())
+  )
+  with check (
+    public.current_user_role() = 'admin'
     or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid())
   );
 create policy "scheduled_viewings_admin_delete" on public.scheduled_viewings
   for delete using (public.current_user_role() = 'admin');
 
--- Reservations: customer own, agent assigned, admin all
+-- Reservations: customer own pending insert, agent assigned update, admin all
 drop policy if exists "reservations_own_all" on public.reservations;
 drop policy if exists "reservations_rbac_select" on public.reservations;
 drop policy if exists "reservations_rbac_insert" on public.reservations;
@@ -307,17 +315,26 @@ create policy "reservations_rbac_select" on public.reservations
   );
 create policy "reservations_rbac_insert" on public.reservations
   for insert with check (
-    auth.uid() = user_id or public.current_user_role() = 'admin'
+    public.current_user_role() = 'admin'
+    or (
+      auth.uid() = user_id
+      and status = 'Pending Verification'
+      and admin_notes = ''
+    )
   );
 create policy "reservations_rbac_update" on public.reservations
   for update using (
+    public.current_user_role() = 'admin'
+    or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid())
+  )
+  with check (
     public.current_user_role() = 'admin'
     or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid())
   );
 create policy "reservations_admin_delete" on public.reservations
   for delete using (public.current_user_role() = 'admin');
 
--- Payments: customer own read/insert, admin all
+-- Payments: customer own pending insert, admin all
 drop policy if exists "payments_own_all" on public.payments;
 drop policy if exists "payments_rbac_select" on public.payments;
 drop policy if exists "payments_rbac_insert" on public.payments;
@@ -330,14 +347,22 @@ create policy "payments_rbac_select" on public.payments
   );
 create policy "payments_rbac_insert" on public.payments
   for insert with check (
-    auth.uid() = user_id or public.current_user_role() = 'admin'
+    public.current_user_role() = 'admin'
+    or (
+      auth.uid() = user_id
+      and status = 'Pending Verification'
+      and verified_by is null
+      and verified_at is null
+      and admin_notes = ''
+    )
   );
 create policy "payments_admin_update" on public.payments
-  for update using (public.current_user_role() = 'admin');
+  for update using (public.current_user_role() = 'admin')
+  with check (public.current_user_role() = 'admin');
 create policy "payments_admin_delete" on public.payments
   for delete using (public.current_user_role() = 'admin');
 
--- Inquiry Threads: customer own, agent unassigned or self-assigned, admin all
+-- Inquiry Threads: customer own (protected columns via trigger), agent unassigned/self-assigned, admin all
 drop policy if exists "inquiry_threads_rbac_select" on public.inquiry_threads;
 drop policy if exists "inquiry_threads_rbac_insert" on public.inquiry_threads;
 drop policy if exists "inquiry_threads_rbac_update" on public.inquiry_threads;
@@ -354,7 +379,12 @@ create policy "inquiry_threads_rbac_select" on public.inquiry_threads
   );
 create policy "inquiry_threads_rbac_insert" on public.inquiry_threads
   for insert with check (
-    auth.uid() = customer_id or public.is_staff()
+    public.is_staff()
+    or (
+      auth.uid() = customer_id
+      and status = 'open'
+      and priority = 'normal'
+    )
   );
 create policy "inquiry_threads_rbac_update" on public.inquiry_threads
   for update using (
@@ -364,11 +394,90 @@ create policy "inquiry_threads_rbac_update" on public.inquiry_threads
       public.current_user_role() = 'agent'
       and (assigned_agent_id is null or assigned_agent_id = auth.uid())
     )
+  )
+  with check (
+    public.current_user_role() = 'admin'
+    or (
+      public.current_user_role() = 'agent'
+      and (assigned_agent_id is null or assigned_agent_id = auth.uid())
+    )
+    or (
+      auth.uid() = customer_id
+      and status in ('open', 'pending')
+    )
   );
 create policy "inquiry_threads_admin_delete" on public.inquiry_threads
   for delete using (public.current_user_role() = 'admin');
 
--- Support Messages: customer own, agent in unassigned/assigned threads, admin all
+-- Prevent non-staff customers from altering assignment or priority on inquiry_threads
+create or replace function public.guard_inquiry_thread_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_staff() then
+    if new.assigned_agent_id is distinct from old.assigned_agent_id
+      or new.priority is distinct from old.priority
+      or new.customer_id is distinct from old.customer_id then
+      raise exception 'Customers cannot modify thread assignment or priority';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_guard_inquiry_thread_update on public.inquiry_threads;
+create trigger trg_guard_inquiry_thread_update
+  before update on public.inquiry_threads
+  for each row execute procedure public.guard_inquiry_thread_update();
+
+-- Auto-insert one-time concierge greeting on brand-new inquiry thread
+create or replace function public.insert_thread_greeting()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  greeting text;
+begin
+  select coalesce(
+    (select support_greeting_text from public.portal_settings where id = 'default'),
+    'Thank you for reaching out. Your inquiry is now queued for a Megaworld Property Specialist who will reply here shortly.'
+  ) into greeting;
+
+  insert into public.support_messages (
+    user_id,
+    thread_id,
+    property_slug,
+    unit_id,
+    sender,
+    sender_name,
+    role_label,
+    body
+  )
+  values (
+    new.customer_id,
+    new.id,
+    new.property_slug,
+    new.unit_id,
+    'agent',
+    'Megaworld Concierge',
+    'Concierge Desk',
+    greeting
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_inquiry_thread_greeting on public.inquiry_threads;
+create trigger trg_inquiry_thread_greeting
+  after insert on public.inquiry_threads
+  for each row execute procedure public.insert_thread_greeting();
+
+-- Support Messages: customer can ONLY insert sender='buyer'; staff insert sender='agent'
 drop policy if exists "support_messages_own_all" on public.support_messages;
 drop policy if exists "support_messages_rbac_select" on public.support_messages;
 drop policy if exists "support_messages_rbac_insert" on public.support_messages;
@@ -390,10 +499,16 @@ create policy "support_messages_rbac_select" on public.support_messages
 
 create policy "support_messages_rbac_insert" on public.support_messages
   for insert with check (
-    auth.uid() = user_id
+    (
+      auth.uid() = user_id
+      and sender = 'buyer'
+      and sender_id = auth.uid()
+    )
     or public.current_user_role() = 'admin'
     or (
       public.current_user_role() = 'agent'
+      and sender = 'agent'
+      and sender_id = auth.uid()
       and exists (
         select 1 from public.inquiry_threads t
         where t.id = support_messages.thread_id

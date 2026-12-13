@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { mapPortalSettingsRow } from "@/lib/catalog-helpers";
+import { writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-primitives";
 
 export default function AdminSettingsPage() {
-  const { properties, townships, portalSettings, refreshCatalog } = usePortal();
+  const {
+    authUser,
+    userName,
+    userRole,
+    properties,
+    townships,
+    portalSettings,
+    refreshCatalog,
+  } = usePortal();
 
+  const [loading, setLoading] = useState(true);
   const [announcementEnabled, setAnnouncementEnabled] = useState(
     portalSettings.announcementEnabled
   );
@@ -37,6 +48,39 @@ export default function AdminSettingsPage() {
   );
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      void Promise.resolve().then(() => setLoading(false));
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from("portal_settings")
+      .select("*")
+      .eq("id", "default")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data) {
+          const mapped = mapPortalSettingsRow(data);
+          setAnnouncementEnabled(mapped.announcementEnabled);
+          setAnnouncementText(mapped.announcementText);
+          setReservationFee(String(mapped.reservationFee));
+          setDefaultDp(String(mapped.defaultDownpaymentPct));
+          setDefaultTerm(String(mapped.defaultTermYears));
+          setDefaultRate(String(mapped.defaultAnnualRatePct));
+          setFeaturedProps(mapped.featuredPropertySlugs);
+          setFeaturedTowns(mapped.featuredTownshipSlugs);
+          setGreetingText(mapped.supportGreetingText);
+        }
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleSlug = (
     list: string[],
@@ -79,7 +123,18 @@ export default function AdminSettingsPage() {
       return;
     }
 
-    await refreshCatalog();
+    await Promise.all([
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "settings.updated",
+        entityType: "portal_settings",
+        entityId: "default",
+        summary: `Updated portal settings (banner=${announcementEnabled ? "on" : "off"}, fee=₱${reservationFee})`,
+      }),
+    ]);
     setNotice("Portal settings saved and synced live to the customer site.");
   };
 
@@ -265,8 +320,12 @@ export default function AdminSettingsPage() {
         </BezelCard>
 
         <div className="flex justify-end">
-          <MagneticButton type="submit" variant="primary" disabled={saving}>
-            {saving ? "Saving Settings..." : "Save Global Settings"}
+          <MagneticButton type="submit" variant="primary" disabled={saving || loading}>
+            {loading
+              ? "Loading Settings..."
+              : saving
+              ? "Saving Settings..."
+              : "Save Global Settings"}
           </MagneticButton>
         </div>
       </form>

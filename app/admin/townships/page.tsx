@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-primitives";
 import { PencilSimple, Plus, UploadSimple, X } from "@/components/portal-icons";
 
@@ -43,7 +44,7 @@ const EMPTY_TOWNSHIP: TownshipRow = {
 };
 
 export default function AdminTownshipsPage() {
-  const { refreshCatalog } = usePortal();
+  const { authUser, userName, userRole, refreshCatalog } = usePortal();
   const [rows, setRows] = useState<TownshipRow[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
@@ -109,7 +110,19 @@ export default function AdminTownshipsPage() {
 
     setDrawerOpen(false);
     setNotice(`Saved township ${form.name}.`);
-    await Promise.all([loadRows(), refreshCatalog()]);
+    await Promise.all([
+      loadRows(),
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: editingSlug ? "township.updated" : "township.created",
+        entityType: "township",
+        entityId: slug,
+        summary: `${editingSlug ? "Updated" : "Created"} township ${form.name}`,
+      }),
+    ]);
   };
 
   const togglePublished = async (slug: string, nextVal: boolean) => {
@@ -119,7 +132,19 @@ export default function AdminTownshipsPage() {
       .from("townships")
       .update({ is_published: nextVal, updated_at: new Date().toISOString() })
       .eq("slug", slug);
-    await Promise.all([loadRows(), refreshCatalog()]);
+    await Promise.all([
+      loadRows(),
+      refreshCatalog(),
+      writeClientAuditLog({
+        actorId: authUser?.id,
+        actorName: userName,
+        actorRole: userRole,
+        action: "township.published_toggled",
+        entityType: "township",
+        entityId: slug,
+        summary: `Set township ${slug} published=${nextVal}`,
+      }),
+    ]);
   };
 
   return (

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { logAuditEvent, requireStaffSession } from "@/lib/admin-auth";
-import type { UserRole } from "@/lib/catalog-helpers";
+import { canModifyAdminAccount, type UserRole } from "@/lib/catalog-helpers";
 
 const VALID_ROLES: UserRole[] = ["customer", "agent", "admin"];
 
@@ -43,19 +43,21 @@ export async function PATCH(request: Request) {
   const nextActive =
     typeof body.isActive === "boolean" ? body.isActive : undefined;
 
-  // Prevent locking out the last active admin
-  if (id === session.userId && (nextRole !== undefined && nextRole !== "admin" || nextActive === false)) {
-    const { count } = await adminClient
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "admin")
-      .eq("is_active", true);
-    if ((count ?? 0) <= 1) {
-      return NextResponse.json(
-        { error: "Cannot demote or disable the last active admin account." },
-        { status: 400 }
-      );
-    }
+  const { count } = await adminClient
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "admin")
+    .eq("is_active", true);
+
+  const check = canModifyAdminAccount({
+    targetId: id,
+    actorId: session.userId,
+    nextRole,
+    nextActive,
+    activeAdminCount: count ?? 0,
+  });
+  if (!check.allowed) {
+    return NextResponse.json({ error: check.error }, { status: 400 });
   }
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };

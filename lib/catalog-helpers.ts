@@ -116,6 +116,53 @@ export function isAdminOnlyPath(pathname: string): boolean {
   );
 }
 
+export function sanitizeNextPath(
+  nextPath: string | null | undefined,
+  fallback = "/dashboard"
+): string {
+  if (!nextPath) return fallback;
+  if (nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.startsWith("/\\")) {
+    return nextPath;
+  }
+  return fallback;
+}
+
+const ALLOWED_UPLOAD_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+export function validateUploadMeta(
+  mimeType: string,
+  sizeBytes: number
+): { ok: true } | { ok: false; error: string } {
+  if (!ALLOWED_UPLOAD_MIMES.has(mimeType)) {
+    return { ok: false, error: "Only JPG, PNG, and WEBP images are supported." };
+  }
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_UPLOAD_BYTES) {
+    return { ok: false, error: "Image must be between 1 byte and 5 MB." };
+  }
+  return { ok: true };
+}
+
+export function canModifyAdminAccount(params: {
+  targetId: string;
+  actorId: string;
+  nextRole?: UserRole;
+  nextActive?: boolean;
+  activeAdminCount: number;
+}): { allowed: boolean; error?: string } {
+  const demotingSelf =
+    params.targetId === params.actorId &&
+    ((params.nextRole !== undefined && params.nextRole !== "admin") ||
+      params.nextActive === false);
+  if (demotingSelf && params.activeAdminCount <= 1) {
+    return {
+      allowed: false,
+      error: "Cannot demote or disable the last active admin account.",
+    };
+  }
+  return { allowed: true };
+}
+
 export function canAccessAdminPath(
   role: UserRole | null | undefined,
   isActive: boolean,
@@ -338,7 +385,12 @@ export function mergeInventoryWithOverrides(
       priceNumeric,
       priceDisplay: formatPesoSimple(priceNumeric),
       orientation: row.orientation || "City View",
-      status: row.status === "Available" ? "Available" : "Sold",
+      status:
+        row.status === "Available"
+          ? "Available"
+          : row.status === "Reserved"
+          ? "Reserved"
+          : "Sold",
     });
   }
   return Array.from(byCode.values());
