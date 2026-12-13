@@ -554,6 +554,39 @@ as $$
   select coalesce(sum(unit_price), 0) from public.reservations where status <> 'Cancelled';
 $$;
 
+create or replace function public.get_admin_inventory_summary()
+returns table (
+  property_slug text,
+  property_name text,
+  property_type text,
+  total_units integer,
+  available_units integer,
+  reserved_units integer,
+  sold_units integer,
+  available_value numeric,
+  committed_value numeric
+)
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  select
+    p.slug as property_slug,
+    p.name as property_name,
+    p.type as property_type,
+    count(u.id)::integer as total_units,
+    count(u.id) filter (where u.status = 'Available')::integer as available_units,
+    count(u.id) filter (where u.status = 'Reserved')::integer as reserved_units,
+    count(u.id) filter (where u.status = 'Sold')::integer as sold_units,
+    coalesce(sum(u.price_numeric) filter (where u.status = 'Available'), 0) as available_value,
+    coalesce(sum(u.price_numeric) filter (where u.status in ('Reserved', 'Sold')), 0) as committed_value
+  from public.properties p
+  left join public.units u on u.property_slug = p.slug
+  group by p.slug, p.name, p.type, p.sort_order
+  order by p.sort_order asc;
+$$;
+
 -- =============================================================================
 -- 3. Grants & Row-Level Security
 -- =============================================================================
@@ -578,6 +611,7 @@ revoke all on function public.create_reservation_atomic(text, uuid, text, text, 
 revoke all on function public.cancel_reservation_atomic(uuid) from public, anon;
 revoke all on function public.review_payment_atomic(uuid, text, text) from public, anon;
 revoke all on function public.get_reservation_pipeline_total() from public, anon, authenticated;
+revoke all on function public.get_admin_inventory_summary() from public, anon, authenticated;
 
 grant execute on function public.current_user_role() to authenticated, service_role;
 grant execute on function public.is_staff() to authenticated, service_role;
@@ -585,6 +619,7 @@ grant execute on function public.create_reservation_atomic(text, uuid, text, tex
 grant execute on function public.cancel_reservation_atomic(uuid) to authenticated, service_role;
 grant execute on function public.review_payment_atomic(uuid, text, text) to authenticated, service_role;
 grant execute on function public.get_reservation_pipeline_total() to service_role;
+grant execute on function public.get_admin_inventory_summary() to service_role;
 
 alter table public.profiles enable row level security;
 alter table public.townships enable row level security;
