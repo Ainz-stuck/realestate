@@ -49,11 +49,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(signInUrl);
     }
 
-    // Bootstrap endpoint checks its own ADMIN_BOOTSTRAP_EMAIL condition
-    if (pathname === "/api/admin/bootstrap") {
-      return response;
-    }
-
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, is_active")

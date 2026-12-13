@@ -83,6 +83,11 @@ export default function RegisterPage() {
           data: {
             first_name: firstName.trim(),
             last_name: lastName.trim(),
+            mobile: formattedMobile,
+            preferred_location: preferredLocation,
+            property_purpose: propertyPurpose,
+            interests,
+            wants_updates: wantsUpdates,
           },
         },
       });
@@ -95,17 +100,21 @@ export default function RegisterPage() {
 
       if (data.user && data.session) {
         try {
-          await supabase.from("profiles").upsert({
-            id: data.user.id,
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
-            email: email.trim(),
-            mobile: formattedMobile,
-            preferred_location: preferredLocation,
-            interests,
-          });
+          await supabase
+            .from("profiles")
+            .update({
+              first_name: firstName.trim(),
+              last_name: lastName.trim(),
+              mobile: formattedMobile,
+              preferred_location: preferredLocation,
+              property_purpose: propertyPurpose,
+              interests,
+              wants_updates: wantsUpdates,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", data.user.id);
         } catch {
-          // Profile trigger still creates base row
+          // handle_new_user trigger already saves auth metadata
         }
       } else if (data.user && !data.session) {
         setUserProfile(firstName, lastName);

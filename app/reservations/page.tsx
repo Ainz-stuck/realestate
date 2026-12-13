@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   getInventoryGroups,
   type UnitItem,
@@ -29,8 +30,35 @@ export default function ReservationsPage() {
     selectedProperty,
     selectedUnit,
     setSelectedUnit,
+    loadUnitsForProperty,
     getInventoryForProperty,
   } = usePortal();
+
+  useEffect(() => {
+    void Promise.resolve().then(() =>
+      loadUnitsForProperty(selectedProperty.slug)
+    );
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    const channel = supabase
+      .channel(`property-units-${selectedProperty.slug}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "units",
+          filter: `property_slug=eq.${selectedProperty.slug}`,
+        },
+        () => {
+          void loadUnitsForProperty(selectedProperty.slug, true);
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [selectedProperty.slug, loadUnitsForProperty]);
 
   const inventoryGroups = useMemo(
     () => getInventoryGroups(selectedProperty),

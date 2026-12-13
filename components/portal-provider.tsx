@@ -110,6 +110,10 @@ interface PortalContextValue {
   townships: TownshipItem[];
   portalSettings: PortalSettings;
   inventoryOverrides: LiveUnitRow[];
+  loadUnitsForProperty: (
+    propertySlug: string,
+    force?: boolean
+  ) => Promise<LiveUnitRow[]>;
   getInventoryForProperty: (property: PropertyItem, groupId: string) => UnitItem[];
   refreshCatalog: () => Promise<void>;
   activeThread: InquiryThread | null;
@@ -437,42 +441,58 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [agentsList, setAgentsList] = useState<AgentPublicProfile[]>([]);
   const [activeThread, setActiveThread] = useState<InquiryThread | null>(null);
   const creatingThreadRef = useRef<Promise<InquiryThread | null> | null>(null);
+  const loadedUnitSlugsRef = useRef<Set<string>>(new Set());
+
+  const loadUnitsForProperty = useCallback(
+    async (propertySlug: string, force = false): Promise<LiveUnitRow[]> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase || !propertySlug) return [];
+      if (!force && loadedUnitSlugsRef.current.has(propertySlug)) return [];
+      try {
+        const { data } = await supabase
+          .from("units")
+          .select(
+            "id, property_slug, unit_code, section_label, unit_type, area_sqm, price_numeric, orientation, status"
+          )
+          .eq("property_slug", propertySlug);
+        if (Array.isArray(data)) {
+          const rows = data as LiveUnitRow[];
+          loadedUnitSlugsRef.current.add(propertySlug);
+          setInventoryOverrides((prev) => [
+            ...prev.filter((u) => u.property_slug !== propertySlug),
+            ...rows,
+          ]);
+          return rows;
+        }
+      } catch {
+        // Fall back gracefully to static baseline inventory
+      }
+      return [];
+    },
+    []
+  );
 
   const refreshCatalog = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     try {
-      const [propsRes, townsRes, unitsRes, settingsRes, agentsRes] =
-        await Promise.all([
-          supabase
-            .from("properties")
-            .select("*")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true }),
-          supabase
-            .from("townships")
-            .select("*")
-            .eq("is_published", true)
-            .order("sort_order", { ascending: true }),
-          supabase
-            .from("units")
-            .select(
-              "id, property_slug, unit_code, section_label, unit_type, area_sqm, price_numeric, orientation, status"
-            )
-            .range(0, 1999),
-          supabase
-            .from("portal_settings")
-            .select("*")
-            .eq("id", "default")
-            .maybeSingle(),
-          supabase
-            .from("profiles")
-            .select(
-              "id, first_name, last_name, email, agent_title, agent_phone, agent_office, agent_hours, agent_avatar_url, agent_online, is_active"
-            )
-            .eq("role", "agent")
-            .eq("is_active", true),
-        ]);
+      const [propsRes, townsRes, settingsRes] = await Promise.all([
+        supabase
+          .from("properties")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("townships")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("portal_settings")
+          .select("*")
+          .eq("id", "default")
+          .maybeSingle(),
+      ]);
 
       if (Array.isArray(propsRes.data) && propsRes.data.length > 0) {
         setProperties(propsRes.data.map((r) => mapPropertyRow(r, PROPERTIES)));
@@ -487,10 +507,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
       if (Array.isArray(townsRes.data) && townsRes.data.length > 0) {
         setTownships(townsRes.data.map((r) => mapTownshipRow(r, TOWNSHIPS)));
-      }
-
-      if (Array.isArray(unitsRes.data)) {
-        setInventoryOverrides(unitsRes.data as LiveUnitRow[]);
       }
 
       if (settingsRes.data) {
@@ -509,12 +525,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
               }
         );
       }
-
-      if (Array.isArray(agentsRes.data)) {
-        setAgentsList(agentsRes.data.map((r) => mapAgentProfile(r)));
-      }
     } catch {
-      // Fall back gracefully to static defaults when migrations are not yet applied
+      // Fall back gracefully to static defaults when offline
     }
   }, []);
 
@@ -540,6 +552,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           reservationRes,
           paymentRes,
           threadRes,
+          agentsRes,
         ] = await Promise.all([
           supabase
             .from("profiles")
@@ -577,6 +590,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .eq("user_id", userId)
             .maybeSingle(),
+          supabase
+            .from("profiles")
+            .select(
+              "id, first_name, last_name, email, agent_title, agent_phone, agent_office, agent_hours, agent_avatar_url, agent_online, is_active"
+            )
+            .eq("role", "agent")
+            .eq("is_active", true),
         ]);
 
         let loadedMessages: Record<string, unknown>[] = [];
@@ -607,6 +627,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
         if (threadRes.data) {
           setActiveThread(mapThreadRow(threadRes.data as Record<string, unknown>));
+        }
+
+        if (Array.isArray(agentsRes.data)) {
+          setAgentsList(agentsRes.data.map((r) => mapAgentProfile(r)));
         }
 
         setPortalState((prev) => {
@@ -737,35 +761,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Realtime subscription for live customer support replies, thread updates & live unit availability
+  // Realtime subscription for live customer support replies and thread updates
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-
-    const unitChannel = supabase
-      .channel("portal-live-units")
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "units",
-        },
-        (payload) => {
-          const updated = payload.new as LiveUnitRow;
-          if (!updated?.id) return;
-          setInventoryOverrides((prev) =>
-            prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u))
-          );
-        }
-      )
-      .subscribe();
-
-    if (!authUser) {
-      return () => {
-        void supabase.removeChannel(unitChannel);
-      };
-    }
+    if (!supabase || !authUser) return;
 
     const threadChannel = supabase
       .channel(`buyer-support-${authUser.id}-${activeThread?.id ?? "init"}`)
@@ -825,7 +824,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     threadChannel.subscribe();
 
     return () => {
-      void supabase.removeChannel(unitChannel);
       void supabase.removeChannel(threadChannel);
     };
   }, [authUser, activeThread?.id]);
@@ -858,12 +856,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
     const supabase = getSupabaseBrowserClient();
     if (supabase && authUser) {
-      void supabase.from("profiles").upsert({
-        id: authUser.id,
-        first_name: trimmedFirst,
-        last_name: trimmedLast,
-        email: authUser.email,
-      });
+      void supabase
+        .from("profiles")
+        .update({
+          first_name: trimmedFirst,
+          last_name: trimmedLast,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", authUser.id);
     }
   };
 
@@ -1030,12 +1030,22 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   > => {
     const supabase = getSupabaseBrowserClient();
     if (supabase && authUser) {
-      const liveUnit = inventoryOverrides.find(
-        (u) =>
-          u.property_slug === selectedProperty.slug &&
-          u.unit_code === selectedUnit.id
-      );
-      const unitUuid = selectedUnit.uuid ?? liveUnit?.id;
+      let unitUuid =
+        selectedUnit.uuid ??
+        inventoryOverrides.find(
+          (u) =>
+            u.property_slug === selectedProperty.slug &&
+            u.unit_code === selectedUnit.id
+        )?.id;
+      if (!unitUuid) {
+        const { data: unitRow } = await supabase
+          .from("units")
+          .select("id")
+          .eq("property_slug", selectedProperty.slug)
+          .eq("unit_code", selectedUnit.id)
+          .maybeSingle();
+        unitUuid = unitRow?.id ? String(unitRow.id) : undefined;
+      }
       if (!unitUuid) {
         return {
           ok: false,
@@ -1070,7 +1080,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         setReservationId(String(row.id));
       }
       setPortalState((prev) => ({ ...prev, reservationRef: refNo }));
-      void refreshCatalog();
+      void loadUnitsForProperty(selectedProperty.slug, true);
       return { ok: true, referenceNo: refNo };
     }
 
@@ -1349,6 +1359,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         townships,
         portalSettings,
         inventoryOverrides,
+        loadUnitsForProperty,
         getInventoryForProperty,
         refreshCatalog,
         activeThread,

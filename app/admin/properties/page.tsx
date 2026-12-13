@@ -181,10 +181,14 @@ export default function AdminPropertiesPage() {
   ) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    await supabase
+    const { error } = await supabase
       .from("properties")
       .update({ [field]: value, updated_at: new Date().toISOString() })
       .eq("slug", slug);
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
     await Promise.all([
       loadData(),
       refreshCatalog(),
@@ -210,7 +214,11 @@ export default function AdminPropertiesPage() {
     }
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    await supabase.from("properties").delete().eq("slug", slug);
+    const { error } = await supabase.from("properties").delete().eq("slug", slug);
+    if (error) {
+      setNotice(`Cannot remove ${name}: ${error.message}`);
+      return;
+    }
     setNotice(`Removed ${name}.`);
     await Promise.all([
       loadData(),

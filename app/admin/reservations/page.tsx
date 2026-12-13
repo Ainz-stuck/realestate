@@ -35,7 +35,8 @@ const STATUS_OPTIONS = [
 ] as const;
 
 export default function AdminReservationsPage() {
-  const { authUser, userName, userRole, properties, refreshCatalog } = usePortal();
+  const { authUser, userName, userRole, properties, loadUnitsForProperty } =
+    usePortal();
   const isAdmin = userRole === "admin";
   const [rows, setRows] = useState<ReservationRow[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
@@ -75,7 +76,7 @@ export default function AdminReservationsPage() {
         setNotice(error.message);
         return;
       }
-      await refreshCatalog();
+      await loadUnitsForProperty(row.property_slug, true);
     } else {
       const { error } = await supabase
         .from("reservations")
@@ -91,7 +92,7 @@ export default function AdminReservationsPage() {
           .from("units")
           .update({ status: "Reserved", updated_at: new Date().toISOString() })
           .eq("id", row.unit_id);
-        await refreshCatalog();
+        await loadUnitsForProperty(row.property_slug, true);
       }
     }
 

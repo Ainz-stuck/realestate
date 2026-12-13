@@ -29,7 +29,8 @@ interface PaymentRow {
 const FILTERS = ["All", "Pending Verification", "Verified", "Rejected"] as const;
 
 export default function AdminPaymentsPage() {
-  const { authUser, userName, userRole, properties, refreshCatalog } = usePortal();
+  const { authUser, userName, userRole, properties, loadUnitsForProperty } =
+    usePortal();
   const [rows, setRows] = useState<PaymentRow[]>([]);
   const [filter, setFilter] = useState<string>("All");
   const [notice, setNotice] = useState("");
@@ -69,9 +70,14 @@ export default function AdminPaymentsPage() {
         ? `Verified ${row.reference_no}. Reservation confirmed and unit marked Sold.`
         : `Rejected ${row.reference_no}.`
     );
+    const resJoin = Array.isArray(row.reservations)
+      ? row.reservations[0]
+      : row.reservations;
     await Promise.all([
       loadRows(),
-      refreshCatalog(),
+      resJoin?.property_slug
+        ? loadUnitsForProperty(resJoin.property_slug, true)
+        : Promise.resolve(),
       writeClientAuditLog({
         actorId: authUser?.id,
         actorName: userName,

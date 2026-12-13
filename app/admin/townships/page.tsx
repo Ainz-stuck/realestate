@@ -128,10 +128,14 @@ export default function AdminTownshipsPage() {
   const togglePublished = async (slug: string, nextVal: boolean) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    await supabase
+    const { error } = await supabase
       .from("townships")
       .update({ is_published: nextVal, updated_at: new Date().toISOString() })
       .eq("slug", slug);
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
     await Promise.all([
       loadRows(),
       refreshCatalog(),

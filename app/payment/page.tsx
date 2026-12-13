@@ -47,6 +47,7 @@ export default function PaymentPage() {
     selectedUnit,
     reservationRef,
     financingConfig,
+    assignedAgent,
     submitPayment,
   } = usePortal();
 
@@ -468,23 +469,23 @@ export default function PaymentPage() {
                   Property Specialist
                 </p>
                 <h2 className="font-display text-[30px] text-white mb-1">
-                  Maria Santos
+                  {assignedAgent.name}
                 </h2>
                 <p className="text-[13px] text-white/65 mb-5">
-                  Customer Service · Megaworld Corporation
+                  {assignedAgent.title} · Megaworld Corporation
                 </p>
 
                 <div className="border-t border-white/10 pt-4 space-y-3 text-[13px]">
                   <div className="flex justify-between gap-2">
                     <span className="text-white/60">Email</span>
                     <span className="font-medium text-white truncate">
-                      customerservice@megaworldcorp.com
+                      {assignedAgent.email}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-white/60">Hours</span>
                     <span className="font-medium text-white">
-                      Mon – Sat · 8:00 AM – 12:00 MN
+                      {assignedAgent.hours}
                     </span>
                   </div>
                 </div>

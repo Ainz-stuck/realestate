@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { logAuditEvent, requireStaffSession } from "@/lib/admin-auth";
+import { canModifyAdminAccount } from "@/lib/catalog-helpers";
 
 export async function GET() {
   const auth = await requireStaffSession(["admin", "agent"]);
@@ -149,7 +150,24 @@ export async function PATCH(request: Request) {
   if (typeof body.agentOffice === "string") patch.agent_office = body.agentOffice.trim();
   if (typeof body.agentHours === "string") patch.agent_hours = body.agentHours.trim();
   if (typeof body.agentOnline === "boolean") patch.agent_online = body.agentOnline;
-  if (typeof body.isActive === "boolean") patch.is_active = body.isActive;
+  if (typeof body.isActive === "boolean") {
+    const { count } = await adminClient
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin")
+      .eq("is_active", true);
+
+    const check = canModifyAdminAccount({
+      targetId: id,
+      actorId: session.userId,
+      nextActive: body.isActive,
+      activeAdminCount: count ?? 0,
+    });
+    if (!check.allowed) {
+      return NextResponse.json({ error: check.error }, { status: 400 });
+    }
+    patch.is_active = body.isActive;
+  }
 
   const { error } = await adminClient.from("profiles").update(patch).eq("id", id);
   if (error) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { formatPeso, getInventoryGroups } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -14,12 +14,17 @@ export default function AdminInventoryPage() {
     userName,
     userRole,
     properties,
+    loadUnitsForProperty,
     getInventoryForProperty,
-    refreshCatalog,
   } = usePortal();
   const [selectedSlug, setSelectedSlug] = useState(properties[0]?.slug ?? "the-florence");
   const property =
     properties.find((p) => p.slug === selectedSlug) ?? properties[0];
+
+  useEffect(() => {
+    if (!property?.slug) return;
+    void Promise.resolve().then(() => loadUnitsForProperty(property.slug));
+  }, [property?.slug, loadUnitsForProperty]);
 
   const groups = useMemo(() => getInventoryGroups(property), [property]);
   const [selectedGroupId, setSelectedGroupId] = useState(groups[0]?.id ?? "08");
@@ -71,7 +76,7 @@ export default function AdminInventoryPage() {
       `Updated ${unit.unit_code} (${unit.status}). Live on customer /reservations.`
     );
     await Promise.all([
-      refreshCatalog(),
+      loadUnitsForProperty(property.slug, true),
       writeClientAuditLog({
         actorId: authUser?.id,
         actorName: userName,
