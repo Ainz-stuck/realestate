@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BrandLogo } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { signStorageUrl } from "@/lib/catalog-helpers";
+import { resolvePropertyName, signStorageUrl } from "@/lib/catalog-helpers";
 import { calculateFinancing, formatDisplayDate, formatPeso } from "@/lib/portal-data";
 import { FileText } from "@/components/portal-icons";
 import {
@@ -15,16 +15,44 @@ import {
 export default function PaymentReceiptPage() {
   const {
     userName,
+    properties,
     selectedProperty,
     selectedUnit,
     reservationRef,
+    reservationsList,
     financingConfig,
     paymentRecord,
     paymentsList,
   } = usePortal();
 
-  const finance = calculateFinancing(selectedUnit.priceNumeric, financingConfig);
-  const formattedAmount = formatPeso(paymentRecord.amount);
+  const matchedPayment =
+    paymentsList.find((p) => p.referenceNo === paymentRecord.referenceNo) ??
+    paymentsList[0];
+  const linkedReservation =
+    (matchedPayment
+      ? reservationsList.find((r) => r.id === matchedPayment.reservationId)
+      : undefined) ??
+    reservationsList.find((r) => r.referenceNo === reservationRef) ??
+    null;
+  const receiptProperty = linkedReservation
+    ? properties.find((p) => p.slug === linkedReservation.propertySlug) ??
+      selectedProperty
+    : selectedProperty;
+  const receiptPropertyName = linkedReservation
+    ? resolvePropertyName(properties, linkedReservation.propertySlug)
+    : selectedProperty.name;
+  const receiptUnitCode = linkedReservation?.unitCode || selectedUnit.id;
+  const receiptUnitType = linkedReservation?.unitType || selectedUnit.type;
+  const receiptAreaSqm = linkedReservation?.areaSqm || selectedUnit.areaSqm;
+  const receiptPriceNumeric =
+    linkedReservation && linkedReservation.unitPrice > 0
+      ? linkedReservation.unitPrice
+      : selectedUnit.priceNumeric;
+  const receiptReservationRef =
+    linkedReservation?.referenceNo || reservationRef || "Pending Reservation";
+
+  const finance = calculateFinancing(receiptPriceNumeric, financingConfig);
+  const formattedAmount = formatPeso(matchedPayment?.amount ?? paymentRecord.amount);
 
   const costPositionRows = [
     { label: "Total Property Price", value: formatPeso(finance.propertyPrice), tinted: false },
@@ -53,8 +81,6 @@ export default function PaymentReceiptPage() {
     { label: "Estimated Total Loan Payments", value: formatPeso(finance.totalLoanPayments), tinted: true },
   ];
 
-  const matchedPayment =
-    paymentsList.find((p) => p.referenceNo === paymentRecord.referenceNo) ?? paymentsList[0];
   const paymentStatus = matchedPayment?.status || paymentRecord.status || "Pending Verification";
   const adminNote = matchedPayment?.adminNotes ?? "";
   const statusPillClass =
@@ -140,17 +166,22 @@ export default function PaymentReceiptPage() {
               </p>
               <div className="ring-1 ring-[#151b26]/[0.08] rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0">
                 {[
-                  { label: "Payment Reference", value: paymentRecord.referenceNo },
-                  { label: "Reservation Reference", value: reservationRef || "Pending Reservation" },
+                  { label: "Payment Reference", value: matchedPayment?.referenceNo || paymentRecord.referenceNo },
+                  { label: "Reservation Reference", value: receiptReservationRef },
                   { label: "Customer Name", value: userName },
-                  { label: "Payment Date", value: paymentRecord.submittedDate },
-                  { label: "Property", value: selectedProperty.name },
+                  {
+                    label: "Payment Date",
+                    value: matchedPayment?.submittedAt
+                      ? formatDisplayDate(matchedPayment.submittedAt)
+                      : paymentRecord.submittedDate,
+                  },
+                  { label: "Property", value: receiptPropertyName },
                   {
                     label: "Unit",
-                    value: `${selectedUnit.id} · ${selectedUnit.type} · ${selectedUnit.areaSqm} sqm`,
+                    value: `${receiptUnitCode} · ${receiptUnitType} · ${receiptAreaSqm} sqm`,
                   },
-                  { label: "Location", value: selectedProperty.location },
-                  { label: "Payment Method", value: paymentRecord.method },
+                  { label: "Location", value: receiptProperty.location },
+                  { label: "Payment Method", value: matchedPayment?.method || paymentRecord.method },
                 ].map((cell, idx) => (
                   <div
                     key={cell.label}

@@ -10,7 +10,10 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await getSupabaseServerClient();
     if (supabase) {
-      await supabase.auth.exchangeCodeForSession(code);
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) {
+        return NextResponse.redirect(`${origin}/sign-in?error=link_expired`);
+      }
     }
   }
 

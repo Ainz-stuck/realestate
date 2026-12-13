@@ -29,12 +29,10 @@ import {
   ChartBar,
   ChatCircle,
   CheckCircle,
-  ClipboardText,
   CreditCard,
   Info,
   TrendDown,
   TrendUp,
-  UsersThree,
   WarningCircle,
 } from "@/components/portal-icons";
 

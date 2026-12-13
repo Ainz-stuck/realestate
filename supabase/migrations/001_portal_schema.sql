@@ -593,6 +593,42 @@ begin
 end;
 $$;
 
+create or replace function public.cancel_viewing_atomic(p_viewing_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_view public.viewing_requests%rowtype;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required';
+  end if;
+  if not public.is_active_account() then
+    raise exception 'Account is disabled or inactive';
+  end if;
+
+  select * into v_view from public.viewing_requests vr where vr.id = p_viewing_id for update;
+  if not found then
+    raise exception 'Viewing request not found';
+  end if;
+
+  if v_view.user_id <> v_uid and not public.is_staff() then
+    raise exception 'Unauthorized to cancel this viewing';
+  end if;
+  if v_view.status = 'Cancelled' then
+    return;
+  end if;
+  if v_view.status <> 'Pending' and not public.is_staff() then
+    raise exception 'Only pending viewings can be cancelled directly';
+  end if;
+
+  update public.viewing_requests set status = 'Cancelled' where id = v_view.id;
+end;
+$$;
+
 create or replace function public.review_payment_atomic(
   p_payment_id uuid,
   p_decision text,
@@ -633,12 +669,21 @@ begin
     end if;
 
     select * into v_unit from public.units u where u.id = v_res.unit_id for update;
-    if not found or v_unit.status <> 'Reserved' then
-      raise exception 'Linked unit is no longer Reserved';
+    if not found then
+      raise exception 'Linked unit not found';
     end if;
 
-    update public.reservations set status = 'Confirmed' where id = v_res.id;
-    update public.units set status = 'Sold', updated_at = now() where id = v_res.unit_id;
+    if v_res.status = 'Pending Verification' then
+      if v_unit.status <> 'Reserved' then
+        raise exception 'Linked unit is no longer Reserved';
+      end if;
+      update public.reservations set status = 'Confirmed' where id = v_res.id;
+      update public.units set status = 'Sold', updated_at = now() where id = v_res.unit_id;
+    elsif v_unit.status not in ('Reserved', 'Sold') then
+      raise exception 'Linked unit is no longer Reserved or Sold';
+    elsif v_unit.status = 'Reserved' then
+      update public.units set status = 'Sold', updated_at = now() where id = v_res.unit_id;
+    end if;
   end if;
 
   update public.payments
@@ -708,6 +753,7 @@ revoke all on function public.is_staff() from public, anon;
 revoke all on function public.is_active_account() from public, anon;
 revoke all on function public.create_reservation_atomic(text, uuid, text, text, text, text, text, date, text, text) from public, anon;
 revoke all on function public.cancel_reservation_atomic(uuid) from public, anon;
+revoke all on function public.cancel_viewing_atomic(uuid) from public, anon;
 revoke all on function public.review_payment_atomic(uuid, text, text) from public, anon;
 revoke all on function public.get_admin_inventory_summary() from public, anon, authenticated;
 
@@ -716,6 +762,7 @@ grant execute on function public.is_staff() to authenticated, service_role;
 grant execute on function public.is_active_account() to authenticated, service_role;
 grant execute on function public.create_reservation_atomic(text, uuid, text, text, text, text, text, date, text, text) to authenticated, service_role;
 grant execute on function public.cancel_reservation_atomic(uuid) to authenticated, service_role;
+grant execute on function public.cancel_viewing_atomic(uuid) to authenticated, service_role;
 grant execute on function public.review_payment_atomic(uuid, text, text) to authenticated, service_role;
 grant execute on function public.get_admin_inventory_summary() to service_role;
 

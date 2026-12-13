@@ -23,7 +23,11 @@ function SignInInner() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState(() =>
+    searchParams.get("error") === "link_expired"
+      ? "That verification or password reset link has expired. Please sign in or request a new link."
+      : ""
+  );
   const [resetMessage, setResetMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,14 +51,6 @@ function SignInInner() {
         return;
       }
 
-      if (nextPath) {
-        const safeNext = sanitizeNextPath(nextPath, "");
-        if (safeNext) {
-          router.push(safeNext);
-          return;
-        }
-      }
-
       if (data.user) {
         const { data: profile } = await supabase
           .from("profiles")
@@ -69,8 +65,21 @@ function SignInInner() {
           setSubmitting(false);
           return;
         }
+        if (nextPath) {
+          const safeNext = sanitizeNextPath(nextPath, "");
+          if (safeNext) {
+            router.push(safeNext);
+            return;
+          }
+        }
         if (profile?.role === "admin" || profile?.role === "agent") {
           router.push("/admin");
+          return;
+        }
+      } else if (nextPath) {
+        const safeNext = sanitizeNextPath(nextPath, "");
+        if (safeNext) {
+          router.push(safeNext);
           return;
         }
       }

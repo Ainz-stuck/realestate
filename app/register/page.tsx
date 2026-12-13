@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { isStrongPassword } from "@/lib/catalog-helpers";
+import { isStrongPassword, sanitizeNextPath } from "@/lib/catalog-helpers";
 import { Check } from "@/components/portal-icons";
 import {
   BezelCard,
@@ -70,9 +70,10 @@ export default function RegisterPage() {
     const normalizedMobile = mobile.trim().replace(/^(\+?63\s*)?0?/, "").trim();
     const formattedMobile = `+63 ${normalizedMobile}`;
 
-    const nextParam = new URLSearchParams(window.location.search).get("next");
-    const safeNext =
-      nextParam && nextParam.startsWith("/") ? nextParam : "/dashboard";
+    const safeNext = sanitizeNextPath(
+      new URLSearchParams(window.location.search).get("next"),
+      "/dashboard"
+    );
 
     const supabase = getSupabaseBrowserClient();
     if (supabase) {

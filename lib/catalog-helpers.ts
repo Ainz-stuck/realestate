@@ -5,6 +5,7 @@ import type {
   UnitItem,
 } from "./portal-data";
 
+// Local copy of formatPeso to avoid extensionless runtime imports under Node --experimental-strip-types
 function formatPesoSimple(amount: number): string {
   return `₱${Math.round(amount).toLocaleString("en-US")}`;
 }
@@ -236,6 +237,24 @@ export function isStrongPassword(password: string): boolean {
   return (
     password.length >= 8 && /\d/.test(password) && /[^A-Za-z0-9]/.test(password)
   );
+}
+
+export function resolveActiveReservation(
+  reservations: readonly BuyerReservationItem[],
+  queryReservationId?: string | null,
+  selectedReservationId?: string | null
+): { eligible: BuyerReservationItem[]; active: BuyerReservationItem | null } {
+  const eligible = reservations.filter((r) => r.status !== "Cancelled");
+  const active =
+    (queryReservationId
+      ? eligible.find((r) => r.id === queryReservationId)
+      : undefined) ??
+    (selectedReservationId
+      ? eligible.find((r) => r.id === selectedReservationId)
+      : undefined) ??
+    eligible[0] ??
+    null;
+  return { eligible, active };
 }
 
 export function mapBuyerReservationRow(

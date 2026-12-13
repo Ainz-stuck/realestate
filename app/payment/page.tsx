@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import {
@@ -10,7 +10,10 @@ import {
   formatPeso,
   parsePaymentAmount,
 } from "@/lib/portal-data";
-import { resolvePropertyName } from "@/lib/catalog-helpers";
+import {
+  resolveActiveReservation,
+  resolvePropertyName,
+} from "@/lib/catalog-helpers";
 import { FinancingCalculator } from "@/components/financing-calculator";
 import {
   FileText,
@@ -42,8 +45,10 @@ const PAYMENT_METHODS = [
   },
 ];
 
-export default function PaymentPage() {
+function PaymentPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryReservationId = searchParams.get("reservation");
   const {
     authUser,
     authLoading,
@@ -62,20 +67,34 @@ export default function PaymentPage() {
     submitPayment,
   } = usePortal();
 
-  const eligibleReservations = reservationsList.filter(
-    (r) => r.status !== "Cancelled"
-  );
-  const activeReservation =
-    eligibleReservations.find((r) => r.id === reservationId) ??
-    eligibleReservations[0] ??
-    null;
+  const { eligible: eligibleReservations, active: activeReservation } =
+    resolveActiveReservation(
+      reservationsList,
+      queryReservationId,
+      reservationId
+    );
   const activePaymentForBooking = activeReservation
     ? paymentsList.find((p) => p.reservationId === activeReservation.id) ?? null
     : paymentsList[0] ?? null;
   const activeReservationRef =
     activeReservation?.referenceNo || reservationRef || "Pending Reservation";
+  const matchedProperty = activeReservation
+    ? properties.find((p) => p.slug === activeReservation.propertySlug) ??
+      selectedProperty
+    : selectedProperty;
+  const displayPropertyName = activeReservation
+    ? resolvePropertyName(properties, activeReservation.propertySlug)
+    : selectedProperty.name;
+  const displayPropertyLocation = matchedProperty.location;
+  const displayUnitCode = activeReservation?.unitCode || selectedUnit.id;
+  const displayUnitType = activeReservation?.unitType || selectedUnit.type;
+  const displayAreaSqm = activeReservation?.areaSqm || selectedUnit.areaSqm;
+  const displayPriceNumeric =
+    activeReservation && activeReservation.unitPrice > 0
+      ? activeReservation.unitPrice
+      : selectedUnit.priceNumeric;
 
-  const finance = calculateFinancing(selectedUnit.priceNumeric, financingConfig);
+  const finance = calculateFinancing(displayPriceNumeric, financingConfig);
   const financingRows = [
     { label: "Principal", value: formatPeso(finance.principal) },
     { label: "Annual Interest", value: `${finance.annualRatePct}%` },
@@ -124,7 +143,7 @@ export default function PaymentPage() {
       2,
       "0"
     )}${String(now.getDate()).padStart(2, "0")}`;
-    const unitCode = selectedUnit.id.replace(/[^A-Za-z0-9]/g, "");
+    const unitCode = displayUnitCode.replace(/[^A-Za-z0-9]/g, "");
     const submittedDate = now.toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",
@@ -166,10 +185,10 @@ export default function PaymentPage() {
 
             <div className="flex flex-wrap gap-2.5 text-[13px] text-[#151b26]">
               <span className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-full px-4 py-2">
-                <strong>Property:</strong> {selectedProperty.name}
+                <strong>Property:</strong> {displayPropertyName}
               </span>
               <span className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-full px-4 py-2">
-                <strong>Unit:</strong> {selectedUnit.id}
+                <strong>Unit:</strong> {displayUnitCode}
               </span>
               <span className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-full px-4 py-2">
                 <strong>Customer:</strong> {userName}
@@ -196,7 +215,7 @@ export default function PaymentPage() {
                     </p>
                   </div>
                   <span className="rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#785921] self-start">
-                    {selectedProperty.name} · {selectedUnit.id}
+                    {displayPropertyName} · {displayUnitCode}
                   </span>
                 </div>
 
@@ -258,7 +277,7 @@ export default function PaymentPage() {
 
             <Reveal delay={60}>
               <BezelCard variant="light" innerClassName="p-2">
-                <FinancingCalculator priceNumeric={selectedUnit.priceNumeric} />
+                <FinancingCalculator priceNumeric={displayPriceNumeric} />
               </BezelCard>
             </Reveal>
 
@@ -331,7 +350,16 @@ export default function PaymentPage() {
                       <select
                         id="payment-reservation-select"
                         value={activeReservation?.id ?? ""}
-                        onChange={(e) => setSelectedReservationId(e.target.value || null)}
+                        onChange={(e) => {
+                          const nextId = e.target.value || null;
+                          setSelectedReservationId(nextId);
+                          setCustomAmount(null);
+                          if (queryReservationId && nextId) {
+                            router.replace(`/payment?reservation=${nextId}`, {
+                              scroll: false,
+                            });
+                          }
+                        }}
                         className="w-full h-[46px] px-4 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12 text-[13px] font-medium text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
                       >
                         {eligibleReservations.map((res) => (
@@ -537,29 +565,29 @@ export default function PaymentPage() {
                   Payment Context
                 </p>
                 <h2 className="font-display text-[28px] text-[#151b26] mb-1">
-                  {selectedProperty.name}
+                  {displayPropertyName}
                 </h2>
                 <p className="text-[13px] text-[#5b6472] mb-5">
-                  {selectedProperty.location}
+                  {displayPropertyLocation}
                 </p>
 
                 <div className="border-t border-[#151b26]/[0.07] pt-4 space-y-3 text-[13px]">
                   <div className="flex justify-between">
                     <span className="text-[#5b6472]">Unit</span>
                     <span className="font-semibold text-[#151b26]">
-                      {selectedUnit.id}
+                      {displayUnitCode}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#5b6472]">Unit Type</span>
                     <span className="font-semibold text-[#151b26]">
-                      {selectedUnit.type}
+                      {displayUnitType}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#5b6472]">Floor Area</span>
                     <span className="font-semibold text-[#151b26]">
-                      {selectedUnit.areaSqm} sqm
+                      {displayAreaSqm} sqm
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -630,5 +658,19 @@ export default function PaymentPage() {
         rightText="MEGAWORLD RESIDENCES · Property Discovery Portal · 2026"
       />
     </div>
+  );
+}
+
+export default function PaymentPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[100dvh] flex items-center justify-center bg-[#fdfbf7] text-[14px] text-[#5b6472]">
+          Loading payments desk...
+        </div>
+      }
+    >
+      <PaymentPageInner />
+    </Suspense>
   );
 }

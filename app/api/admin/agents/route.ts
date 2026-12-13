@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { logAuditEvent, requireStaffSession } from "@/lib/admin-auth";
-import { canModifyAdminAccount } from "@/lib/catalog-helpers";
+import { canModifyAdminAccount, isStrongPassword } from "@/lib/catalog-helpers";
 
 export async function GET() {
   const auth = await requireStaffSession(["admin", "agent"]);
@@ -69,11 +69,11 @@ export async function POST(request: Request) {
     body?.agentHours ?? "Mon - Sat · 8:00 AM - 6:00 PM"
   ).trim();
 
-  if (!firstName || !lastName || !email || password.length < 8) {
+  if (!firstName || !lastName || !email || !isStrongPassword(password)) {
     return NextResponse.json(
       {
         error:
-          "First name, last name, email, and an 8+ character password are required.",
+          "First name, last name, email, and an 8+ character password with a number and symbol are required.",
       },
       { status: 400 }
     );

@@ -255,6 +255,7 @@ export default function ReservationDetailsPage() {
                       id="res-preferred-date"
                       name="preferredDate"
                       type="date"
+                      required
                       value={preferredDateValue}
                       onChange={(e) =>
                         updateReservationForm({ preferredDate: e.target.value })

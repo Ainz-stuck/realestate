@@ -17,6 +17,7 @@ import {
   getInventoryGroups,
   getInventoryItems,
   getSpecialistReply,
+  getUpcomingManilaDateIso,
   type PropertyItem,
   type TownshipItem,
   type UnitItem,
@@ -30,6 +31,7 @@ import {
   mapPropertyRow,
   mapTownshipRow,
   mergeInventoryWithOverrides,
+  resolvePropertyName,
   resolveThreadAssignee,
   validateAttachmentMeta,
   type AgentPublicProfile,
@@ -174,7 +176,6 @@ interface PortalContextValue {
     | { ok: false; error: string; requiresAuth?: boolean }
   >;
   paymentRecord: PaymentRecord;
-  setPaymentRecord: (record: PaymentRecord) => void;
   submitPayment: (
     record: PaymentRecord,
     proofFile?: File | null,
@@ -470,6 +471,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [activeThread, setActiveThread] = useState<InquiryThread | null>(null);
   const creatingThreadRef = useRef<Promise<InquiryThread | null> | null>(null);
   const loadedUnitSlugsRef = useRef<Set<string>>(new Set());
+  const propertiesRef = useRef<PropertyItem[]>(PROPERTIES);
+  const inFlightHydrateRef = useRef<Promise<void> | null>(null);
+  const lastHydratedRef = useRef<{ userId: string; at: number } | null>(null);
+
+  useEffect(() => {
+    propertiesRef.current = properties;
+  }, [properties]);
 
   const loadUnitsForProperty = useCallback(
     async (propertySlug: string, force = false): Promise<LiveUnitRow[]> => {
@@ -608,11 +616,25 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, [refreshCatalog]);
 
   const loadBuyerAccountData = useCallback(
-    async (userId: string, email: string) => {
+    async (userId: string, email: string, force = false) => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) return;
-      try {
-        const [
+      if (inFlightHydrateRef.current) {
+        await inFlightHydrateRef.current;
+        if (!force) return;
+      }
+      const nowMs = Date.now();
+      if (
+        !force &&
+        lastHydratedRef.current &&
+        lastHydratedRef.current.userId === userId &&
+        nowMs - lastHydratedRef.current.at < 500
+      ) {
+        return;
+      }
+      const task = (async () => {
+        try {
+          const [
           profileRes,
           savedRes,
           viewingsRes,
@@ -752,28 +774,27 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           }
 
           if (Array.isArray(savedRes.data)) {
-            const dbSlugs = savedRes.data.map((row) => row.property_slug);
-            next.savedSlugs = Array.from(new Set([...dbSlugs, ...prev.savedSlugs]));
+            next.savedSlugs = savedRes.data.map((row) => row.property_slug);
           }
 
           if (Array.isArray(viewingsRes.data)) {
-            next.scheduledViewings = viewingsRes.data.map((row) => {
-              const prop = PROPERTIES.find((p) => p.slug === row.property_slug);
-              return {
-                id: row.id,
-                propertySlug: row.property_slug,
-                propertyName: prop?.name ?? row.property_slug,
-                visitDate: row.preferred_date,
-                visitTime: row.preferred_time,
-                visitMode:
-                  row.visit_mode === "Virtual Tour"
-                    ? "Virtual Tour"
-                    : "In-Person",
-                notes: row.notes ?? "",
-                status: row.status ?? "Pending",
-                createdAt: row.created_at,
-              };
-            });
+            next.scheduledViewings = viewingsRes.data.map((row) => ({
+              id: row.id,
+              propertySlug: row.property_slug,
+              propertyName: resolvePropertyName(
+                propertiesRef.current,
+                row.property_slug
+              ),
+              visitDate: row.preferred_date,
+              visitTime: row.preferred_time,
+              visitMode:
+                row.visit_mode === "Virtual Tour"
+                  ? "Virtual Tour"
+                  : "In-Person",
+              notes: row.notes ?? "",
+              status: row.status ?? "Pending",
+              createdAt: row.created_at,
+            }));
           }
 
           next.reservationRef = activeReservation?.referenceNo ?? "";
@@ -806,16 +827,22 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           next.chatMessages = loadedMessages.map(mapSupportMessageRow);
           return next;
         });
-      } catch {
-        // Ignore if schema migration has not yet been applied
-      }
+          lastHydratedRef.current = { userId, at: Date.now() };
+        } catch {
+          // Ignore if schema migration has not yet been applied
+        } finally {
+          inFlightHydrateRef.current = null;
+        }
+      })();
+      inFlightHydrateRef.current = task;
+      await task;
     },
     []
   );
 
   const refreshPortalData = useCallback(async () => {
     if (!authUser) return;
-    await loadBuyerAccountData(authUser.id, authUser.email);
+    await loadBuyerAccountData(authUser.id, authUser.email, true);
   }, [authUser, loadBuyerAccountData]);
 
   useEffect(() => {
@@ -889,6 +916,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !authUser) return;
 
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleSync = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        void loadBuyerAccountData(authUser.id, authUser.email, false);
+      }, 300);
+    };
+
     const channel = supabase
       .channel(`buyer-portal-sync-${authUser.id}`)
       .on(
@@ -899,9 +934,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           table: "reservations",
           filter: `user_id=eq.${authUser.id}`,
         },
-        () => {
-          void refreshPortalData();
-        }
+        scheduleSync
       )
       .on(
         "postgres_changes",
@@ -911,9 +944,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           table: "payments",
           filter: `user_id=eq.${authUser.id}`,
         },
-        () => {
-          void refreshPortalData();
-        }
+        scheduleSync
       )
       .on(
         "postgres_changes",
@@ -923,16 +954,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           table: "viewing_requests",
           filter: `user_id=eq.${authUser.id}`,
         },
-        () => {
-          void refreshPortalData();
-        }
+        scheduleSync
       )
       .subscribe();
 
     return () => {
+      if (timer) clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
-  }, [authUser, refreshPortalData]);
+  }, [authUser, loadBuyerAccountData]);
 
   // Realtime subscription for live customer support replies and thread updates
   useEffect(() => {
@@ -1044,11 +1074,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     if (!supabase || !authUser) {
       return { ok: false, error: "Please sign in to manage viewings." };
     }
-    const { error } = await supabase
-      .from("viewing_requests")
-      .update({ status: "Cancelled" })
-      .eq("id", viewingId)
-      .eq("user_id", authUser.id);
+    const { error } = await supabase.rpc("cancel_viewing_atomic", {
+      p_viewing_id: viewingId,
+    });
     if (error) {
       return { ok: false, error: error.message };
     }
@@ -1340,7 +1368,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       p_email: reservationForm.email.trim() || authUser.email,
       p_mobile: reservationForm.mobile.trim() || "+63 917 000 0000",
       p_address: reservationForm.address.trim() || "Metro Manila",
-      p_preferred_date: reservationForm.preferredDate,
+      p_preferred_date:
+        reservationForm.preferredDate || getUpcomingManilaDateIso(7),
       p_preferred_time: reservationForm.preferredTime,
       p_payment_option: reservationForm.paymentOption,
     });
@@ -1360,10 +1389,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       refreshPortalData(),
     ]);
     return { ok: true, referenceNo: refNo };
-  };
-
-  const setPaymentRecord = (record: PaymentRecord) => {
-    setPortalState((prev) => ({ ...prev, paymentRecord: record }));
   };
 
   const submitPayment = async (
@@ -1407,23 +1432,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
     let uploadedProofPath: string | null = null;
     if (proofFile) {
-      const allowed = new Set([
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "application/pdf",
-      ]);
-      if (!allowed.has(proofFile.type)) {
-        return {
-          ok: false,
-          error: "Payment proof must be a JPG, PNG, WEBP, or PDF file.",
-        };
-      }
-      if (proofFile.size > 10 * 1024 * 1024) {
-        return {
-          ok: false,
-          error: "Payment proof file must be 10 MB or smaller.",
-        };
+      const metaCheck = validateAttachmentMeta(proofFile.type, proofFile.size);
+      if (!metaCheck.ok) {
+        return { ok: false, error: metaCheck.error };
       }
       const safeName = proofFile.name
         .replace(/[^a-zA-Z0-9._-]/g, "-")
@@ -1718,7 +1729,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         reservationRef,
         submitReservation,
         paymentRecord,
-        setPaymentRecord,
         submitPayment,
         chatMessages,
         addChatMessage,

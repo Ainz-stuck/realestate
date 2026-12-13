@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { getUpcomingManilaDateIso } from "@/lib/portal-data";
-import type { LiveUnitRow } from "@/lib/catalog-helpers";
 import { FinancingCalculator } from "@/components/financing-calculator";
 import {
   AmenityIcon,
@@ -48,6 +47,7 @@ function PropertyDetailsInner() {
     toggleCompare,
     setSelectedPropertySlug,
     addScheduledViewing,
+    inventoryOverrides,
     loadUnitsForProperty,
     authUser,
   } = usePortal();
@@ -73,7 +73,9 @@ function PropertyDetailsInner() {
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  const [liveUnits, setLiveUnits] = useState<LiveUnitRow[]>([]);
+  const liveUnits = inventoryOverrides.filter(
+    (u) => u.property_slug === property.slug
+  );
 
   const [viewingModalOpen, setViewingModalOpen] = useState(false);
   const defaultVisitDate = useSyncExternalStore(
@@ -93,17 +95,7 @@ function PropertyDetailsInner() {
   const [bookedSummary, setBookedSummary] = useState("");
 
   useEffect(() => {
-    let active = true;
-    loadUnitsForProperty(property.slug)
-      .then((rows) => {
-        if (active) setLiveUnits(rows);
-      })
-      .catch(() => {
-        /* fallback to static range */
-      });
-    return () => {
-      active = false;
-    };
+    void loadUnitsForProperty(property.slug);
   }, [property.slug, loadUnitsForProperty]);
 
   useEffect(() => {
