@@ -1407,8 +1407,8 @@ export function getManilaGreeting(now: Date = new Date()): string {
 }
 
 export function formatDisplayDate(iso: string): string {
-  if (!iso) return formatDisplayDate(getUpcomingManilaDateIso(7));
-  const parsed = new Date(`${iso}T00:00:00`);
+  if (!iso) return "To be scheduled";
+  const parsed = new Date(iso.includes("T") ? iso : `${iso}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return iso;
   return parsed.toLocaleDateString("en-US", {
     month: "long",

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
-import { formatPeso } from "@/lib/portal-data";
+import { formatPeso, getUpcomingManilaDateIso } from "@/lib/portal-data";
 import { PaymentMethodIcon, ShieldCheck } from "@/components/portal-icons";
 import {
   BezelCard,
@@ -31,6 +31,8 @@ const PAYMENT_OPTIONS = [
   },
 ];
 
+const subscribeNoop = () => () => {};
+
 export default function ReservationDetailsPage() {
   const router = useRouter();
   const {
@@ -41,6 +43,13 @@ export default function ReservationDetailsPage() {
     portalSettings,
   } = usePortal();
   const reservationFee = portalSettings.reservationFee;
+  const defaultPreferredDate = useSyncExternalStore(
+    subscribeNoop,
+    () => getUpcomingManilaDateIso(7),
+    () => ""
+  );
+  const preferredDateValue =
+    reservationForm.preferredDate || defaultPreferredDate;
 
   const [formError, setFormError] = useState("");
 
@@ -58,6 +67,9 @@ export default function ReservationDetailsPage() {
     if (!reservationForm.agreedToTerms) {
       setFormError("Please confirm the reservation terms before continuing.");
       return;
+    }
+    if (!reservationForm.preferredDate && preferredDateValue) {
+      updateReservationForm({ preferredDate: preferredDateValue });
     }
     setFormError("");
     router.push("/reservations/review");
@@ -243,7 +255,7 @@ export default function ReservationDetailsPage() {
                       id="res-preferred-date"
                       name="preferredDate"
                       type="date"
-                      value={reservationForm.preferredDate}
+                      value={preferredDateValue}
                       onChange={(e) =>
                         updateReservationForm({ preferredDate: e.target.value })
                       }

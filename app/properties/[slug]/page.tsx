@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -33,6 +33,8 @@ const VISIT_TIMES = [
   "3:00 PM",
   "5:00 PM",
 ] as const;
+
+const subscribeNoop = () => () => {};
 
 function PropertyDetailsInner() {
   const params = useParams<{ slug: string }>();
@@ -74,7 +76,13 @@ function PropertyDetailsInner() {
   const [liveUnits, setLiveUnits] = useState<LiveUnitRow[]>([]);
 
   const [viewingModalOpen, setViewingModalOpen] = useState(false);
-  const [visitDate, setVisitDate] = useState(() => getUpcomingManilaDateIso(5));
+  const defaultVisitDate = useSyncExternalStore(
+    subscribeNoop,
+    () => getUpcomingManilaDateIso(5),
+    () => ""
+  );
+  const [customVisitDate, setCustomVisitDate] = useState<string | null>(null);
+  const visitDate = customVisitDate ?? defaultVisitDate;
   const [visitTime, setVisitTime] = useState<string>("10:30 AM");
   const [visitMode, setVisitMode] = useState<"In-Person" | "Virtual Tour">(
     "In-Person"
@@ -502,7 +510,7 @@ function PropertyDetailsInner() {
                       type="date"
                       required
                       value={visitDate}
-                      onChange={(e) => setVisitDate(e.target.value)}
+                      onChange={(e) => setCustomVisitDate(e.target.value)}
                       className="w-full h-11 px-4 rounded-2xl bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
                     />
                   </div>

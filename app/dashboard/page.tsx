@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
@@ -38,6 +38,8 @@ const POPULAR_TOWNSHIP_SLUGS = [
   "capital-town",
 ] as const;
 
+const subscribeNoop = () => () => {};
+
 export default function DashboardPage() {
   const router = useRouter();
   const {
@@ -54,7 +56,11 @@ export default function DashboardPage() {
     paymentsList,
   } = usePortal();
   const activeBookings = reservationsList.filter((r) => r.status !== "Cancelled");
-  const greeting = getManilaGreeting();
+  const greeting = useSyncExternalStore(
+    subscribeNoop,
+    () => getManilaGreeting(),
+    () => "Welcome back"
+  );
 
   const recommended = RECOMMENDED_SLOTS.flatMap(({ slug, spanClass }, idx) => {
     const prop = properties.find((p) => p.slug === slug) ?? properties[idx];
