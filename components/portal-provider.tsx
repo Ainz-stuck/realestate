@@ -13,6 +13,7 @@ import {
   TOWNSHIPS,
   calculateFinancing,
   getDefaultInventoryItem,
+  getInventoryItems,
   getSpecialistReply,
   type FinancingOptions,
   type PropertyItem,
@@ -410,7 +411,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         ]);
 
       if (Array.isArray(propsRes.data) && propsRes.data.length > 0) {
-        setProperties(propsRes.data.map((r) => mapPropertyRow(r)));
+        setProperties(propsRes.data.map((r) => mapPropertyRow(r, PROPERTIES)));
         const defaultMap: Record<string, string | null> = {};
         for (const r of propsRes.data) {
           defaultMap[String(r.slug)] = r.default_agent_id
@@ -421,7 +422,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (Array.isArray(townsRes.data) && townsRes.data.length > 0) {
-        setTownships(townsRes.data.map((r) => mapTownshipRow(r)));
+        setTownships(townsRes.data.map((r) => mapTownshipRow(r, TOWNSHIPS)));
       }
 
       if (Array.isArray(unitsRes.data)) {
@@ -836,7 +837,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
   const getInventoryForProperty = useCallback(
     (property: PropertyItem, groupId: string): UnitItem[] =>
-      mergeInventoryWithOverrides(property, groupId, inventoryOverrides),
+      mergeInventoryWithOverrides(
+        getInventoryItems(groupId, property),
+        property.slug,
+        groupId,
+        inventoryOverrides
+      ),
     [inventoryOverrides]
   );
 

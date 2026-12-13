@@ -287,9 +287,9 @@ function InquiriesDeskInner() {
               [
                 { key: "unassigned", label: "Unassigned" },
                 { key: "mine", label: "Mine" },
-                ...(isAdmin ? [{ key: "all", label: "All Open" }] : []),
+                ...(isAdmin ? [{ key: "all" as const, label: "All Open" }] : []),
                 { key: "resolved", label: "Resolved" },
-              ] as const
+              ] as { key: "unassigned" | "mine" | "all" | "resolved"; label: string }[]
             ).map((t) => (
               <button
                 key={t.key}

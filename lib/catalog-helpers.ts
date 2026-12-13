@@ -1,14 +1,13 @@
-import {
-  PROPERTIES,
-  RESERVATION_FEE,
-  TOWNSHIPS,
-  formatPeso,
-  getInventoryItems,
-  type AmenityIconKey,
-  type PropertyItem,
-  type TownshipItem,
-  type UnitItem,
-} from "./portal-data.ts";
+import type {
+  AmenityIconKey,
+  PropertyItem,
+  TownshipItem,
+  UnitItem,
+} from "./portal-data";
+
+function formatPesoSimple(amount: number): string {
+  return `₱${Math.round(amount).toLocaleString("en-US")}`;
+}
 
 export type UserRole = "customer" | "agent" | "admin";
 
@@ -71,7 +70,7 @@ export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   announcementEnabled: false,
   announcementText:
     "Schedule a private showroom tour with our Megaworld Premier specialists.",
-  reservationFee: RESERVATION_FEE,
+  reservationFee: 100_000,
   defaultDownpaymentPct: 20,
   defaultTermYears: 20,
   defaultAnnualRatePct: 5,
@@ -157,9 +156,12 @@ const VALID_AMENITY_KEYS = new Set<AmenityIconKey>([
   "security",
 ]);
 
-export function mapPropertyRow(row: Record<string, unknown>): PropertyItem {
+export function mapPropertyRow(
+  row: Record<string, unknown>,
+  fallbackList: PropertyItem[]
+): PropertyItem {
   const fallback =
-    PROPERTIES.find((p) => p.slug === String(row.slug ?? "")) ?? PROPERTIES[0];
+    fallbackList.find((p) => p.slug === String(row.slug ?? "")) ?? fallbackList[0];
   const rawAmenities = Array.isArray(row.amenities) ? row.amenities : [];
   const amenities = rawAmenities
     .map((entry) => {
@@ -215,9 +217,12 @@ export function mapPropertyRow(row: Record<string, unknown>): PropertyItem {
   };
 }
 
-export function mapTownshipRow(row: Record<string, unknown>): TownshipItem {
+export function mapTownshipRow(
+  row: Record<string, unknown>,
+  fallbackList: TownshipItem[]
+): TownshipItem {
   const fallback =
-    TOWNSHIPS.find((t) => t.slug === String(row.slug ?? "")) ?? TOWNSHIPS[0];
+    fallbackList.find((t) => t.slug === String(row.slug ?? "")) ?? fallbackList[0];
   const rawRegion = String(row.region ?? fallback.region);
   const region: TownshipItem["region"] =
     rawRegion === "Luzon" ||
@@ -309,13 +314,13 @@ export function mapPortalSettingsRow(
 }
 
 export function mergeInventoryWithOverrides(
-  property: PropertyItem,
+  baseItems: UnitItem[],
+  propertySlug: string,
   groupId: string,
   overrides: InventoryOverrideRow[]
 ): UnitItem[] {
-  const baseItems = getInventoryItems(groupId, property);
   const matching = overrides.filter(
-    (row) => row.property_slug === property.slug && row.group_id === groupId
+    (row) => row.property_slug === propertySlug && row.group_id === groupId
   );
   if (matching.length === 0) return baseItems;
 
@@ -331,7 +336,7 @@ export function mergeInventoryWithOverrides(
       type: row.unit_type,
       areaSqm: Number(row.area_sqm) || 50,
       priceNumeric,
-      priceDisplay: formatPeso(priceNumeric),
+      priceDisplay: formatPesoSimple(priceNumeric),
       orientation: row.orientation || "City View",
       status: row.status === "Available" ? "Available" : "Sold",
     });
