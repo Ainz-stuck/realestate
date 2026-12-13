@@ -4,18 +4,30 @@ import { canModifyAdminAccount, type UserRole } from "@/lib/catalog-helpers";
 
 const VALID_ROLES: UserRole[] = ["buyer", "agent", "admin"];
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireStaffSession(["admin"]);
   if (auth.error) return auth.error;
   const { adminClient } = auth.session;
 
-  const { data, error } = await adminClient
+  const { searchParams } = new URL(request.url);
+  const q = (searchParams.get("q") ?? "").trim().replace(/[,%()]/g, "");
+
+  // shortcut: caps account listing at 500 matching rows; add keyset pagination if directory exceeds 500 matches
+  let query = adminClient
     .from("profiles")
     .select(
       "id, first_name, last_name, email, mobile, preferred_location, role, is_active, agent_title, agent_online, updated_at"
     )
     .order("updated_at", { ascending: false })
-    .limit(200);
+    .limit(500);
+
+  if (q) {
+    query = query.or(
+      `first_name.ilike.%${q}%,last_name.ilike.%${q}%,email.ilike.%${q}%`
+    );
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -67,6 +79,12 @@ export async function PATCH(request: Request) {
   const { error } = await adminClient.from("profiles").update(patch).eq("id", id);
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (nextActive !== undefined) {
+    await adminClient.auth.admin
+      .updateUserById(id, { ban_duration: nextActive ? "none" : "876000h" })
+      .catch(() => undefined);
   }
 
   await logAuditEvent(adminClient, session, {

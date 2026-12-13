@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
+import { mapPropertyRow } from "@/lib/catalog-helpers";
+import { PROPERTIES, buildStarterUnitsForProperty } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   fetchStaffOptions,
@@ -175,6 +177,17 @@ export default function AdminPropertiesPage() {
     };
 
     const { error } = await supabase.from("properties").upsert(payload);
+    if (!error && !editingSlug) {
+      const starterUnits = buildStarterUnitsForProperty(
+        mapPropertyRow(payload, PROPERTIES)
+      );
+      if (starterUnits.length > 0) {
+        await supabase.from("units").upsert(starterUnits, {
+          onConflict: "property_slug,unit_code",
+          ignoreDuplicates: true,
+        });
+      }
+    }
     setSaving(false);
     if (error) {
       setNotice({ msg: error.message, tone: "error" });

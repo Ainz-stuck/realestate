@@ -66,10 +66,13 @@ export default function AdminUsersPage() {
   );
   const [agentHours, setAgentHours] = useState("Mon - Sat · 8:00 AM - 6:00 PM");
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (userQuery = "") => {
+    const qParam = userQuery.trim()
+      ? `?q=${encodeURIComponent(userQuery.trim())}`
+      : "";
     const [agRes, usRes] = await Promise.all([
       fetch("/api/admin/agents"),
-      fetch("/api/admin/users"),
+      fetch(`/api/admin/users${qParam}`),
     ]);
     if (agRes.ok) {
       const json = await agRes.json();
@@ -82,8 +85,11 @@ export default function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
-    void Promise.resolve().then(() => loadAll());
-  }, [loadAll]);
+    const timer = setTimeout(() => {
+      void loadAll(tab === "users" ? search : "");
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [loadAll, tab, search]);
 
   const handleCreateAgent = async (e: React.FormEvent) => {
     e.preventDefault();

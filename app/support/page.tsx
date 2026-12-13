@@ -67,7 +67,10 @@ export default function AgentSupportPage() {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.trim() && !pendingAttachment) return;
-    addChatMessage(draft, pendingAttachment ?? undefined, pendingFile);
+    setUploadError("");
+    addChatMessage(draft, pendingAttachment ?? undefined, pendingFile, (err) =>
+      setUploadError(err)
+    );
     setDraft("");
     setPendingAttachment(null);
     setPendingFile(null);
@@ -242,7 +245,12 @@ export default function AgentSupportPage() {
                     <button
                       key={prompt}
                       type="button"
-                      onClick={() => addChatMessage(prompt)}
+                      onClick={() => {
+                        setUploadError("");
+                        addChatMessage(prompt, undefined, null, (err) =>
+                          setUploadError(err)
+                        );
+                      }}
                       className={`rounded-full bg-white ring-1 ring-[#151b26]/10 hover:ring-[#b5945b] hover:text-[#785921] px-3.5 py-1.5 text-[12px] text-[#5b6472] cursor-pointer ${SPRING_EASE}`}
                     >
                       {prompt}

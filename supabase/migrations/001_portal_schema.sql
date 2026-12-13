@@ -244,6 +244,19 @@ as $$
   );
 $$;
 
+create or replace function public.is_active_account()
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.is_active = true
+  );
+$$;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -403,7 +416,7 @@ begin
   if v_uid is null then
     raise exception 'Authentication required';
   end if;
-  if not exists (select 1 from public.profiles p where p.id = v_uid and p.is_active = true) then
+  if not public.is_active_account() then
     raise exception 'Account is disabled or inactive';
   end if;
   if p_payment_option not in ('Cash', 'Bank Financing', 'Installment') then
@@ -588,6 +601,8 @@ as $$
   order by p.sort_order asc;
 $$;
 
+drop function if exists public.get_reservation_pipeline_total();
+
 -- =============================================================================
 -- 3. Grants & Row-Level Security
 -- =============================================================================
@@ -608,6 +623,7 @@ grant select, insert on public.audit_logs to authenticated;
 
 revoke all on function public.current_user_role() from public, anon;
 revoke all on function public.is_staff() from public, anon;
+revoke all on function public.is_active_account() from public, anon;
 revoke all on function public.create_reservation_atomic(text, uuid, text, text, text, text, text, date, text, text) from public, anon;
 revoke all on function public.cancel_reservation_atomic(uuid) from public, anon;
 revoke all on function public.review_payment_atomic(uuid, text, text) from public, anon;
@@ -615,6 +631,7 @@ revoke all on function public.get_admin_inventory_summary() from public, anon, a
 
 grant execute on function public.current_user_role() to authenticated, service_role;
 grant execute on function public.is_staff() to authenticated, service_role;
+grant execute on function public.is_active_account() to authenticated, service_role;
 grant execute on function public.create_reservation_atomic(text, uuid, text, text, text, text, text, date, text, text) to authenticated, service_role;
 grant execute on function public.cancel_reservation_atomic(uuid) to authenticated, service_role;
 grant execute on function public.review_payment_atomic(uuid, text, text) to authenticated, service_role;
@@ -633,50 +650,68 @@ alter table public.support_messages enable row level security;
 alter table public.portal_settings enable row level security;
 alter table public.audit_logs enable row level security;
 
+drop policy if exists profiles_select_rbac on public.profiles;
 create policy profiles_select_rbac on public.profiles for select to authenticated
   using ((role = 'agent' and is_active = true) or auth.uid() = id or public.is_staff());
+drop policy if exists profiles_update_rbac on public.profiles;
 create policy profiles_update_rbac on public.profiles for update to authenticated
   using (public.current_user_role() = 'admin' or (auth.uid() = id and is_active = true))
   with check (public.current_user_role() = 'admin' or (auth.uid() = id and is_active = true and role = public.current_user_role()));
 
+drop policy if exists townships_anon_read on public.townships;
 create policy townships_anon_read on public.townships for select to anon using (is_published = true);
+drop policy if exists townships_auth_read on public.townships;
 create policy townships_auth_read on public.townships for select to authenticated using (is_published = true or public.is_staff());
+drop policy if exists townships_admin_all on public.townships;
 create policy townships_admin_all on public.townships for all to authenticated
   using (public.current_user_role() = 'admin') with check (public.current_user_role() = 'admin');
 
+drop policy if exists properties_anon_read on public.properties;
 create policy properties_anon_read on public.properties for select to anon using (is_published = true);
+drop policy if exists properties_auth_read on public.properties;
 create policy properties_auth_read on public.properties for select to authenticated using (is_published = true or public.is_staff());
+drop policy if exists properties_admin_all on public.properties;
 create policy properties_admin_all on public.properties for all to authenticated
   using (public.current_user_role() = 'admin') with check (public.current_user_role() = 'admin');
 
+drop policy if exists units_public_read on public.units;
 create policy units_public_read on public.units for select to public using (true);
+drop policy if exists units_admin_all on public.units;
 create policy units_admin_all on public.units for all to authenticated
   using (public.current_user_role() = 'admin') with check (public.current_user_role() = 'admin');
 
+drop policy if exists saved_properties_own on public.saved_properties;
 create policy saved_properties_own on public.saved_properties for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_active_account());
 
+drop policy if exists viewing_requests_select_rbac on public.viewing_requests;
 create policy viewing_requests_select_rbac on public.viewing_requests for select to authenticated
   using (auth.uid() = user_id or public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid()));
+drop policy if exists viewing_requests_insert_rbac on public.viewing_requests;
 create policy viewing_requests_insert_rbac on public.viewing_requests for insert to authenticated
-  with check (public.current_user_role() = 'admin' or (auth.uid() = user_id and status = 'Pending' and admin_notes = ''));
+  with check (public.current_user_role() = 'admin' or (auth.uid() = user_id and public.is_active_account() and status = 'Pending' and admin_notes = ''));
+drop policy if exists viewing_requests_update_rbac on public.viewing_requests;
 create policy viewing_requests_update_rbac on public.viewing_requests for update to authenticated
   using (public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid()))
   with check (public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid()));
 
+drop policy if exists reservations_select_rbac on public.reservations;
 create policy reservations_select_rbac on public.reservations for select to authenticated
   using (auth.uid() = user_id or public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid()));
+drop policy if exists reservations_update_rbac on public.reservations;
 create policy reservations_update_rbac on public.reservations for update to authenticated
   using (public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid()))
   with check (public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and assigned_agent_id = auth.uid()));
 
+drop policy if exists payments_select_rbac on public.payments;
 create policy payments_select_rbac on public.payments for select to authenticated
   using (auth.uid() = user_id or public.current_user_role() = 'admin');
+drop policy if exists payments_insert_rbac on public.payments;
 create policy payments_insert_rbac on public.payments for insert to authenticated
   with check (
     public.current_user_role() = 'admin'
     or (
-      auth.uid() = user_id and status = 'Pending Verification'
+      auth.uid() = user_id and public.is_active_account() and status = 'Pending Verification'
       and verified_by is null and verified_at is null
       and (admin_notes is null or admin_notes = '')
       and exists (
@@ -685,17 +720,22 @@ create policy payments_insert_rbac on public.payments for insert to authenticate
       )
     )
   );
+drop policy if exists payments_update_admin on public.payments;
 create policy payments_update_admin on public.payments for update to authenticated
   using (public.current_user_role() = 'admin') with check (public.current_user_role() = 'admin');
 
+drop policy if exists support_threads_select_rbac on public.support_threads;
 create policy support_threads_select_rbac on public.support_threads for select to authenticated
   using (auth.uid() = user_id or public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and (assigned_agent_id is null or assigned_agent_id = auth.uid())));
+drop policy if exists support_threads_insert_rbac on public.support_threads;
 create policy support_threads_insert_rbac on public.support_threads for insert to authenticated
-  with check (public.is_staff() or (auth.uid() = user_id and status = 'Open' and priority = 'normal'));
+  with check (public.is_staff() or (auth.uid() = user_id and public.is_active_account() and status = 'Open' and priority = 'normal'));
+drop policy if exists support_threads_update_rbac on public.support_threads;
 create policy support_threads_update_rbac on public.support_threads for update to authenticated
   using (auth.uid() = user_id or public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and (assigned_agent_id is null or assigned_agent_id = auth.uid())))
-  with check (public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and (assigned_agent_id is null or assigned_agent_id = auth.uid())) or (auth.uid() = user_id and status = 'Open'));
+  with check (public.current_user_role() = 'admin' or (public.current_user_role() = 'agent' and (assigned_agent_id is null or assigned_agent_id = auth.uid())) or (auth.uid() = user_id and public.is_active_account() and status = 'Open'));
 
+drop policy if exists support_messages_select_rbac on public.support_messages;
 create policy support_messages_select_rbac on public.support_messages for select to authenticated
   using (
     public.current_user_role() = 'admin'
@@ -705,19 +745,24 @@ create policy support_messages_select_rbac on public.support_messages for select
         and (t.user_id = auth.uid() or (public.current_user_role() = 'agent' and (t.assigned_agent_id is null or t.assigned_agent_id = auth.uid())))
     )
   );
+drop policy if exists support_messages_insert_rbac on public.support_messages;
 create policy support_messages_insert_rbac on public.support_messages for insert to authenticated
   with check (
     public.current_user_role() = 'admin'
-    or (sender_role = 'buyer' and sender_id = auth.uid() and exists (select 1 from public.support_threads t where t.id = thread_id and t.user_id = auth.uid()))
+    or (sender_role = 'buyer' and sender_id = auth.uid() and public.is_active_account() and exists (select 1 from public.support_threads t where t.id = thread_id and t.user_id = auth.uid()))
     or (public.current_user_role() = 'agent' and sender_role = 'agent' and sender_id = auth.uid() and exists (select 1 from public.support_threads t where t.id = thread_id and (t.assigned_agent_id is null or t.assigned_agent_id = auth.uid())))
   );
 
+drop policy if exists portal_settings_public_read on public.portal_settings;
 create policy portal_settings_public_read on public.portal_settings for select to public using (true);
+drop policy if exists portal_settings_admin_all on public.portal_settings;
 create policy portal_settings_admin_all on public.portal_settings for all to authenticated
   using (public.current_user_role() = 'admin') with check (public.current_user_role() = 'admin');
 
+drop policy if exists audit_logs_admin_select on public.audit_logs;
 create policy audit_logs_admin_select on public.audit_logs for select to authenticated
   using (public.current_user_role() = 'admin');
+drop policy if exists audit_logs_staff_insert on public.audit_logs;
 create policy audit_logs_staff_insert on public.audit_logs for insert to authenticated
   with check (public.is_staff());
 
@@ -725,14 +770,23 @@ create policy audit_logs_staff_insert on public.audit_logs for insert to authent
 -- 4. Realtime & Storage Buckets
 -- =============================================================================
 
-alter publication supabase_realtime add table
-  public.units,
-  public.reservations,
-  public.payments,
-  public.viewing_requests,
-  public.support_threads,
-  public.support_messages,
-  public.portal_settings;
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array[
+    'units', 'reservations', 'payments', 'viewing_requests',
+    'support_threads', 'support_messages', 'portal_settings'
+  ] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = tbl
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', tbl);
+    end if;
+  end loop;
+end;
+$$;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
@@ -743,8 +797,10 @@ on conflict (id) do update
 set file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists "Buyers upload payment proofs" on storage.objects;
 create policy "Buyers upload payment proofs" on storage.objects for insert to authenticated
-  with check (bucket_id = 'payment-proofs' and (auth.uid())::text = (storage.foldername(name))[1]);
+  with check (bucket_id = 'payment-proofs' and (auth.uid())::text = (storage.foldername(name))[1] and public.is_active_account());
+drop policy if exists "Buyers and staff read payment proofs" on storage.objects;
 create policy "Buyers and staff read payment proofs" on storage.objects for select to authenticated
   using (
     bucket_id = 'payment-proofs'
@@ -752,13 +808,15 @@ create policy "Buyers and staff read payment proofs" on storage.objects for sele
       public.current_user_role() = 'admin'
       or (
         (auth.uid())::text = (storage.foldername(name))[1]
-        and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_active = true)
+        and public.is_active_account()
       )
     )
   );
 
+drop policy if exists "Buyers and staff upload support attachments" on storage.objects;
 create policy "Buyers and staff upload support attachments" on storage.objects for insert to authenticated
-  with check (bucket_id = 'support-attachments' and ((auth.uid())::text = (storage.foldername(name))[1] or public.is_staff()));
+  with check (bucket_id = 'support-attachments' and (((auth.uid())::text = (storage.foldername(name))[1] and public.is_active_account()) or public.is_staff()));
+drop policy if exists "Buyers and staff read support attachments" on storage.objects;
 create policy "Buyers and staff read support attachments" on storage.objects for select to authenticated
   using (
     bucket_id = 'support-attachments'
@@ -766,14 +824,17 @@ create policy "Buyers and staff read support attachments" on storage.objects for
       public.is_staff()
       or (
         (auth.uid())::text = (storage.foldername(name))[1]
-        and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_active = true)
+        and public.is_active_account()
       )
     )
   );
 
+drop policy if exists portal_media_public_read on storage.objects;
 create policy portal_media_public_read on storage.objects for select to public
   using (bucket_id = 'portal-media');
+drop policy if exists portal_media_admin_write on storage.objects;
 create policy portal_media_admin_write on storage.objects for insert to authenticated
   with check (bucket_id = 'portal-media' and public.current_user_role() = 'admin');
+drop policy if exists portal_media_admin_delete on storage.objects;
 create policy portal_media_admin_delete on storage.objects for delete to authenticated
   using (bucket_id = 'portal-media' and public.current_user_role() = 'admin');

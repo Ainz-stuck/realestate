@@ -174,6 +174,12 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  if (typeof body.isActive === "boolean") {
+    await adminClient.auth.admin
+      .updateUserById(id, { ban_duration: body.isActive ? "none" : "876000h" })
+      .catch(() => undefined);
+  }
+
   await logAuditEvent(adminClient, session, {
     action: "agent.updated",
     entityType: "profile",

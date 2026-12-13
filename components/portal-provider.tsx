@@ -163,7 +163,8 @@ interface PortalContextValue {
   addChatMessage: (
     text: string,
     attachment?: ChatAttachment,
-    file?: File | null
+    file?: File | null,
+    onError?: (errorMsg: string) => void
   ) => void;
 }
 
@@ -667,13 +668,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             : "buyer";
         setUserRole(nextRole);
 
-        if (reservationRes.data?.id) {
-          setReservationId(String(reservationRes.data.id));
-        }
-
-        if (threadRes.data) {
-          setActiveThread(mapThreadRow(threadRes.data as Record<string, unknown>));
-        }
+        setReservationId(
+          reservationRes.data?.id ? String(reservationRes.data.id) : null
+        );
+        setActiveThread(
+          threadRes.data
+            ? mapThreadRow(threadRes.data as Record<string, unknown>)
+            : null
+        );
 
         if (Array.isArray(agentsRes.data)) {
           setAgentsList(agentsRes.data.map((r) => mapAgentProfile(r)));
@@ -1192,6 +1194,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
+      let uploadedProofPath: string | null = null;
       if (proofFile) {
         const allowed = new Set([
           "image/jpeg",
@@ -1228,6 +1231,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           };
         }
         proofPath = path;
+        uploadedProofPath = path;
       }
 
       const { error: payErr } = await supabase.from("payments").insert({
@@ -1241,6 +1245,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (payErr) {
+        if (uploadedProofPath) {
+          await supabase.storage
+            .from("payment-proofs")
+            .remove([uploadedProofPath])
+            .catch(() => undefined);
+        }
         return { ok: false, error: payErr.message };
       }
     }
@@ -1258,7 +1268,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const addChatMessage = (
     text: string,
     attachment?: ChatAttachment,
-    file?: File | null
+    file?: File | null,
+    onError?: (errorMsg: string) => void
   ) => {
     const trimmed = text.trim();
     if (!trimmed && !attachment) return;
@@ -1309,18 +1320,19 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }));
 
     void (async () => {
-      const rollbackOptimistic = () => {
+      const rollbackOptimistic = (errMsg: string) => {
         setPortalState((prev) => ({
           ...prev,
           chatMessages: prev.chatMessages.filter((m) => m.id !== buyerMsg.id),
         }));
+        onError?.(errMsg);
       };
       try {
         let uploadedPath: string | null = null;
         if (file) {
           const check = validateAttachmentMeta(file.type, file.size);
           if (!check.ok) {
-            rollbackOptimistic();
+            rollbackOptimistic(check.error);
             return;
           }
           const safeName = file.name
@@ -1334,7 +1346,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
               upsert: false,
             });
           if (uploadErr) {
-            rollbackOptimistic();
+            rollbackOptimistic(`Attachment upload failed: ${uploadErr.message}`);
             return;
           }
           uploadedPath = targetPath;
@@ -1393,13 +1405,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             })
             .eq("id", thread.id);
           if (threadErr) {
-            rollbackOptimistic();
+            rollbackOptimistic(threadErr.message);
             return;
           }
         }
 
         if (!thread?.id) {
-          rollbackOptimistic();
+          rollbackOptimistic("Unable to open support conversation.");
           return;
         }
 
@@ -1417,10 +1429,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           attachment_size: persistedAttachment ? attachment?.size ?? null : null,
         });
         if (msgErr) {
-          rollbackOptimistic();
+          rollbackOptimistic(`Message could not be sent: ${msgErr.message}`);
         }
-      } catch {
-        rollbackOptimistic();
+      } catch (err) {
+        rollbackOptimistic(
+          err instanceof Error ? err.message : "Message could not be sent."
+        );
       }
     })();
   };

@@ -1248,6 +1248,22 @@ export function getDefaultInventoryItem(property?: PropertyItem): UnitItem {
   return items.find((item) => item.status === "Available") ?? items[0];
 }
 
+export function buildStarterUnitsForProperty(property: PropertyItem) {
+  const groups = getInventoryGroups(property);
+  return groups.flatMap((group) =>
+    getInventoryItems(group.id, property).map((item) => ({
+      property_slug: property.slug,
+      unit_code: item.id,
+      section_label: group.label,
+      unit_type: item.type,
+      area_sqm: item.areaSqm,
+      price_numeric: item.priceNumeric,
+      orientation: item.orientation,
+      status: item.status,
+    }))
+  );
+}
+
 export function getUnitsForFloor(floor: string, property?: PropertyItem): UnitItem[] {
   const scale = (property?.startingPriceValue ?? 11.2) / 11.2;
   if (floor === "08" && scale === 1) return FLOOR_08_UNITS;
