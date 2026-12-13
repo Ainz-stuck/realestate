@@ -39,7 +39,7 @@ export default function AdminPaymentsPage() {
   }, []);
 
   useEffect(() => {
-    void loadRows();
+    void Promise.resolve().then(() => loadRows());
   }, [loadRows]);
 
   const setStatus = async (row: PaymentRow, status: string) => {

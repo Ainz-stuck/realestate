@@ -108,7 +108,7 @@ function InquiriesDeskInner() {
   }, []);
 
   useEffect(() => {
-    void loadThreads();
+    void Promise.resolve().then(() => loadThreads());
     fetch("/api/admin/agents")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
@@ -130,7 +130,7 @@ function InquiriesDeskInner() {
 
   useEffect(() => {
     if (!selectedId) return;
-    void loadMessages(selectedId);
+    void Promise.resolve().then(() => loadMessages(selectedId));
   }, [selectedId, loadMessages]);
 
   // Live Realtime listeners for threads & active conversation messages

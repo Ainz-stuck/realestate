@@ -442,7 +442,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshCatalog();
+    void Promise.resolve().then(() => refreshCatalog());
   }, [refreshCatalog]);
 
   useEffect(() => {

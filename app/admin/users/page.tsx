@@ -68,7 +68,7 @@ export default function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
-    void loadAll();
+    void Promise.resolve().then(() => loadAll());
   }, [loadAll]);
 
   const handleCreateAgent = async (e: React.FormEvent) => {

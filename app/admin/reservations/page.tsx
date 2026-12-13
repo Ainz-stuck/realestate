@@ -56,7 +56,7 @@ export default function AdminReservationsPage() {
   }, []);
 
   useEffect(() => {
-    void loadRows();
+    void Promise.resolve().then(() => loadRows());
     if (isAdmin) {
       fetch("/api/admin/agents")
         .then((res) => (res.ok ? res.json() : null))

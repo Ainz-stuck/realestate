@@ -63,7 +63,7 @@ export default function AdminTownshipsPage() {
   }, []);
 
   useEffect(() => {
-    void loadRows();
+    void Promise.resolve().then(() => loadRows());
   }, [loadRows]);
 
   const handleUpload = async (file: File) => {

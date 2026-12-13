@@ -90,7 +90,7 @@ export default function AdminPropertiesPage() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    void Promise.resolve().then(() => loadData());
     fetch("/api/admin/agents")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
