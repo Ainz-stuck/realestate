@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { writeClientAuditLog } from "@/lib/admin-client";
+import { uploadAdminCatalogImage, writeClientAuditLog } from "@/lib/admin-client";
 import {
   BezelCard,
   MagneticButton,
@@ -94,21 +94,18 @@ export default function AdminTownshipsPage() {
 
   const handleUpload = async (file: File) => {
     setUploading(true);
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body });
-    const json = await res.json().catch(() => null);
+    const uploaded = await uploadAdminCatalogImage(file);
     setUploading(false);
-    if (res.ok && json?.url) {
+    if (uploaded.url) {
       setForm((prev) => ({
         ...prev,
-        image: json.url,
-        dashboard_image: json.url,
-        bento_image: json.url,
-        hero_image: json.url,
+        image: uploaded.url,
+        dashboard_image: uploaded.url,
+        bento_image: uploaded.url,
+        hero_image: uploaded.url,
       }));
     } else {
-      setNotice({ msg: json?.error ?? "Image upload failed.", tone: "error" });
+      setNotice({ msg: uploaded.error ?? "Image upload failed.", tone: "error" });
     }
   };
 

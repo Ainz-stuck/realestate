@@ -403,6 +403,9 @@ begin
   if v_uid is null then
     raise exception 'Authentication required';
   end if;
+  if not exists (select 1 from public.profiles p where p.id = v_uid and p.is_active = true) then
+    raise exception 'Account is disabled or inactive';
+  end if;
   if p_payment_option not in ('Cash', 'Bank Financing', 'Installment') then
     raise exception 'Invalid payment option';
   end if;
@@ -484,7 +487,14 @@ begin
 
   update public.reservations set status = 'Cancelled' where id = v_res.id;
   update public.units set status = 'Available', updated_at = now()
-  where id = v_res.unit_id and status = 'Reserved';
+  where id = v_res.unit_id
+    and (status = 'Reserved' or (v_role = 'admin' and status = 'Sold'));
+  update public.payments
+  set status = 'Rejected',
+      admin_notes = coalesce(nullif(admin_notes, ''), 'Reservation cancelled'),
+      verified_at = null
+  where reservation_id = v_res.id
+    and status in ('Pending Verification', 'Verified');
 end;
 $$;
 
@@ -545,15 +555,6 @@ begin
 end;
 $$;
 
-create or replace function public.get_reservation_pipeline_total()
-returns numeric
-language sql
-security definer
-set search_path to ''
-as $$
-  select coalesce(sum(unit_price), 0) from public.reservations where status <> 'Cancelled';
-$$;
-
 create or replace function public.get_admin_inventory_summary()
 returns table (
   property_slug text,
@@ -610,7 +611,6 @@ revoke all on function public.is_staff() from public, anon;
 revoke all on function public.create_reservation_atomic(text, uuid, text, text, text, text, text, date, text, text) from public, anon;
 revoke all on function public.cancel_reservation_atomic(uuid) from public, anon;
 revoke all on function public.review_payment_atomic(uuid, text, text) from public, anon;
-revoke all on function public.get_reservation_pipeline_total() from public, anon, authenticated;
 revoke all on function public.get_admin_inventory_summary() from public, anon, authenticated;
 
 grant execute on function public.current_user_role() to authenticated, service_role;
@@ -618,7 +618,6 @@ grant execute on function public.is_staff() to authenticated, service_role;
 grant execute on function public.create_reservation_atomic(text, uuid, text, text, text, text, text, date, text, text) to authenticated, service_role;
 grant execute on function public.cancel_reservation_atomic(uuid) to authenticated, service_role;
 grant execute on function public.review_payment_atomic(uuid, text, text) to authenticated, service_role;
-grant execute on function public.get_reservation_pipeline_total() to service_role;
 grant execute on function public.get_admin_inventory_summary() to service_role;
 
 alter table public.profiles enable row level security;
@@ -735,12 +734,14 @@ alter publication supabase_realtime add table
   public.support_messages,
   public.portal_settings;
 
-insert into storage.buckets (id, name, public, file_size_limit)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
-  ('payment-proofs', 'payment-proofs', false, 10485760),
-  ('support-attachments', 'support-attachments', false, 10485760),
-  ('portal-media', 'portal-media', true, 5242880)
-on conflict (id) do nothing;
+  ('payment-proofs', 'payment-proofs', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+  ('support-attachments', 'support-attachments', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+  ('portal-media', 'portal-media', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+set file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
 
 create policy "Buyers upload payment proofs" on storage.objects for insert to authenticated
   with check (bucket_id = 'payment-proofs' and (auth.uid())::text = (storage.foldername(name))[1]);

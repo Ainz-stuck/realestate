@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { UserRole } from "@/lib/catalog-helpers";
+import { evaluateStaffProfile } from "@/lib/catalog-helpers";
 
 export interface StaffSession {
   userId: string;
@@ -43,15 +43,8 @@ export async function requireStaffSession(
     .eq("id", user.id)
     .maybeSingle();
 
-  const role = (profile?.role as UserRole | undefined) ?? "buyer";
-  const isActive = profile?.is_active !== false;
-
-  if (
-    profileError ||
-    !isActive ||
-    (role !== "admin" && role !== "agent") ||
-    !allowedRoles.includes(role)
-  ) {
+  const check = profileError ? { ok: false as const } : evaluateStaffProfile(profile, allowedRoles);
+  if (!check.ok) {
     return {
       error: NextResponse.json({ error: "Insufficient permissions." }, { status: 403 }),
     };
@@ -67,7 +60,7 @@ export async function requireStaffSession(
       userId: user.id,
       email: user.email ?? "",
       fullName,
-      role,
+      role: check.role,
       adminClient,
     },
   };

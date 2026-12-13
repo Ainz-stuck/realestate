@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
+import { resolvePropertyName } from "@/lib/catalog-helpers";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, Reveal, SPRING_EASE } from "@/components/luxury-primitives";
@@ -86,7 +87,7 @@ export default function AdminViewingsPage() {
         actorName: userName,
         actorRole: userRole,
         action: "viewing.updated",
-        entityType: "scheduled_viewing",
+        entityType: "viewing_request",
         entityId: id,
         summary: `Updated viewing ${id} (${patch.status ?? "reassigned"})`,
       }),
@@ -94,7 +95,7 @@ export default function AdminViewingsPage() {
   };
 
   const propName = useCallback(
-    (slug: string) => properties.find((p) => p.slug === slug)?.name ?? slug,
+    (slug: string) => resolvePropertyName(properties, slug),
     [properties]
   );
 
@@ -251,7 +252,11 @@ export default function AdminViewingsPage() {
                         <td className="py-4 text-right whitespace-nowrap space-x-2">
                           <button
                             type="button"
-                            disabled={row.status === "Confirmed" || row.status === "Completed"}
+                            disabled={
+                              row.status === "Confirmed" ||
+                              row.status === "Completed" ||
+                              row.status === "Cancelled"
+                            }
                             onClick={() => void updateViewing(row.id, { status: "Confirmed" })}
                             className={`rounded-full bg-[#eef4ee] hover:bg-[#5b6d5b] hover:text-white disabled:opacity-40 px-3.5 py-1.5 text-[11px] font-medium text-[#3f573f] cursor-pointer ${SPRING_EASE}`}
                           >
@@ -259,7 +264,7 @@ export default function AdminViewingsPage() {
                           </button>
                           <button
                             type="button"
-                            disabled={row.status === "Completed"}
+                            disabled={row.status === "Completed" || row.status === "Cancelled"}
                             onClick={() => void updateViewing(row.id, { status: "Completed" })}
                             className={`rounded-full bg-[#151b26]/[0.06] hover:bg-[#151b26] hover:text-white disabled:opacity-40 px-3.5 py-1.5 text-[11px] font-medium text-[#151b26] cursor-pointer ${SPRING_EASE}`}
                           >
@@ -322,7 +327,11 @@ export default function AdminViewingsPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        disabled={row.status === "Confirmed" || row.status === "Completed"}
+                        disabled={
+                          row.status === "Confirmed" ||
+                          row.status === "Completed" ||
+                          row.status === "Cancelled"
+                        }
                         onClick={() => void updateViewing(row.id, { status: "Confirmed" })}
                         className="h-10 rounded-xl bg-[#eef4ee] text-[#3f573f] text-[12px] font-medium disabled:opacity-40 cursor-pointer"
                       >
@@ -330,7 +339,7 @@ export default function AdminViewingsPage() {
                       </button>
                       <button
                         type="button"
-                        disabled={row.status === "Completed"}
+                        disabled={row.status === "Completed" || row.status === "Cancelled"}
                         onClick={() => void updateViewing(row.id, { status: "Completed" })}
                         className="h-10 rounded-xl bg-[#151b26]/[0.07] text-[#151b26] text-[12px] font-medium disabled:opacity-40 cursor-pointer"
                       >

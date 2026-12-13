@@ -150,7 +150,7 @@ export default function PaymentPage() {
                 <strong>Customer:</strong> {userName}
               </span>
               <span className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-full px-4 py-2">
-                <strong>Reservation Ref:</strong> {reservationRef}
+                <strong>Reservation Ref:</strong> {reservationRef || "Pending Reservation"}
               </span>
             </div>
           </section>
@@ -456,7 +456,7 @@ export default function PaymentPage() {
                   <div className="flex justify-between">
                     <span className="text-[#5b6472]">Reservation Ref.</span>
                     <span className="font-semibold text-[#151b26]">
-                      {reservationRef}
+                      {reservationRef || "Pending Reservation"}
                     </span>
                   </div>
                 </div>

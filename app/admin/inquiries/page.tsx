@@ -3,6 +3,11 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
+import {
+  resolvePropertyName,
+  signStorageUrl,
+  validateAttachmentMeta,
+} from "@/lib/catalog-helpers";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { fetchStaffOptions, type StaffOption } from "@/lib/admin-client";
 import {
@@ -179,7 +184,10 @@ function InquiriesDeskInner() {
   const activeThreadId = activeThread?.id ?? null;
 
   useEffect(() => {
-    if (!activeThreadId) return;
+    if (!activeThreadId) {
+      void Promise.resolve().then(() => setMessages([]));
+      return;
+    }
     void Promise.resolve().then(() => loadMessages(activeThreadId));
   }, [activeThreadId, loadMessages]);
 
@@ -215,8 +223,7 @@ function InquiriesDeskInner() {
     };
   }, [loadThreads, activeThreadId]);
 
-  const propName = (slug: string) =>
-    properties.find((p) => p.slug === slug)?.name ?? slug;
+  const propName = (slug: string) => resolvePropertyName(properties, slug);
 
   const updateThread = async (
     threadId: string,
@@ -254,22 +261,18 @@ function InquiriesDeskInner() {
     if (!data || data.length === 0) {
       setNotice("Already claimed by another specialist.");
     } else {
+      setSelectedId(activeThread.id);
       setTab("mine");
     }
     await loadThreads();
   };
 
   const handleDownloadAttachment = async (path: string) => {
-    const res = await fetch("/api/storage/sign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bucket: "support-attachments", path }),
-    });
-    const json = await res.json().catch(() => null);
-    if (res.ok && json?.url) {
-      window.open(json.url, "_blank", "noopener,noreferrer");
+    const signed = await signStorageUrl("support-attachments", path);
+    if (signed.url) {
+      window.open(signed.url, "_blank", "noopener,noreferrer");
     } else {
-      setNotice(json?.error ?? "Unable to download attachment.");
+      setNotice(signed.error ?? "Unable to download attachment.");
     }
   };
 
@@ -323,6 +326,7 @@ function InquiriesDeskInner() {
         await loadThreads();
         return;
       }
+      setSelectedId(activeThread.id);
       setTab("mine");
     } else {
       const { error: threadErr } = await supabase
@@ -668,11 +672,19 @@ function InquiriesDeskInner() {
                     <input
                       ref={fileRef}
                       type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
                       aria-label="Attach reply document"
                       className="sr-only"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (!f) return;
+                        const check = validateAttachmentMeta(f.type, f.size);
+                        if (!check.ok) {
+                          setNotice(check.error);
+                          if (fileRef.current) fileRef.current.value = "";
+                          return;
+                        }
+                        setNotice("");
                         setAttachment({
                           filename: f.name,
                           size: `${Math.max(1, Math.round(f.size / 1024))} KB`,

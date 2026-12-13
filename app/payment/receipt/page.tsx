@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BrandLogo } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { signStorageUrl } from "@/lib/catalog-helpers";
 import { calculateFinancing, formatPeso } from "@/lib/portal-data";
 import { FileText } from "@/components/portal-icons";
 import {
@@ -57,19 +58,11 @@ export default function PaymentReceiptPage() {
   const handleViewProof = async () => {
     if (!paymentRecord.proofPath) return;
     setProofError("");
-    const res = await fetch("/api/storage/sign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bucket: "payment-proofs",
-        path: paymentRecord.proofPath,
-      }),
-    });
-    const json = await res.json().catch(() => null);
-    if (res.ok && json?.url) {
-      window.open(json.url, "_blank", "noopener,noreferrer");
+    const signed = await signStorageUrl("payment-proofs", paymentRecord.proofPath);
+    if (signed.url) {
+      window.open(signed.url, "_blank", "noopener,noreferrer");
     } else {
-      setProofError(json?.error ?? "Unable to open uploaded proof.");
+      setProofError(signed.error ?? "Unable to open uploaded proof.");
     }
   };
 
@@ -129,7 +122,7 @@ export default function PaymentReceiptPage() {
               <div className="ring-1 ring-[#151b26]/[0.08] rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0">
                 {[
                   { label: "Payment Reference", value: paymentRecord.referenceNo },
-                  { label: "Reservation Reference", value: reservationRef },
+                  { label: "Reservation Reference", value: reservationRef || "Pending Reservation" },
                   { label: "Customer Name", value: userName },
                   { label: "Payment Date", value: paymentRecord.submittedDate },
                   { label: "Property", value: selectedProperty.name },

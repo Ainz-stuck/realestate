@@ -55,6 +55,37 @@ export function parseDashboardPeriod(raw: string | null | undefined): DashboardP
   return "30d";
 }
 
+export function getManilaDateIso(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+export function splitCurrentPrevious<T>(
+  rows: T[],
+  getDate: (row: T) => string,
+  currentStart: Date | null,
+  previousStart: Date | null
+): { current: T[]; previous: T[] } {
+  if (!currentStart || !previousStart) {
+    return { current: rows, previous: [] };
+  }
+  const curMs = currentStart.getTime();
+  const prevMs = previousStart.getTime();
+  const current: T[] = [];
+  const previous: T[] = [];
+  for (const row of rows) {
+    const t = new Date(getDate(row)).getTime();
+    if (!Number.isFinite(t)) continue;
+    if (t >= curMs) current.push(row);
+    else if (t >= prevMs) previous.push(row);
+  }
+  return { current, previous };
+}
+
 export function getPeriodRange(
   period: DashboardPeriod,
   now: Date = new Date()
@@ -220,6 +251,7 @@ export function buildActivityBuckets(params: {
     const label = bucketDate.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
+      timeZone: "Asia/Manila",
     });
     return { label, reservations: 0, pipelineValue: 0, collectionsValue: 0 };
   });

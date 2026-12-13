@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { logAuditEvent, requireStaffSession } from "@/lib/admin-auth";
-import { validateUploadMeta } from "@/lib/catalog-helpers";
+import { getUploadExtension, validateUploadMeta } from "@/lib/catalog-helpers";
 
 export async function POST(request: Request) {
   const auth = await requireStaffSession(["admin"]);
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: check.error }, { status: 400 });
   }
 
-  const ext = file.name.split(".").pop()?.toLowerCase() || "webp";
+  const ext = getUploadExtension(file.type);
   const safeName = file.name
     .replace(/\.[^/.]+$/, "")
     .replace(/[^a-zA-Z0-9-_]/g, "-")

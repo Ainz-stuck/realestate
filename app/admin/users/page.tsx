@@ -7,8 +7,9 @@ import {
   Reveal,
   SPRING_EASE,
 } from "@/components/luxury-primitives";
-import { Plus, UsersThree, X } from "@/components/portal-icons";
+import { Plus, UsersThree } from "@/components/portal-icons";
 import {
+  AdminDrawer,
   AdminEmptyState,
   AdminFilterToolbar,
   AdminNoticeBanner,
@@ -84,15 +85,6 @@ export default function AdminUsersPage() {
     void Promise.resolve().then(() => loadAll());
   }, [loadAll]);
 
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModalOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen]);
-
   const handleCreateAgent = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -148,11 +140,17 @@ export default function AdminUsersPage() {
   };
 
   const handleToggleAgentOnline = async (agent: AgentRecord) => {
-    await fetch("/api/admin/agents", {
+    setError("");
+    const res = await fetch("/api/admin/agents", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: agent.id, agentOnline: !agent.agent_online }),
     });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      setError(json?.error ?? "Unable to update agent availability.");
+      return;
+    }
     await loadAll();
   };
 
@@ -474,36 +472,15 @@ export default function AdminUsersPage() {
         </BezelCard>
       </Reveal>
 
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-agent-title"
+      <AdminDrawer
+        open={modalOpen}
+        title="Create Property Agent"
+        onClose={() => setModalOpen(false)}
+      >
+        <form
+          onSubmit={handleCreateAgent}
+          className="flex-1 overflow-y-auto p-6 space-y-3.5 text-[13px]"
         >
-          <div
-            onClick={() => setModalOpen(false)}
-            className="fixed inset-0 bg-[#0e131b]/70 backdrop-blur-sm"
-          />
-          <div className="relative z-10 w-full max-w-[540px] p-1.5 rounded-[2rem] bg-white/10 ring-1 ring-white/20 shadow-2xl">
-            <div className="rounded-[calc(2rem-0.375rem)] bg-[#fdfbf7] p-6 sm:p-7">
-              <div className="flex items-center justify-between mb-5">
-                <h2
-                  id="create-agent-title"
-                  className="font-display text-[28px] text-[#151b26]"
-                >
-                  Create Property <span className="italic text-[#785921]">Agent</span>
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  aria-label="Close modal"
-                  className="w-9 h-9 rounded-full bg-[#151b26]/[0.06] hover:bg-[#151b26]/[0.12] flex items-center justify-center cursor-pointer"
-                >
-                  <X size={16} weight="light" />
-                </button>
-              </div>
-              <form onSubmit={handleCreateAgent} className="space-y-3.5 text-[13px]">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label
@@ -630,7 +607,7 @@ export default function AdminUsersPage() {
                     className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
                   />
                 </div>
-                <div className="pt-3 flex justify-end gap-3">
+                <div className="pt-4 border-t border-[#151b26]/[0.08] flex justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
@@ -643,10 +620,7 @@ export default function AdminUsersPage() {
                   </MagneticButton>
                 </div>
               </form>
-            </div>
-          </div>
-        </div>
-      )}
+      </AdminDrawer>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
+import { resolvePropertyName, signStorageUrl } from "@/lib/catalog-helpers";
 import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { writeClientAuditLog } from "@/lib/admin-client";
@@ -115,24 +116,19 @@ export default function AdminPaymentsPage() {
   };
 
   const handleViewProof = async (path: string) => {
-    const res = await fetch("/api/storage/sign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bucket: "payment-proofs", path }),
-    });
-    const json = await res.json().catch(() => null);
-    if (res.ok && json?.url) {
-      window.open(json.url, "_blank", "noopener,noreferrer");
+    const signed = await signStorageUrl("payment-proofs", path);
+    if (signed.url) {
+      window.open(signed.url, "_blank", "noopener,noreferrer");
     } else {
       setNotice({
-        msg: json?.error ?? "Unable to open payment proof.",
+        msg: signed.error ?? "Unable to open payment proof.",
         tone: "error",
       });
     }
   };
 
   const propName = useCallback(
-    (slug: string) => properties.find((p) => p.slug === slug)?.name ?? slug,
+    (slug: string) => resolvePropertyName(properties, slug),
     [properties]
   );
 

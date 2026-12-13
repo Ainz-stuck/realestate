@@ -102,7 +102,7 @@ export default function AdminInventoryPage() {
         actorName: userName,
         actorRole: userRole,
         action: "inventory.updated",
-        entityType: "inventory_unit",
+        entityType: "unit",
         entityId: `${property.slug}:${unit.unit_code}`,
         summary: `Set ${property.name} ${unit.unit_code} to ${unit.status}`,
       }),

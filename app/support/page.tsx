@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { DarkFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal, type ChatAttachment } from "@/components/portal-provider";
+import { signStorageUrl, validateAttachmentMeta } from "@/lib/catalog-helpers";
 import {
   ChatCircle,
   Check,
@@ -76,8 +77,9 @@ export default function AgentSupportPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      setUploadError("Attachment must be 10 MB or smaller.");
+    const check = validateAttachmentMeta(file.type, file.size);
+    if (!check.ok) {
+      setUploadError(check.error);
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
@@ -91,14 +93,9 @@ export default function AgentSupportPage() {
 
   const handleDownloadAttachment = async (att: ChatAttachment) => {
     if (att.path) {
-      const res = await fetch("/api/storage/sign", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bucket: "support-attachments", path: att.path }),
-      });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.url) {
-        window.open(json.url, "_blank", "noopener,noreferrer");
+      const signed = await signStorageUrl("support-attachments", att.path);
+      if (signed.url) {
+        window.open(signed.url, "_blank", "noopener,noreferrer");
         return;
       }
     }
@@ -159,7 +156,12 @@ export default function AgentSupportPage() {
 
               {/* Thread */}
               <div className="p-6 sm:p-7 space-y-6 bg-white">
-                {chatMessages.map((msg) => {
+                {chatMessages.length === 0 ? (
+                  <p className="text-[13px] text-[#5b6472] py-6 text-center">
+                    Start a conversation below to connect with a Megaworld Property Specialist.
+                  </p>
+                ) : (
+                  chatMessages.map((msg) => {
                   const isBuyer = msg.sender === "buyer";
                   return (
                     <div
@@ -222,7 +224,8 @@ export default function AgentSupportPage() {
                       </span>
                     </div>
                   );
-                })}
+                })
+                )}
 
                 {downloadNotice && (
                   <p className="flex items-center gap-2 text-[12px] font-medium text-[#5b6d5b]">
@@ -281,6 +284,7 @@ export default function AgentSupportPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={handleFileChange}
                     className="sr-only"
                     aria-label="Choose a file to attach"

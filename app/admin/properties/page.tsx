@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
+import {
+  fetchStaffOptions,
+  uploadAdminCatalogImage,
+  writeClientAuditLog,
+} from "@/lib/admin-client";
 import {
   BezelCard,
   MagneticButton,
@@ -132,21 +136,18 @@ export default function AdminPropertiesPage() {
 
   const handleImageUpload = async (file: File) => {
     setUploading(true);
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body });
-    const json = await res.json().catch(() => null);
+    const uploaded = await uploadAdminCatalogImage(file);
     setUploading(false);
-    if (res.ok && json?.url) {
+    if (uploaded.url) {
       setForm((prev) => ({
         ...prev,
-        image: json.url,
-        catalog_image: json.url,
-        hero_image: json.url,
-        summary_image: json.url,
+        image: uploaded.url,
+        catalog_image: uploaded.url,
+        hero_image: uploaded.url,
+        summary_image: uploaded.url,
       }));
     } else {
-      setNotice({ msg: json?.error ?? "Image upload failed.", tone: "error" });
+      setNotice({ msg: uploaded.error ?? "Image upload failed.", tone: "error" });
     }
   };
 

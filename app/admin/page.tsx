@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePortal } from "@/components/portal-provider";
+import { resolvePropertyName } from "@/lib/catalog-helpers";
 import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -296,8 +297,7 @@ export default function AdminOverviewPage() {
 
   const isAdmin = userRole === "admin";
   const firstName = userName.split(/\s+/)[0] || "Team";
-  const propName = (slug: string) =>
-    properties.find((p) => p.slug === slug)?.name ?? slug;
+  const propName = (slug: string) => resolvePropertyName(properties, slug);
 
   const updatedLabel = data?.generatedAt
     ? new Date(data.generatedAt).toLocaleTimeString("en-US", {

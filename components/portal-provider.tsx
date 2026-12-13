@@ -29,6 +29,7 @@ import {
   mapTownshipRow,
   mergeInventoryWithOverrides,
   resolveThreadAssignee,
+  validateAttachmentMeta,
   type AgentPublicProfile,
   type InquiryThread,
   type LiveUnitRow,
@@ -725,6 +726,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
           if (reservationRes.data?.reference_no) {
             next.reservationRef = reservationRes.data.reference_no;
+          } else {
+            next.reservationRef = "";
           }
 
           if (paymentRes.data) {
@@ -734,24 +737,30 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
                   day: "numeric",
                   year: "numeric",
                 })
-              : prev.paymentRecord.submittedDate;
+              : "—";
             next.paymentRecord = {
               method:
                 paymentRes.data.method === "Cheque" ||
                 paymentRes.data.method === "Cash"
                   ? paymentRes.data.method
                   : "Bank Transfer",
-              amount: Number(paymentRes.data.amount) || prev.paymentRecord.amount,
+              amount: Number(paymentRes.data.amount) || 0,
               referenceNo: paymentRes.data.reference_no,
               submittedDate: submittedAtDate,
               status: paymentRes.data.status || "Pending Verification",
               proofPath: paymentRes.data.proof_path ?? undefined,
             };
+          } else {
+            next.paymentRecord = {
+              method: "Bank Transfer",
+              amount: 0,
+              referenceNo: "None submitted",
+              submittedDate: "—",
+              status: "Not Submitted",
+            };
           }
 
-          if (loadedMessages.length > 0) {
-            next.chatMessages = loadedMessages.map(mapSupportMessageRow);
-          }
+          next.chatMessages = loadedMessages.map(mapSupportMessageRow);
 
           return next;
         });
@@ -908,7 +917,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           last_name: trimmedLast,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", authUser.id);
+        .eq("id", authUser.id)
+        .then(({ error }) => {
+          if (error) console.error("Failed to save profile name:", error.message);
+        });
     }
   };
 
@@ -923,18 +935,27 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
     const supabase = getSupabaseBrowserClient();
     if (supabase && authUser) {
-      if (wasSaved) {
-        void supabase
-          .from("saved_properties")
-          .delete()
-          .eq("user_id", authUser.id)
-          .eq("property_slug", slug);
-      } else {
-        void supabase.from("saved_properties").upsert({
-          user_id: authUser.id,
-          property_slug: slug,
-        });
-      }
+      const req = wasSaved
+        ? supabase
+            .from("saved_properties")
+            .delete()
+            .eq("user_id", authUser.id)
+            .eq("property_slug", slug)
+        : supabase.from("saved_properties").upsert({
+            user_id: authUser.id,
+            property_slug: slug,
+          });
+      void req.then(({ error }) => {
+        if (error) {
+          // Roll back optimistic toggle so UI stays truthful to Postgres
+          setPortalState((prev) => ({
+            ...prev,
+            savedSlugs: wasSaved
+              ? Array.from(new Set([...prev.savedSlugs, slug]))
+              : prev.savedSlugs.filter((item) => item !== slug),
+          }));
+        }
+      });
     }
   };
 
@@ -1019,19 +1040,22 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabaseBrowserClient();
     if (supabase && authUser) {
       const assignedAgentId = propertyDefaultAgents[input.propertySlug] ?? null;
-      try {
-        await supabase.from("viewing_requests").insert({
-          user_id: authUser.id,
-          property_slug: input.propertySlug,
-          preferred_date: input.visitDate,
-          preferred_time: input.visitTime,
-          visit_mode: input.visitMode,
-          notes: input.notes.trim(),
-          status: "Pending",
-          assigned_agent_id: assignedAgentId,
-        });
-      } catch {
-        // Keep optimistic state if DB insert fails
+      const { error } = await supabase.from("viewing_requests").insert({
+        user_id: authUser.id,
+        property_slug: input.propertySlug,
+        preferred_date: input.visitDate,
+        preferred_time: input.visitTime,
+        visit_mode: input.visitMode,
+        notes: input.notes.trim(),
+        status: "Pending",
+        assigned_agent_id: assignedAgentId,
+      });
+      if (error) {
+        setPortalState((prev) => ({
+          ...prev,
+          scheduledViewings: prev.scheduledViewings.filter((v) => v.id !== created.id),
+        }));
+        throw new Error(error.message);
       }
     }
 
@@ -1285,9 +1309,20 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }));
 
     void (async () => {
+      const rollbackOptimistic = () => {
+        setPortalState((prev) => ({
+          ...prev,
+          chatMessages: prev.chatMessages.filter((m) => m.id !== buyerMsg.id),
+        }));
+      };
       try {
         let uploadedPath: string | null = null;
         if (file) {
+          const check = validateAttachmentMeta(file.type, file.size);
+          if (!check.ok) {
+            rollbackOptimistic();
+            return;
+          }
           const safeName = file.name
             .replace(/[^a-zA-Z0-9._-]/g, "-")
             .slice(0, 60);
@@ -1295,12 +1330,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           const { error: uploadErr } = await supabase.storage
             .from("support-attachments")
             .upload(targetPath, file, {
-              contentType: file.type || "application/octet-stream",
+              contentType: file.type,
               upsert: false,
             });
-          if (!uploadErr) {
-            uploadedPath = targetPath;
+          if (uploadErr) {
+            rollbackOptimistic();
+            return;
           }
+          uploadedPath = targetPath;
         }
 
         let thread = activeThread;
@@ -1345,7 +1382,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           }
           thread = await creatingThreadRef.current;
         } else {
-          await supabase
+          const { error: threadErr } = await supabase
             .from("support_threads")
             .update({
               status: "Open",
@@ -1355,14 +1392,21 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
               updated_at: now.toISOString(),
             })
             .eq("id", thread.id);
+          if (threadErr) {
+            rollbackOptimistic();
+            return;
+          }
         }
 
-        if (!thread?.id) return;
+        if (!thread?.id) {
+          rollbackOptimistic();
+          return;
+        }
 
         const persistedAttachment = !file || uploadedPath !== null;
 
         // Automated Concierge greeting is inserted by Postgres trigger trg_support_message_greeting on first message
-        await supabase.from("support_messages").insert({
+        const { error: msgErr } = await supabase.from("support_messages").insert({
           thread_id: thread.id,
           sender_id: authUser.id,
           sender_role: "buyer",
@@ -1372,8 +1416,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           attachment_name: persistedAttachment ? attachment?.filename ?? null : null,
           attachment_size: persistedAttachment ? attachment?.size ?? null : null,
         });
+        if (msgErr) {
+          rollbackOptimistic();
+        }
       } catch {
-        // Optimistic message remains visible
+        rollbackOptimistic();
       }
     })();
   };

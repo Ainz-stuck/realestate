@@ -6,32 +6,12 @@ import {
   buildInventoryByType,
   computeDeltaPct,
   evaluateDashboardAlerts,
+  getManilaDateIso,
   getPeriodRange,
   parseDashboardPeriod,
+  splitCurrentPrevious,
   type InventorySummaryRow,
 } from "@/lib/kpi-metrics";
-
-function splitCurrentPrevious<T>(
-  rows: T[],
-  getDate: (row: T) => string,
-  currentStart: Date | null,
-  previousStart: Date | null
-): { current: T[]; previous: T[] } {
-  if (!currentStart || !previousStart) {
-    return { current: rows, previous: [] };
-  }
-  const curMs = currentStart.getTime();
-  const prevMs = previousStart.getTime();
-  const current: T[] = [];
-  const previous: T[] = [];
-  for (const row of rows) {
-    const t = new Date(getDate(row)).getTime();
-    if (!Number.isFinite(t)) continue;
-    if (t >= curMs) current.push(row);
-    else if (t >= prevMs) previous.push(row);
-  }
-  return { current, previous };
-}
 
 export async function GET(request: Request) {
   const auth = await requireStaffSession(["admin", "agent"]);
@@ -44,19 +24,23 @@ export async function GET(request: Request) {
   const now = new Date();
   const { currentStart, previousStart } = getPeriodRange(period, now);
   const sinceIso = previousStart?.toISOString() ?? null;
-  const todayIso = now.toISOString().slice(0, 10);
+  const todayIso = getManilaDateIso(now);
 
   try {
     if (role === "admin") {
+      // shortcut: caps period=all scan at 5,000 rows per table; replace with SQL aggregation RPC if volume exceeds 5k rows
       let resQuery = adminClient
         .from("reservations")
-        .select("id, unit_price, status, created_at");
+        .select("id, unit_price, status, created_at")
+        .limit(5000);
       let payQuery = adminClient
         .from("payments")
-        .select("id, amount, status, submitted_at, verified_at");
+        .select("id, amount, status, submitted_at, verified_at")
+        .limit(5000);
       let viewQuery = adminClient
         .from("viewing_requests")
-        .select("id, status, created_at");
+        .select("id, status, created_at")
+        .limit(5000);
 
       if (sinceIso) {
         resQuery = resQuery.gte("created_at", sinceIso);
@@ -141,10 +125,45 @@ export async function GET(request: Request) {
           .limit(12),
       ]);
 
+      const firstQueryError = [
+        invRpcRes.error,
+        resRowsRes.error,
+        payRowsRes.error,
+        viewRowsRes.error,
+        pendingResCount.error,
+        pendingPayCount.error,
+        unassignedThreadsRes.error,
+        openThreadsCount.error,
+        upcomingViewingsCount.error,
+        threadsCreatedRes.error,
+        recentReservationsRes.error,
+        recentThreadsRes.error,
+        agentsRes.error,
+        logsRes.error,
+      ].find(Boolean);
+      if (firstQueryError) {
+        return NextResponse.json({ error: firstQueryError.message }, { status: 500 });
+      }
+
       const invRows = (invRpcRes.data ?? []) as InventorySummaryRow[];
       const inventory = buildInventoryByType(invRows);
 
-      const resSplit = splitCurrentPrevious(
+      const agentQueryError = [
+      myOpenCount.error,
+      unassignedThreadsRes.error,
+      myUpcomingCount.error,
+      myResTotalCount.error,
+      myResRowsRes.error,
+      myViewRowsRes.error,
+      recentThreadsRes.error,
+      recentViewingsRes.error,
+      recentResRes.error,
+    ].find(Boolean);
+    if (agentQueryError) {
+      return NextResponse.json({ error: agentQueryError.message }, { status: 500 });
+    }
+
+    const resSplit = splitCurrentPrevious(
         resRowsRes.data ?? [],
         (r) => String(r.created_at),
         currentStart,
@@ -295,11 +314,13 @@ export async function GET(request: Request) {
     let myResQuery = adminClient
       .from("reservations")
       .select("id, unit_price, status, created_at")
-      .eq("assigned_agent_id", userId);
+      .eq("assigned_agent_id", userId)
+      .limit(5000);
     let myViewQuery = adminClient
       .from("viewing_requests")
       .select("id, status, created_at")
-      .eq("assigned_agent_id", userId);
+      .eq("assigned_agent_id", userId)
+      .limit(5000);
 
     if (sinceIso) {
       myResQuery = myResQuery.gte("created_at", sinceIso);
@@ -364,6 +385,21 @@ export async function GET(request: Request) {
         .order("created_at", { ascending: false })
         .limit(6),
     ]);
+
+    const agentQueryError = [
+      myOpenCount.error,
+      unassignedThreadsRes.error,
+      myUpcomingCount.error,
+      myResTotalCount.error,
+      myResRowsRes.error,
+      myViewRowsRes.error,
+      recentThreadsRes.error,
+      recentViewingsRes.error,
+      recentResRes.error,
+    ].find(Boolean);
+    if (agentQueryError) {
+      return NextResponse.json({ error: agentQueryError.message }, { status: 500 });
+    }
 
     const resSplit = splitCurrentPrevious(
       myResRowsRes.data ?? [],

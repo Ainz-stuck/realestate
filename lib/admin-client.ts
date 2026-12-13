@@ -29,6 +29,23 @@ export async function fetchStaffOptions(): Promise<StaffOption[]> {
   }
 }
 
+export async function uploadAdminCatalogImage(
+  file: File
+): Promise<{ url: string; error?: never } | { url?: never; error: string }> {
+  try {
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch("/api/admin/upload", { method: "POST", body });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.url) {
+      return { url: String(json.url) };
+    }
+    return { error: String(json?.error ?? "Image upload failed.") };
+  } catch {
+    return { error: "Network error during image upload." };
+  }
+}
+
 export async function writeClientAuditLog(entry: {
   actorId: string | undefined;
   actorName: string;

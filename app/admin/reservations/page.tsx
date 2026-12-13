@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
+import { resolvePropertyName } from "@/lib/catalog-helpers";
 import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
@@ -109,7 +110,8 @@ export default function AdminReservationsPage() {
         await supabase
           .from("units")
           .update({ status: "Reserved", updated_at: new Date().toISOString() })
-          .eq("id", row.unit_id);
+          .eq("id", row.unit_id)
+          .in("status", ["Available", "Reserved"]);
         await loadUnitsForProperty(row.property_slug, true);
       }
     }
@@ -133,7 +135,7 @@ export default function AdminReservationsPage() {
   };
 
   const propName = useCallback(
-    (slug: string) => properties.find((p) => p.slug === slug)?.name ?? slug,
+    (slug: string) => resolvePropertyName(properties, slug),
     [properties]
   );
 

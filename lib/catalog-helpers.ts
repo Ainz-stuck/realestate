@@ -126,7 +126,23 @@ export function sanitizeNextPath(
 }
 
 const ALLOWED_UPLOAD_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ALLOWED_ATTACHMENT_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
+const UPLOAD_MIME_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+export function getUploadExtension(mimeType: string): string {
+  return UPLOAD_MIME_EXT[mimeType] ?? "webp";
+}
 
 export function validateUploadMeta(
   mimeType: string,
@@ -139,6 +155,58 @@ export function validateUploadMeta(
     return { ok: false, error: "Image must be between 1 byte and 5 MB." };
   }
   return { ok: true };
+}
+
+export function validateAttachmentMeta(
+  mimeType: string,
+  sizeBytes: number
+): { ok: true } | { ok: false; error: string } {
+  if (!ALLOWED_ATTACHMENT_MIMES.has(mimeType)) {
+    return { ok: false, error: "Only JPG, PNG, WEBP, and PDF files are supported." };
+  }
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_ATTACHMENT_BYTES) {
+    return { ok: false, error: "File must be between 1 byte and 10 MB." };
+  }
+  return { ok: true };
+}
+
+export function evaluateStaffProfile(
+  profile: { role?: unknown; is_active?: unknown } | null | undefined,
+  allowedRoles: ("admin" | "agent")[]
+): { ok: true; role: "admin" | "agent" } | { ok: false } {
+  const role = (profile?.role as UserRole | undefined) ?? "buyer";
+  const isActive = profile?.is_active !== false;
+  if (!profile || !isActive || (role !== "admin" && role !== "agent") || !allowedRoles.includes(role)) {
+    return { ok: false };
+  }
+  return { ok: true, role };
+}
+
+export function resolvePropertyName(
+  properties: readonly Pick<PropertyItem, "slug" | "name">[],
+  slug: string
+): string {
+  return properties.find((p) => p.slug === slug)?.name ?? slug;
+}
+
+export async function signStorageUrl(
+  bucket: "payment-proofs" | "support-attachments",
+  path: string
+): Promise<{ url: string; error?: never } | { url?: never; error: string }> {
+  try {
+    const res = await fetch("/api/storage/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bucket, path }),
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.url) {
+      return { url: String(json.url) };
+    }
+    return { error: String(json?.error ?? "Unable to access stored file.") };
+  } catch {
+    return { error: "Network error while signing storage URL." };
+  }
 }
 
 export function canModifyAdminAccount(params: {

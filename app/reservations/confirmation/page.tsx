@@ -71,7 +71,7 @@ export default function ReservationConfirmationPage() {
                 Reservation Reference
               </p>
               <p className="font-display text-[28px] tracking-[0.04em] text-[#d4bc8b]">
-                {reservationRef}
+                {reservationRef || "Pending Reservation"}
               </p>
             </div>
             <span className="rounded-full bg-[#d4bc8b]/15 ring-1 ring-[#d4bc8b]/40 px-4 py-2 text-[11px] font-medium tracking-[0.18em] uppercase text-[#d4bc8b] self-start sm:self-auto">

@@ -75,6 +75,7 @@ function PropertyDetailsInner() {
   );
   const [visitNotes, setVisitNotes] = useState("");
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingError, setBookingError] = useState("");
   const [bookedSummary, setBookedSummary] = useState("");
 
   const handleReserve = () => {
@@ -85,21 +86,29 @@ function PropertyDetailsInner() {
   const handleConfirmViewing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!visitDate) return;
+    setBookingError("");
     setBookingBusy(true);
     setSelectedPropertySlug(property.slug);
-    await addScheduledViewing({
-      propertySlug: property.slug,
-      visitDate,
-      visitTime,
-      visitMode,
-      notes: visitNotes,
-    });
-    setBookingBusy(false);
-    setViewingModalOpen(false);
-    setVisitNotes("");
-    setBookedSummary(
-      `${visitMode} booked for ${visitDate} at ${visitTime}.`
-    );
+    try {
+      await addScheduledViewing({
+        propertySlug: property.slug,
+        visitDate,
+        visitTime,
+        visitMode,
+        notes: visitNotes,
+      });
+      setViewingModalOpen(false);
+      setVisitNotes("");
+      setBookedSummary(
+        `${visitMode} booked for ${visitDate} at ${visitTime}.`
+      );
+    } catch (err) {
+      setBookingError(
+        err instanceof Error ? err.message : "Unable to schedule viewing right now."
+      );
+    } finally {
+      setBookingBusy(false);
+    }
   };
 
   return (
@@ -470,6 +479,12 @@ function PropertyDetailsInner() {
                     className="w-full p-3.5 rounded-2xl bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
                   />
                 </div>
+
+                {bookingError && (
+                  <p role="alert" className="text-[12px] font-medium text-[#9f2f2f]">
+                    {bookingError}
+                  </p>
+                )}
 
                 <div className="pt-2 flex items-center justify-end gap-3">
                   <button
