@@ -2,16 +2,12 @@
   "name": "realestate",
   "version": "0.1.0",
   "private": true,
-  "engines": {
-    "node": ">=22.6"
-  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test --experimental-strip-types lib/portal-data.test.mjs",
-    "seed": "node --experimental-strip-types scripts/seed-supabase.mjs"
+    "test": "node --test --experimental-strip-types lib/portal-data.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

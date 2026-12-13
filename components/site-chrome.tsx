@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
-import { signOutAction } from "@/lib/portal-actions";
 import { ArrowGlyph, SPRING_EASE } from "@/components/luxury-primitives";
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
@@ -74,14 +73,12 @@ function FullscreenNavOverlay({
   links,
   ctaHref,
   ctaLabel,
-  isAuthenticated = false,
 }: {
   open: boolean;
   onClose: () => void;
   links: { label: string; href: string; eyebrow: string }[];
   ctaHref: string;
   ctaLabel: string;
-  isAuthenticated?: boolean;
 }) {
   const delays = [
     "delay-100",
@@ -160,37 +157,24 @@ function FullscreenNavOverlay({
         <p className="text-[12px] text-white/60 tracking-[0.04em]">
           Megaworld Corporation · Pioneering Live-Work-Play-Learn Townships Since 1989
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          {isAuthenticated && (
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className={`rounded-full bg-white/10 ring-1 ring-white/20 text-white px-5 py-2.5 text-[12px] font-medium hover:bg-white/20 cursor-pointer ${SPRING_EASE}`}
-              >
-                Sign Out
-              </button>
-            </form>
-          )}
-          <Link
-            href={ctaHref}
-            onClick={onClose}
-            className={`group inline-flex items-center gap-3 rounded-full bg-[#b5945b] text-white pl-6 pr-2 py-2 text-[13px] font-medium self-start sm:self-auto active:scale-[0.98] ${SPRING_EASE} hover:bg-[#a3834c]`}
+        <Link
+          href={ctaHref}
+          onClick={onClose}
+          className={`group inline-flex items-center gap-3 rounded-full bg-[#b5945b] text-white pl-6 pr-2 py-2 text-[13px] font-medium self-start sm:self-auto active:scale-[0.98] ${SPRING_EASE} hover:bg-[#a3834c]`}
+        >
+          <span>{ctaLabel}</span>
+          <span
+            className={`w-8 h-8 rounded-full bg-white/20 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105`}
           >
-            <span>{ctaLabel}</span>
-            <span
-              className={`w-8 h-8 rounded-full bg-white/20 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105`}
-            >
-              <ArrowGlyph />
-            </span>
-          </Link>
-        </div>
+            <ArrowGlyph />
+          </span>
+        </Link>
       </div>
     </div>
   );
 }
 
 export function PublicHeader() {
-  const { userId, isStaff } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
 
@@ -200,7 +184,6 @@ export function PublicHeader() {
     { label: "Residences", href: "/dashboard" },
     { label: "About", href: "/#featured" },
     { label: "Contact", href: "/support" },
-    ...(isStaff ? [{ label: "Admin", href: "/admin" }] : []),
   ];
 
   const overlayLinks = [
@@ -210,9 +193,6 @@ export function PublicHeader() {
     { eyebrow: "04 · Philosophy", label: "About", href: "/#featured" },
     { eyebrow: "05 · Concierge", label: "Specialist", href: "/support" },
     { eyebrow: "06 · Finance", label: "Payments", href: "/payment" },
-    ...(isStaff
-      ? [{ eyebrow: "07 · Staff Desk", label: "Admin", href: "/admin" }]
-      : []),
   ];
 
   return (
@@ -243,10 +223,10 @@ export function PublicHeader() {
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              href={userId ? "/dashboard" : "/sign-in"}
+              href="/sign-in"
               className={`group inline-flex items-center gap-3 whitespace-nowrap shrink-0 rounded-full bg-[#151b26] text-white pl-5 pr-1.5 py-1.5 text-[13px] font-medium active:scale-[0.98] ${SPRING_EASE} hover:bg-[#232c3d]`}
             >
-              <span>{userId ? "Dashboard" : "Sign In"}</span>
+              <span>Sign In</span>
               <span
                 className={`w-7 h-7 rounded-full bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5`}
               >
@@ -265,9 +245,8 @@ export function PublicHeader() {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         links={overlayLinks}
-        ctaHref={userId ? "/dashboard" : "/sign-in"}
-        ctaLabel={userId ? "Open Customer Portal" : "Enter Customer Portal"}
-        isAuthenticated={Boolean(userId)}
+        ctaHref="/sign-in"
+        ctaLabel="Enter Customer Portal"
       />
     </>
   );
@@ -327,8 +306,7 @@ export type PortalNavKey =
   | "townships"
   | "reservations"
   | "support"
-  | "payments"
-  | "admin";
+  | "payments";
 
 export function PortalHeader({
   active,
@@ -339,7 +317,7 @@ export function PortalHeader({
   showHeart?: boolean;
   showSupportLinks?: boolean;
 }) {
-  const { userId, isStaff, userName, userInitials, savedSlugs } = usePortal();
+  const { userName, userInitials, savedSlugs } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navItems: { key: PortalNavKey; label: string; href: string }[] = [
@@ -353,7 +331,6 @@ export function PortalHeader({
           { key: "payments" as const, label: "Payments", href: "/payment" },
         ]
       : []),
-    ...(isStaff ? [{ key: "admin" as const, label: "Admin", href: "/admin" }] : []),
   ];
 
   const overlayLinks = [
@@ -363,9 +340,6 @@ export function PortalHeader({
     { eyebrow: "04 · Unit Booking", label: "Reservations", href: "/reservations" },
     { eyebrow: "05 · Concierge", label: "Support", href: "/support" },
     { eyebrow: "06 · Finance", label: "Payments", href: "/payment" },
-    ...(isStaff
-      ? [{ eyebrow: "07 · Staff Desk", label: "Admin", href: "/admin" }]
-      : []),
   ];
 
   return (
@@ -418,17 +392,6 @@ export function PortalHeader({
               <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
                 {userName}
               </span>
-              {userId && (
-                <form action={signOutAction}>
-                  <button
-                    type="submit"
-                    title="Sign out"
-                    className={`ml-1 text-[11px] text-[#785921] hover:text-[#151b26] cursor-pointer ${SPRING_EASE}`}
-                  >
-                    Sign out
-                  </button>
-                </form>
-              )}
             </div>
 
             <HamburgerButton
@@ -445,7 +408,6 @@ export function PortalHeader({
         links={overlayLinks}
         ctaHref="/reservations"
         ctaLabel="Continue Reservation"
-        isAuthenticated={Boolean(userId)}
       />
     </>
   );

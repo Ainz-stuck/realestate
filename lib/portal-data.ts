@@ -52,14 +52,13 @@ export interface TownshipItem {
 
 export interface UnitItem {
   id: string;
-  dbId?: string;
   floor: string;
-  type: string;
+  type: "Studio" | "1 Bedroom" | "2 Bedroom";
   areaSqm: number;
   priceDisplay: string;
   priceNumeric: number;
   orientation: string;
-  status: "Available" | "Reserved" | "Sold";
+  status: "Available" | "Sold";
 }
 
 export const PROPERTIES: PropertyItem[] = [
@@ -1163,103 +1162,6 @@ export const FLOOR_08_UNITS: UnitItem[] = [
   { id: "08-12", floor: "08", type: "2 Bedroom", areaSqm: 69, priceDisplay: "SOLD", priceNumeric: 15800000, orientation: "Corner Suite", status: "Sold" },
 ];
 
-export function getSectionTitle(type: PropertyItem["type"]): string {
-  if (type === "House & Lot") return "Phase";
-  if (type === "Commercial") return "Level";
-  return "Floor";
-}
-
-const CONDO_TEMPLATES = [
-  { type: "Studio", areaFactor: 0.45, mult: 0.85, view: "Garden Courtyard" },
-  { type: "1 Bedroom", areaFactor: 0.58, mult: 1.0, view: "Morning Sun" },
-  { type: "1 Bedroom", areaFactor: 0.65, mult: 1.08, view: "Township Plaza" },
-  { type: "2 Bedroom", areaFactor: 0.92, mult: 1.38, view: "Corner Suite" },
-  { type: "2 Bedroom", areaFactor: 1.0, mult: 1.48, view: "Skyline View" },
-  { type: "3 Bedroom", areaFactor: 1.35, mult: 1.85, view: "Panoramic Suite" },
-];
-
-const LOT_TEMPLATES = [
-  { type: "Inner Lot", areaSqm: 280, mult: 1.0, view: "Tree-Lined Avenue" },
-  { type: "Park-Facing Lot", areaSqm: 340, mult: 1.18, view: "Central Park View" },
-  { type: "Inner Lot", areaSqm: 310, mult: 1.08, view: "Garden Trail" },
-  { type: "Corner Lot", areaSqm: 440, mult: 1.42, view: "Boulevard Corner" },
-  { type: "Estate Lot", areaSqm: 520, mult: 1.65, view: "Botanical Ridge" },
-  { type: "Prime Corner Lot", areaSqm: 609, mult: 1.88, view: "Clubhouse Overlook" },
-];
-
-const COMMERCIAL_TEMPLATES = [
-  { type: "Retail Pod", areaSqm: 65, mult: 1.0, view: "Main Promenade" },
-  { type: "Boutique Office", areaSqm: 140, mult: 1.65, view: "Atrium Frontage" },
-  { type: "PEZA Suite", areaSqm: 280, mult: 2.8, view: "East Curtain Wall" },
-  { type: "Corner Office", areaSqm: 420, mult: 3.9, view: "Civic Avenue Corner" },
-];
-
-export function getDefaultUnitsForProperty(prop: PropertyItem): UnitItem[] {
-  const basePrice = prop.startingPriceValue * 1_000_000;
-  if (prop.type === "House & Lot") {
-    return ["Phase 1", "Phase 2"].flatMap((phase, pIdx) =>
-      LOT_TEMPLATES.map((tpl, idx) => {
-        const lotNum = String(pIdx * 6 + idx + 1).padStart(2, "0");
-        const millions = Math.round(((basePrice * tpl.mult) / 1_000_000) * 10) / 10;
-        const isSold = (idx + pIdx) % 5 === 4;
-        return {
-          id: `B${pIdx + 1}-L${lotNum}`,
-          floor: phase,
-          type: tpl.type,
-          areaSqm: tpl.areaSqm,
-          priceNumeric: Math.round(millions * 1_000_000),
-          priceDisplay: isSold ? "SOLD" : `₱${millions.toFixed(1)}M`,
-          orientation: tpl.view,
-          status: isSold ? "Sold" : "Available",
-        };
-      })
-    );
-  }
-
-  if (prop.type === "Commercial") {
-    return ["GF", "05F", "10F"].flatMap((lvl, lIdx) =>
-      COMMERCIAL_TEMPLATES.map((tpl, idx) => {
-        const suiteNum = String(idx + 1).padStart(2, "0");
-        const millions =
-          Math.round(((basePrice * (tpl.mult + lIdx * 0.12)) / 1_000_000) * 10) / 10;
-        const isSold = idx + lIdx === 5;
-        return {
-          id: `${lvl}-${suiteNum}`,
-          floor: lvl,
-          type: tpl.type,
-          areaSqm: tpl.areaSqm,
-          priceNumeric: Math.round(millions * 1_000_000),
-          priceDisplay: isSold ? "SOLD" : `₱${millions.toFixed(1)}M`,
-          orientation: tpl.view,
-          status: isSold ? "Sold" : "Available",
-        };
-      })
-    );
-  }
-
-  const baseArea = prop.slug === "the-albany" ? 135 : 68;
-  const list = prop.slug === "the-albany" ? CONDO_TEMPLATES.slice(2) : CONDO_TEMPLATES;
-  return ["06", "08", "10", "12"].flatMap((fl, fIdx) =>
-    list.map((tpl, idx) => {
-      const unitNo = String(idx + 1).padStart(2, "0");
-      const areaSqm = Math.round(baseArea * tpl.areaFactor);
-      const millions =
-        Math.round(((basePrice * (tpl.mult + fIdx * 0.04)) / 1_000_000) * 10) / 10;
-      const isSold = (idx + fIdx) % 5 === 4;
-      return {
-        id: `${fl}-${unitNo}`,
-        floor: fl,
-        type: tpl.type,
-        areaSqm,
-        priceNumeric: Math.round(millions * 1_000_000),
-        priceDisplay: isSold ? "SOLD" : `₱${millions.toFixed(1)}M`,
-        orientation: tpl.view,
-        status: isSold ? "Sold" : "Available",
-      };
-    })
-  );
-}
-
 export function getUnitsForFloor(floor: string): UnitItem[] {
   if (floor === "08") return FLOOR_08_UNITS;
   const floorOffset = (parseInt(floor, 10) - 8) * 0.15;
@@ -1279,20 +1181,6 @@ export function getUnitsForFloor(floor: string): UnitItem[] {
       priceDisplay: isSold ? "SOLD" : `₱${adjustedMillions.toFixed(1)}M`,
     };
   });
-}
-
-export function parsePaymentAmount(raw: string): number | null {
-  const cleaned = raw.replace(/[₱,\s]/g, "").trim();
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
-  const value = Number(cleaned);
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-
-export function normalizePhilippineMobile(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return "";
-  if (trimmed.startsWith("+63")) return trimmed;
-  return `+63 ${trimmed.replace(/^0+/, "")}`;
 }
 
 export const RESERVATION_FEE = 100_000;
