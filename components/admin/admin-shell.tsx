@@ -5,9 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { SPRING_EASE } from "@/components/luxury-primitives";
+import { SPRING_EASE, ArrowGlyph } from "@/components/luxury-primitives";
 import {
-  ArrowUpRight,
   Buildings,
   CalendarBlank,
   ChartBar,
@@ -17,7 +16,6 @@ import {
   GearSix,
   GridFour,
   HouseLine,
-  List,
   SignOut,
   UsersThree,
   X,
@@ -167,10 +165,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#151b26] text-white">
-      <div className="px-6 py-6 border-b border-white/10 flex items-center justify-between">
-        <Link href="/admin" className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-full bg-white/10 ring-1 ring-[#d4bc8b]/40 flex items-center justify-center shrink-0">
+    <div className="flex flex-col h-full bg-[#151b26] text-white border-r border-white/[0.07]">
+      <div className="px-6 py-6 border-b border-white/[0.08] flex items-center justify-between">
+        <Link href="/admin" className="flex items-center gap-3 group">
+          <div
+            className={`h-9 w-9 rounded-full bg-white/[0.08] ring-1 ring-[#d4bc8b]/45 flex items-center justify-center shrink-0 ${SPRING_EASE} group-hover:scale-105`}
+          >
             <span className="font-display italic font-semibold text-[18px] text-[#d4bc8b] leading-none">
               M
             </span>
@@ -188,28 +188,29 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
-          className="lg:hidden w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+          className={`lg:hidden w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer ${SPRING_EASE}`}
         >
           <X size={16} weight="light" />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3.5 py-5 space-y-6">
+      <nav className="flex-1 overflow-y-auto px-3.5 py-6 space-y-6">
         <div>
-          <p className="px-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45 mb-2">
+          <p className="px-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45 mb-2.5">
             Operations Desk
           </p>
           <div className="space-y-1">
-            {deskNav.map((item) => {
+            {deskNav.map((item, idx) => {
               const active = isNavActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
+                  style={{ transitionDelay: mobileOpen ? `${idx * 40}ms` : "0ms" }}
                   className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] ${SPRING_EASE} ${
                     active
-                      ? "bg-[#b5945b] text-white font-medium"
+                      ? "bg-[#b5945b] text-white font-medium ring-1 ring-[#d4bc8b]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
                       : "text-white/70 hover:text-white hover:bg-white/[0.06]"
                   }`}
                 >
@@ -217,16 +218,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     {item.icon}
                     <span className="truncate">{item.label}</span>
                   </span>
-                  {item.badge !== undefined && item.badge > 0 && (
+                  {item.badge !== undefined && item.badge > 0 ? (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         active
-                          ? "bg-white/20 text-white"
+                          ? "bg-white/25 text-white"
                           : "bg-[#b5945b] text-white"
                       }`}
                     >
                       {item.badge}
                     </span>
+                  ) : (
+                    active && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/90 shrink-0" />
+                    )
                   )}
                 </Link>
               );
@@ -236,25 +241,33 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         {isAdmin && (
           <div>
-            <p className="px-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45 mb-2">
+            <p className="px-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45 mb-2.5">
               Customer Portal Control
             </p>
             <div className="space-y-1">
-              {controlNav.map((item) => {
+              {controlNav.map((item, idx) => {
                 const active = isNavActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] ${SPRING_EASE} ${
+                    style={{
+                      transitionDelay: mobileOpen ? `${(idx + 4) * 35}ms` : "0ms",
+                    }}
+                    className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] ${SPRING_EASE} ${
                       active
-                        ? "bg-[#b5945b] text-white font-medium"
+                        ? "bg-[#b5945b] text-white font-medium ring-1 ring-[#d4bc8b]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
                         : "text-white/70 hover:text-white hover:bg-white/[0.06]"
                     }`}
                   >
-                    {item.icon}
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex items-center gap-3 min-w-0">
+                      {item.icon}
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {active && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/90 shrink-0" />
+                    )}
                   </Link>
                 );
               })}
@@ -263,8 +276,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         )}
       </nav>
 
-      <div className="p-4 border-t border-white/10 space-y-2.5">
-        <div className="flex items-center gap-2.5 px-2 py-1.5">
+      <div className="p-4 border-t border-white/[0.08] space-y-2.5">
+        <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]">
           <div className="h-8 w-8 rounded-full bg-[#e8dcc4] text-[#151b26] flex items-center justify-center text-[11px] font-semibold shrink-0">
             {userInitials}
           </div>
@@ -281,7 +294,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void handleSignOut()}
-          className={`w-full flex items-center justify-center gap-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] py-2 text-[12px] text-white/85 cursor-pointer ${SPRING_EASE}`}
+          className={`w-full flex items-center justify-center gap-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] active:scale-[0.98] py-2 text-[12px] text-white/85 cursor-pointer ${SPRING_EASE}`}
         >
           <SignOut size={15} weight="light" />
           <span>Sign Out</span>
@@ -302,9 +315,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-[#0e131b]/65 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#0e131b]/70 backdrop-blur-3xl"
           />
-          <aside className="relative z-10 w-[272px] h-full shadow-2xl">
+          <aside className="relative z-10 w-[276px] h-full shadow-2xl">
             {sidebarContent}
           </aside>
         </div>
@@ -312,51 +325,68 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 bg-[#fdfbf7]/90 backdrop-blur-xl border-b border-[#151b26]/[0.08] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open admin navigation"
-              className="lg:hidden w-9 h-9 rounded-full bg-[#151b26]/[0.05] flex items-center justify-center text-[#151b26] cursor-pointer"
-            >
-              <List size={18} weight="light" />
-            </button>
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#785921]">
-              Megaworld Operations · {isAdmin ? "Super Admin" : "Property Agent"}
-            </p>
-          </div>
+        {/* Detached Fluid Island Command Bar */}
+        <header className="sticky top-4 z-30 mx-4 sm:mx-8 mt-4 mb-2">
+          <div className="max-w-[1380px] mx-auto rounded-full bg-white/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-24px_rgba(21,27,38,0.12)] px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileOpen((prev) => !prev)}
+                aria-label={mobileOpen ? "Close admin navigation" : "Open admin navigation"}
+                aria-expanded={mobileOpen}
+                className={`lg:hidden relative w-9 h-9 rounded-full bg-[#151b26]/[0.05] hover:bg-[#151b26]/[0.09] flex items-center justify-center text-[#151b26] cursor-pointer shrink-0 ${SPRING_EASE}`}
+              >
+                <span
+                  className={`absolute w-4 h-[1.25px] bg-current ${SPRING_EASE} ${
+                    mobileOpen ? "rotate-45 translate-y-0" : "-translate-y-[3px]"
+                  }`}
+                />
+                <span
+                  className={`absolute w-4 h-[1.25px] bg-current ${SPRING_EASE} ${
+                    mobileOpen ? "-rotate-45 translate-y-0" : "translate-y-[3px]"
+                  }`}
+                />
+              </button>
+              <p className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#785921] truncate">
+                Megaworld Operations · {isAdmin ? "Super Admin" : "Property Agent"}
+              </p>
+            </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              disabled={togglingOnline}
-              onClick={() => void handleToggleOnline()}
-              className={`rounded-full px-3.5 py-1.5 inline-flex items-center gap-2 text-[12px] font-medium ring-1 cursor-pointer whitespace-nowrap ${SPRING_EASE} ${
-                agentOnline
-                  ? "bg-[#eef4ee] ring-[#5b6d5b]/30 text-[#5b6d5b]"
-                  : "bg-white ring-[#151b26]/12 text-[#5b6472]"
-              }`}
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  agentOnline ? "bg-[#5b6d5b]" : "bg-[#b5945b]"
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={togglingOnline}
+                onClick={() => void handleToggleOnline()}
+                className={`rounded-full px-3.5 py-1.5 inline-flex items-center gap-2 text-[12px] font-medium ring-1 cursor-pointer whitespace-nowrap active:scale-[0.98] ${SPRING_EASE} ${
+                  agentOnline
+                    ? "bg-[#eef4ee] ring-[#5b6d5b]/30 text-[#3f573f]"
+                    : "bg-[#fdfbf7] ring-[#151b26]/12 text-[#5b6472]"
                 }`}
-              />
-              <span>{agentOnline ? "Desk Online" : "Desk Away"}</span>
-            </button>
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    agentOnline ? "bg-[#5b6d5b]" : "bg-[#b5945b]"
+                  }`}
+                />
+                <span>{agentOnline ? "Desk Online" : "Desk Away"}</span>
+              </button>
 
-            <Link
-              href="/"
-              className={`inline-flex items-center gap-1.5 rounded-full bg-white ring-1 ring-[#151b26]/12 hover:ring-[#151b26] px-3.5 py-1.5 text-[12px] font-medium text-[#151b26] whitespace-nowrap ${SPRING_EASE}`}
-            >
-              <span>Customer Site</span>
-              <ArrowUpRight size={14} weight="light" />
-            </Link>
+              <Link
+                href="/"
+                className={`group hidden sm:inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/12 hover:ring-[#151b26] pl-4 pr-1.5 py-1 text-[12px] font-medium text-[#151b26] whitespace-nowrap active:scale-[0.98] ${SPRING_EASE}`}
+              >
+                <span>Customer Site</span>
+                <span
+                  className={`w-6 h-6 rounded-full bg-[#151b26] text-white flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5`}
+                >
+                  <ArrowGlyph />
+                </span>
+              </Link>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8 max-w-[1380px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-8 pt-6 pb-16 sm:pt-10 sm:pb-24 max-w-[1380px] w-full mx-auto">
           {authLoading ? (
             <div className="py-20 text-center text-[14px] text-[#5b6472]">
               Loading staff workspace...
