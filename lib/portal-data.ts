@@ -20,8 +20,6 @@ export interface PropertyItem {
   catalogImage: string;
   heroImage: string;
   summaryImage: string;
-  reviewImage: string;
-  confirmImage: string;
   amenities: { icon: string; name: string }[];
 }
 
@@ -89,8 +87,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-mckinley-hill.webp",
     heroImage: "/assets/mw-mckinley-hill.webp",
     summaryImage: "/assets/9b26aec2201e946a.png",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Swimming Pool" },
       { icon: "◫", name: "Fitness Center" },
@@ -127,8 +123,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-the-albany.webp",
     heroImage: "/assets/mw-the-albany.webp",
     summaryImage: "/assets/mw-the-albany.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Heated Infinity Pool" },
       { icon: "◫", name: "Private Fitness Studio" },
@@ -165,8 +159,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-uptown-modern.webp",
     heroImage: "/assets/mw-uptown-modern.webp",
     summaryImage: "/assets/mw-uptown-modern.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Lap Pool & Jacuzzi" },
       { icon: "◫", name: "Co-Working Library" },
@@ -203,8 +195,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-arcovia-palazzo.webp",
     heroImage: "/assets/mw-arcovia-palazzo.webp",
     summaryImage: "/assets/mw-arcovia-palazzo.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Horizon Pool" },
       { icon: "◫", name: "Wellness Gym" },
@@ -241,8 +231,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-18-avenue.webp",
     heroImage: "/assets/mw-18-avenue.webp",
     summaryImage: "/assets/mw-18-avenue.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Outdoor Lap Pool" },
       { icon: "◫", name: "Fitness Center" },
@@ -279,8 +267,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-eastwood-city.webp",
     heroImage: "/assets/mw-eastwood-city.webp",
     summaryImage: "/assets/92e87c5b8cfebae3.png",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Horizon Lap Pool" },
       { icon: "◫", name: "Fitness & Aerobic Center" },
@@ -317,8 +303,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-saint-marcel.webp",
     heroImage: "/assets/mw-saint-marcel.webp",
     summaryImage: "/assets/mw-saint-marcel.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Pool Deck & Sun Loungers" },
       { icon: "◫", name: "Fitness Room" },
@@ -355,8 +339,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-firenze-iloilo.webp",
     heroImage: "/assets/mw-firenze-iloilo.webp",
     summaryImage: "/assets/mw-firenze-iloilo.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Lap Pool & Pool Deck" },
       { icon: "◫", name: "Fitness Studio" },
@@ -393,8 +375,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-costavida-mactan.webp",
     heroImage: "/assets/mw-costavida-mactan.webp",
     summaryImage: "/assets/mw-costavida-mactan.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Coastal Resort Pool" },
       { icon: "◫", name: "Wellness Clinic & Lounge" },
@@ -431,8 +411,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-herald-parksuites.webp",
     heroImage: "/assets/mw-herald-parksuites.webp",
     summaryImage: "/assets/mw-herald-parksuites.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Kiddie & Lap Pool" },
       { icon: "◫", name: "Reading Nook & Gym" },
@@ -469,8 +447,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-maple-village.webp",
     heroImage: "/assets/mw-maple-village.webp",
     summaryImage: "/assets/mw-maple-village.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Village Clubhouse Pool" },
       { icon: "◫", name: "Multi-Purpose Pavilion" },
@@ -507,8 +483,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-arden-village.webp",
     heroImage: "/assets/mw-arden-village.webp",
     summaryImage: "/assets/mw-arden-village.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Botanical Clubhouse Pool" },
       { icon: "◫", name: "Fitness Pavilion" },
@@ -545,8 +519,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-10-west-campus.webp",
     heroImage: "/assets/mw-10-west-campus.webp",
     summaryImage: "/assets/mw-10-west-campus.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Gold LEED Certified" },
       { icon: "◫", name: "PEZA Zone Accreditation" },
@@ -583,8 +555,6 @@ export const PROPERTIES: PropertyItem[] = [
     catalogImage: "/assets/mw-one-pasudeco.webp",
     heroImage: "/assets/mw-one-pasudeco.webp",
     summaryImage: "/assets/mw-one-pasudeco.webp",
-    reviewImage: "/assets/23860cfa433e4491.png",
-    confirmImage: "/assets/2afeedf0971022bd.png",
     amenities: [
       { icon: "◇", name: "Redundant Fiber Optics" },
       { icon: "◫", name: "Flexible Office Floorplates" },
@@ -1251,4 +1221,15 @@ export function calculateFinancing(priceNumeric: number): FinancingBreakdown {
 
 export function formatPeso(amount: number): string {
   return `₱${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+export function formatDisplayDate(iso: string): string {
+  if (!iso) return "September 12, 2026";
+  const parsed = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 }

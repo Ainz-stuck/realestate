@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DarkFooter, PublicHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
 import {
   ArrowGlyph,
   BezelCard,
@@ -15,69 +16,49 @@ import {
   SPRING_EASE,
 } from "@/components/luxury-primitives";
 
-const FEATURED_HOME_CARDS = [
-  {
-    slug: "the-albany",
-    location: "McKinley West · Taguig City",
-    name: "The Albany",
-    description:
-      "Ultra-low-density 64 smart-home suites featuring private keycard elevator lobbies beside Forbes Park and Manila Polo Club.",
-    image: "/assets/mw-the-albany.webp",
-    spanClass: "lg:col-span-7",
-    imageHeight: "h-[320px] lg:h-[400px]",
-  },
-  {
-    slug: "arcovia-palazzo",
-    location: "ArcoVia City · Pasig City",
-    name: "ArcoVia Palazzo",
-    description:
-      "Neo-Classical residential towers inside 12.4-hectare ArcoVia City bordered by landscaped C-5 green promenades.",
-    image: "/assets/mw-arcovia-palazzo.webp",
-    spanClass: "lg:col-span-5",
-    imageHeight: "h-[280px] lg:h-[300px]",
-  },
-  {
-    slug: "arden-botanical-village",
-    location: "Trece Martires, Cavite",
-    name: "Arden Botanical Village",
-    description:
-      "An 18-hectare eco-botanical village offering 329 residential lots ranging from 280 to 609 sqm across sculpted flower gardens.",
-    image: "/assets/mw-arden-village.webp",
-    spanClass: "lg:col-span-12",
-    imageHeight: "h-[280px] lg:h-[340px]",
-  },
-];
+const FEATURED_HOME_SLOTS = [
+  { slug: "the-albany", spanClass: "lg:col-span-7", imageHeight: "h-[320px] lg:h-[400px]" },
+  { slug: "arcovia-palazzo", spanClass: "lg:col-span-5", imageHeight: "h-[280px] lg:h-[300px]" },
+  { slug: "arden-botanical-village", spanClass: "lg:col-span-12", imageHeight: "h-[280px] lg:h-[340px]" },
+] as const;
 
-const HOME_TOWNSHIP_CARDS = [
-  {
-    slug: "eastwood-city",
-    location: "Libis · Quezon City",
-    name: "Eastwood City",
-    description:
-      "Megaworld's 18.5-hectare pioneering integrated township and the Philippines' first cyberpark.",
-    image: "/assets/mw-eastwood-city.webp",
-    spanClass: "lg:col-span-7 lg:row-span-2",
-    minHeightClass: "min-h-[340px] lg:min-h-[524px]",
-  },
-  {
-    slug: "uptown-bonifacio",
-    location: "Fort Bonifacio · Taguig City",
-    name: "Uptown Bonifacio",
-    description: "15.4-hectare cosmopolitan flagship in northern BGC.",
-    image: "/assets/mw-uptown-bonifacio.webp",
-    spanClass: "lg:col-span-5",
-    minHeightClass: "min-h-[250px]",
-  },
-  {
-    slug: "iloilo-business-park",
-    location: "Mandurriao · Iloilo City",
-    name: "Iloilo Business Park",
-    description: "72-hectare award-winning regional CBD anchored by Festive Walk.",
-    image: "/assets/mw-iloilo-business-park.jpg",
-    spanClass: "lg:col-span-5",
-    minHeightClass: "min-h-[250px]",
-  },
-];
+const FEATURED_HOME_CARDS = FEATURED_HOME_SLOTS.flatMap((slot) => {
+  const prop = PROPERTIES.find((p) => p.slug === slot.slug);
+  if (!prop) return [];
+  return [
+    {
+      slug: prop.slug,
+      location: prop.location,
+      name: prop.name,
+      description: prop.description,
+      image: prop.catalogImage,
+      spanClass: slot.spanClass,
+      imageHeight: slot.imageHeight,
+    },
+  ];
+});
+
+const HOME_TOWNSHIP_SLOTS = [
+  { slug: "eastwood-city", spanClass: "lg:col-span-7 lg:row-span-2", minHeightClass: "min-h-[340px] lg:min-h-[524px]" },
+  { slug: "uptown-bonifacio", spanClass: "lg:col-span-5", minHeightClass: "min-h-[250px]" },
+  { slug: "iloilo-business-park", spanClass: "lg:col-span-5", minHeightClass: "min-h-[250px]" },
+] as const;
+
+const HOME_TOWNSHIP_CARDS = HOME_TOWNSHIP_SLOTS.flatMap((slot) => {
+  const town = TOWNSHIPS.find((t) => t.slug === slot.slug);
+  if (!town) return [];
+  return [
+    {
+      slug: town.slug,
+      location: town.location,
+      name: town.name,
+      description: town.description,
+      image: town.bentoImage,
+      spanClass: slot.spanClass,
+      minHeightClass: slot.minHeightClass,
+    },
+  ];
+});
 
 export default function HomePage() {
   const router = useRouter();

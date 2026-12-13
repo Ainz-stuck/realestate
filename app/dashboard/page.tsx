@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES } from "@/lib/portal-data";
+import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
 import {
   ArrowGlyph,
   BezelCard,
@@ -47,32 +47,25 @@ const RECOMMENDED = RECOMMENDED_SLOTS.flatMap(({ slug, spanClass }) => {
   ];
 });
 
-const POPULAR_TOWNSHIPS = [
-  {
-    slug: "eastwood-city",
-    location: "Quezon City · 18.5 ha",
-    name: "Eastwood City",
-    image: "/assets/mw-eastwood-city.webp",
-  },
-  {
-    slug: "uptown-bonifacio",
-    location: "Taguig City · 15.4 ha",
-    name: "Uptown Bonifacio",
-    image: "/assets/mw-uptown-bonifacio.webp",
-  },
-  {
-    slug: "iloilo-business-park",
-    location: "Iloilo City · 72 ha",
-    name: "Iloilo Business Park",
-    image: "/assets/mw-iloilo-business-park.jpg",
-  },
-  {
-    slug: "capital-town",
-    location: "San Fernando · 35.6 ha",
-    name: "Capital Town",
-    image: "/assets/mw-capital-town.webp",
-  },
-];
+const POPULAR_TOWNSHIP_SLUGS = [
+  "eastwood-city",
+  "uptown-bonifacio",
+  "iloilo-business-park",
+  "capital-town",
+] as const;
+
+const POPULAR_TOWNSHIPS = POPULAR_TOWNSHIP_SLUGS.flatMap((slug) => {
+  const town = TOWNSHIPS.find((t) => t.slug === slug);
+  if (!town) return [];
+  return [
+    {
+      slug: town.slug,
+      location: town.location,
+      name: town.name,
+      image: town.dashboardImage,
+    },
+  ];
+});
 
 export default function DashboardPage() {
   const router = useRouter();

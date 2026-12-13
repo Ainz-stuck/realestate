@@ -63,7 +63,7 @@ export default function RegisterPage() {
       return;
     }
     setFormError("");
-    const normalizedMobile = mobile.trim().replace(/^(\+?63|0)/, "").trim();
+    const normalizedMobile = mobile.trim().replace(/^(\+?63\s*)?0?/, "").trim();
     setUserProfile(firstName, lastName);
     updateReservationForm({
       email: email.trim(),

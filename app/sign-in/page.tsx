@@ -17,9 +17,16 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [resetNotice, setResetNotice] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || !password.trim()) {
+      setFormError("Please enter both your email address and password.");
+      return;
+    }
+    setFormError("");
     router.push("/dashboard");
   };
 
@@ -101,10 +108,15 @@ export default function SignInPage() {
                   </label>
                   <input
                     id="signin-email"
+                    name="email"
                     type="email"
+                    required
                     autoComplete="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setFormError("");
+                    }}
                     placeholder="Enter your email address"
                     className="w-full h-[54px] px-4 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[14px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
                   />
@@ -120,10 +132,15 @@ export default function SignInPage() {
                   <div className="relative">
                     <input
                       id="signin-password"
+                      name="password"
                       type={showPassword ? "text" : "password"}
+                      required
                       autoComplete="current-password"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setFormError("");
+                      }}
                       placeholder="Enter your password"
                       className="w-full h-[54px] pl-4 pr-12 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[14px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
                     />
@@ -150,12 +167,35 @@ export default function SignInPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => router.push("/register")}
+                    onClick={() => setResetNotice((prev) => !prev)}
                     className="font-medium text-[#785921] hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
                 </div>
+
+                {resetNotice && (
+                  <p className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/25 px-4 py-3 text-[12px] text-[#5b6472]">
+                    To reset portal access, contact Megaworld Customer Service at{" "}
+                    <span className="font-medium text-[#151b26]">
+                      customerservice@megaworldcorp.com
+                    </span>{" "}
+                    or{" "}
+                    <span className="font-medium text-[#151b26]">
+                      +63 (02) 8888-6342
+                    </span>
+                    .
+                  </p>
+                )}
+
+                {formError && (
+                  <p
+                    role="alert"
+                    className="text-[12px] font-medium text-[#9f2f2f]"
+                  >
+                    {formError}
+                  </p>
+                )}
 
                 <div className="pt-2">
                   <MagneticButton type="submit" variant="primary" className="w-full">

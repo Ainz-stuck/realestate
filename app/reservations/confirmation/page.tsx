@@ -2,24 +2,17 @@
 
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
+import {
+  RESERVATION_FEE,
+  formatDisplayDate,
+  formatPeso,
+} from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
   MagneticLink,
   Reveal,
 } from "@/components/luxury-primitives";
-
-function formatDisplayDate(iso: string): string {
-  if (!iso) return "September 12, 2026";
-  const parsed = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 const NEXT_STEPS = [
   {
@@ -90,14 +83,14 @@ export default function ReservationConfirmationPage() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
               <div className="w-[170px] h-[115px] rounded-2xl overflow-hidden shrink-0">
                 <img
-                  src={selectedProperty.confirmImage}
+                  src={selectedProperty.catalogImage}
                   alt={selectedProperty.name}
                   className="w-full h-full object-cover"
                 />
               </div>
               <div>
                 <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-1">
-                  McKinley West · Taguig
+                  {selectedProperty.location}
                 </p>
                 <p className="font-display text-[28px] leading-[1.1] text-[#151b26] mb-1.5">
                   {selectedProperty.name}

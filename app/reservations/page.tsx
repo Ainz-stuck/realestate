@@ -78,7 +78,7 @@ export default function ReservationsPage() {
         <Reveal>
           <div className="mb-10">
             <EyebrowPill className="mb-4">
-              {selectedProperty.name} · McKinley West
+              {selectedProperty.name} · {selectedProperty.cityTag}
             </EyebrowPill>
             <h1 className="font-display text-[40px] sm:text-[50px] leading-[1.06] text-[#151b26] mb-2">
               Select your <span className="italic text-[#785921]">unit.</span>
