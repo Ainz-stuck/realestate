@@ -199,10 +199,14 @@ function InquiriesDeskInner() {
   ) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    await supabase
+    const { error } = await supabase
       .from("support_threads")
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq("id", threadId);
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
     await loadThreads();
   };
 
@@ -297,7 +301,7 @@ function InquiriesDeskInner() {
       }
       setTab("mine");
     } else {
-      await supabase
+      const { error: threadErr } = await supabase
         .from("support_threads")
         .update({
           status: "Open",
@@ -305,9 +309,14 @@ function InquiriesDeskInner() {
           updated_at: nowIso,
         })
         .eq("id", activeThread.id);
+      if (threadErr) {
+        setSending(false);
+        setNotice(`Unable to update thread: ${threadErr.message}`);
+        return;
+      }
     }
 
-    await supabase.from("support_messages").insert({
+    const { error: msgErr } = await supabase.from("support_messages").insert({
       thread_id: activeThread.id,
       sender_id: authUser.id,
       sender_role: "agent",
@@ -317,6 +326,12 @@ function InquiriesDeskInner() {
       attachment_name: attachment?.filename ?? null,
       attachment_size: attachment?.size ?? null,
     });
+
+    if (msgErr) {
+      setSending(false);
+      setNotice(`Reply failed to send: ${msgErr.message}`);
+      return;
+    }
 
     setDraft("");
     setAttachment(null);

@@ -462,6 +462,51 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             ...prev.filter((u) => u.property_slug !== propertySlug),
             ...rows,
           ]);
+          if (rows.length > 0) {
+            const toUnitItem = (row: LiveUnitRow, fallbackFloor: string): UnitItem => {
+              const priceNumeric = Number(row.price_numeric) || 0;
+              const status: UnitItem["status"] =
+                row.status === "Available"
+                  ? "Available"
+                  : row.status === "Reserved"
+                  ? "Reserved"
+                  : "Sold";
+              return {
+                uuid: row.id,
+                id: row.unit_code,
+                floor: row.unit_code.split("-")[0] || fallbackFloor,
+                type: row.unit_type,
+                areaSqm: Number(row.area_sqm) || 50,
+                priceNumeric,
+                priceDisplay:
+                  status === "Sold"
+                    ? "SOLD"
+                    : priceNumeric >= 1_000_000
+                    ? `₱${(priceNumeric / 1_000_000).toFixed(1)}M`
+                    : `₱${Math.round(priceNumeric).toLocaleString("en-US")}`,
+                orientation: row.orientation || "City View",
+                status,
+              };
+            };
+            setPortalState((prev) => {
+              if (prev.selectedPropertySlug !== propertySlug) return prev;
+              const matched = rows.find((r) => r.unit_code === prev.selectedUnit.id);
+              if (matched && matched.status === "Available") {
+                return {
+                  ...prev,
+                  selectedUnit: toUnitItem(matched, prev.selectedUnit.floor),
+                };
+              }
+              const firstAvailable = rows.find((r) => r.status === "Available");
+              if (firstAvailable) {
+                return {
+                  ...prev,
+                  selectedUnit: toUnitItem(firstAvailable, prev.selectedUnit.floor),
+                };
+              }
+              return prev;
+            });
+          }
           return rows;
         }
       } catch {
@@ -1314,6 +1359,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
         if (!thread?.id) return;
 
+        const persistedAttachment = !file || uploadedPath !== null;
+
         // Automated Concierge greeting is inserted by Postgres trigger trg_support_message_greeting on first message
         await supabase.from("support_messages").insert({
           thread_id: thread.id,
@@ -1322,8 +1369,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           sender_name: userName,
           body: bodyText,
           attachment_path: uploadedPath,
-          attachment_name: attachment?.filename ?? null,
-          attachment_size: attachment?.size ?? null,
+          attachment_name: persistedAttachment ? attachment?.filename ?? null : null,
+          attachment_size: persistedAttachment ? attachment?.size ?? null : null,
         });
       } catch {
         // Optimistic message remains visible

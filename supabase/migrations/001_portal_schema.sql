@@ -706,3 +706,38 @@ values
   ('support-attachments', 'support-attachments', false, 10485760),
   ('portal-media', 'portal-media', true, 5242880)
 on conflict (id) do nothing;
+
+create policy "Buyers upload payment proofs" on storage.objects for insert to authenticated
+  with check (bucket_id = 'payment-proofs' and (auth.uid())::text = (storage.foldername(name))[1]);
+create policy "Buyers and staff read payment proofs" on storage.objects for select to authenticated
+  using (
+    bucket_id = 'payment-proofs'
+    and (
+      public.current_user_role() = 'admin'
+      or (
+        (auth.uid())::text = (storage.foldername(name))[1]
+        and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_active = true)
+      )
+    )
+  );
+
+create policy "Buyers and staff upload support attachments" on storage.objects for insert to authenticated
+  with check (bucket_id = 'support-attachments' and ((auth.uid())::text = (storage.foldername(name))[1] or public.is_staff()));
+create policy "Buyers and staff read support attachments" on storage.objects for select to authenticated
+  using (
+    bucket_id = 'support-attachments'
+    and (
+      public.is_staff()
+      or (
+        (auth.uid())::text = (storage.foldername(name))[1]
+        and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_active = true)
+      )
+    )
+  );
+
+create policy portal_media_public_read on storage.objects for select to public
+  using (bucket_id = 'portal-media');
+create policy portal_media_admin_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'portal-media' and public.current_user_role() = 'admin');
+create policy portal_media_admin_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'portal-media' and public.current_user_role() = 'admin');

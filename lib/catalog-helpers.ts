@@ -193,11 +193,17 @@ export function validateStorageAccess(params: {
   if (!PRIVATE_STORAGE_BUCKETS.has(params.bucket)) {
     return { allowed: false, error: "Invalid storage bucket." };
   }
+  if (!params.isActive) {
+    return { allowed: false, error: "Account is inactive." };
+  }
   const clean = params.path.trim();
   if (!clean || clean.startsWith("/") || clean.includes("..") || clean.includes("\\")) {
     return { allowed: false, error: "Invalid file path." };
   }
-  if (params.isActive && (params.role === "admin" || params.role === "agent")) {
+  if (params.role === "admin") {
+    return { allowed: true };
+  }
+  if (params.role === "agent" && params.bucket === "support-attachments") {
     return { allowed: true };
   }
   if (clean.startsWith(`${params.userId}/`)) {

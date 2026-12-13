@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { BrandLogo } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { calculateFinancing, formatPeso } from "@/lib/portal-data";
+import { FileText } from "@/components/portal-icons";
 import {
   BezelCard,
   MagneticButton,
@@ -50,6 +52,26 @@ export default function PaymentReceiptPage() {
   ];
 
   const paymentStatus = paymentRecord.status || "Pending Verification";
+  const [proofError, setProofError] = useState("");
+
+  const handleViewProof = async () => {
+    if (!paymentRecord.proofPath) return;
+    setProofError("");
+    const res = await fetch("/api/storage/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bucket: "payment-proofs",
+        path: paymentRecord.proofPath,
+      }),
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.url) {
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } else {
+      setProofError(json?.error ?? "Unable to open uploaded proof.");
+    }
+  };
 
   return (
     <div className="min-h-[100dvh] bg-[#fdfbf7] py-12 px-4 sm:px-8">
@@ -246,6 +268,24 @@ export default function PaymentReceiptPage() {
                       {paymentRecord.referenceNo}
                     </span>
                   </div>
+                  {paymentRecord.proofPath && (
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="text-[#5b6472]">Payment Proof</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleViewProof()}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#f8f4ec] hover:bg-[#151b26] hover:text-white px-3 py-1 text-[11px] font-medium text-[#785921] cursor-pointer no-print"
+                      >
+                        <FileText size={13} weight="light" />
+                        <span>{paymentRecord.proofName || "View Proof"}</span>
+                      </button>
+                    </div>
+                  )}
+                  {proofError && (
+                    <p role="alert" className="text-[11px] text-[#9f2f2f]">
+                      {proofError}
+                    </p>
+                  )}
                 </div>
               </div>
 

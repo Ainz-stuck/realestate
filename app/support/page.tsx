@@ -48,6 +48,7 @@ export default function AgentSupportPage() {
   const [pendingAttachment, setPendingAttachment] =
     useState<ChatAttachment | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState("");
   const [downloadNotice, setDownloadNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -75,6 +76,12 @@ export default function AgentSupportPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Attachment must be 10 MB or smaller.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setUploadError("");
     setPendingFile(file);
     setPendingAttachment({
       filename: file.name,
@@ -239,6 +246,12 @@ export default function AgentSupportPage() {
                     </button>
                   ))}
                 </div>
+
+                {uploadError && (
+                  <p role="alert" className="text-[12px] font-medium text-[#9f2f2f]">
+                    {uploadError}
+                  </p>
+                )}
 
                 {pendingAttachment && (
                   <div className="inline-flex items-center gap-2 rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 pl-3.5 pr-2 py-1.5 text-[12px] text-[#151b26]">
