@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { TOWNSHIPS } from "@/lib/portal-data";
 import { PillarIcon } from "@/components/portal-icons";
 import {
   ArrowGlyph,
@@ -45,10 +44,10 @@ const EXPERIENCE_CARDS: {
 
 function TownshipDetailsInner() {
   const params = useParams<{ slug: string }>();
-  const { setSelectedPropertySlug } = usePortal();
+  const { townships, setSelectedPropertySlug } = usePortal();
 
   const township =
-    TOWNSHIPS.find((t) => t.slug === params.slug) ?? TOWNSHIPS[0];
+    townships.find((t) => t.slug === params.slug) ?? townships[0];
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES } from "@/lib/portal-data";
 import { Heart, MagnifyingGlass, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
@@ -37,6 +36,7 @@ const PAGE_SIZE = 6;
 function PropertiesCatalogInner() {
   const searchParams = useSearchParams();
   const {
+    properties,
     savedSlugs,
     toggleSaved,
     compareSlugs,
@@ -107,7 +107,7 @@ function PropertiesCatalogInner() {
   };
 
   const catalogItems = useMemo(() => {
-    const filtered = PROPERTIES.filter((prop) => {
+    const filtered = properties.filter((prop) => {
       if (appliedQuery.trim()) {
         const q = appliedQuery.toLowerCase();
         const matchesText =
@@ -171,6 +171,7 @@ function PropertiesCatalogInner() {
     }
     return filtered;
   }, [
+    properties,
     appliedQuery,
     selectedTypes,
     selectedLocations,

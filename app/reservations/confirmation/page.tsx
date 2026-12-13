@@ -3,7 +3,6 @@
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import {
-  RESERVATION_FEE,
   formatDisplayDate,
   formatPeso,
 } from "@/lib/portal-data";
@@ -34,8 +33,13 @@ const NEXT_STEPS = [
 ];
 
 export default function ReservationConfirmationPage() {
-  const { selectedProperty, selectedUnit, reservationForm, reservationRef } =
-    usePortal();
+  const {
+    selectedProperty,
+    selectedUnit,
+    reservationForm,
+    reservationRef,
+    portalSettings,
+  } = usePortal();
 
   const firstName = reservationForm.firstName.trim() || "Juan";
 
@@ -140,7 +144,7 @@ export default function ReservationConfirmationPage() {
                   Reservation Fee
                 </p>
                 <p className="font-price text-[#151b26]">
-                  {formatPeso(RESERVATION_FEE)}
+                  {formatPeso(portalSettings.reservationFee)}
                 </p>
               </div>
               <div>

@@ -5,7 +5,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
 import { ArrowGlyph, SPRING_EASE } from "@/components/luxury-primitives";
-import { Heart, SignOut } from "@/components/portal-icons";
+import { Heart, Megaphone, SignOut } from "@/components/portal-icons";
+
+function AnnouncementBar() {
+  const { portalSettings } = usePortal();
+  if (!portalSettings.announcementEnabled || !portalSettings.announcementText.trim()) {
+    return null;
+  }
+  return (
+    <div className="w-full bg-[#151b26] text-white px-4 py-2 text-center text-[12px] tracking-[0.02em] border-b border-white/10">
+      <div className="max-w-[1320px] mx-auto inline-flex items-center justify-center gap-2">
+        <Megaphone size={14} weight="light" className="text-[#d4bc8b] shrink-0" />
+        <span>{portalSettings.announcementText}</span>
+      </div>
+    </div>
+  );
+}
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
   return (
@@ -176,10 +191,18 @@ function FullscreenNavOverlay({
 }
 
 export function PublicHeader() {
-  const { authUser, userName, userInitials, savedSlugs, setShortlistOpen, signOut } =
-    usePortal();
+  const {
+    authUser,
+    userRole,
+    userName,
+    userInitials,
+    savedSlugs,
+    setShortlistOpen,
+    signOut,
+  } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const isStaff = userRole === "admin" || userRole === "agent";
 
   const publicLinks = [
     { label: "Properties", href: "/properties" },
@@ -200,6 +223,7 @@ export function PublicHeader() {
 
   return (
     <>
+      <AnnouncementBar />
       <div className="sticky top-0 pt-5 z-30 w-full px-4 pointer-events-none">
         <header className="pointer-events-auto mx-auto w-fit max-w-full rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-3 sm:gap-8">
           <BrandLogo compact />
@@ -241,6 +265,14 @@ export function PublicHeader() {
 
             {authUser ? (
               <div className="flex items-center gap-1.5">
+                {isStaff && (
+                  <Link
+                    href="/admin"
+                    className={`rounded-full bg-[#b5945b] text-white px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap hover:bg-[#a3834c] ${SPRING_EASE}`}
+                  >
+                    {userRole === "admin" ? "Admin Console" : "Agent Desk"}
+                  </Link>
+                )}
                 <Link
                   href="/dashboard"
                   className={`hidden sm:flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/[0.08] pl-1.5 pr-3.5 py-1 hover:bg-[#151b26]/[0.08] ${SPRING_EASE}`}
@@ -362,6 +394,7 @@ export function PortalHeader({
 }) {
   const {
     authUser,
+    userRole,
     signOut,
     userName,
     userInitials,
@@ -369,6 +402,7 @@ export function PortalHeader({
     setShortlistOpen,
   } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
+  const isStaff = userRole === "admin" || userRole === "agent";
 
   const navItems: { key: PortalNavKey; label: string; href: string }[] = [
     { key: "discover", label: "Discover", href: "/dashboard" },
@@ -394,6 +428,7 @@ export function PortalHeader({
 
   return (
     <>
+      <AnnouncementBar />
       <div className="sticky top-0 pt-5 z-30 w-full px-4 pointer-events-none">
         <header className="pointer-events-auto mx-auto w-fit max-w-full rounded-full bg-[#fdfbf7]/85 backdrop-blur-2xl ring-1 ring-[#151b26]/[0.08] shadow-[0_20px_50px_-15px_rgba(21,27,38,0.1)] px-3 sm:px-4 py-2 flex items-center gap-3 sm:gap-7">
           <BrandLogo compact />
@@ -441,6 +476,14 @@ export function PortalHeader({
 
             {authUser ? (
               <div className="hidden sm:flex items-center gap-1.5">
+                {isStaff && (
+                  <Link
+                    href="/admin"
+                    className={`rounded-full bg-[#b5945b] text-white px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap hover:bg-[#a3834c] ${SPRING_EASE}`}
+                  >
+                    {userRole === "admin" ? "Admin Console" : "Agent Desk"}
+                  </Link>
+                )}
                 <div className="flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1">
                   <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
                     {userInitials}

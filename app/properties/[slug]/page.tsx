@@ -6,7 +6,6 @@ import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
 import { FinancingCalculator } from "@/components/financing-calculator";
 import {
   AmenityIcon,
@@ -36,6 +35,8 @@ function PropertyDetailsInner() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const {
+    properties,
+    townships,
     savedSlugs,
     toggleSaved,
     compareSlugs,
@@ -45,11 +46,11 @@ function PropertyDetailsInner() {
   } = usePortal();
 
   const property =
-    PROPERTIES.find((p) => p.slug === params.slug) ?? PROPERTIES[0];
+    properties.find((p) => p.slug === params.slug) ?? properties[0];
   const isSaved = savedSlugs.includes(property.slug);
   const isCompared = compareSlugs.includes(property.slug);
 
-  const township = TOWNSHIPS.find((t) => t.slug === property.townshipSlug);
+  const township = townships.find((t) => t.slug === property.townshipSlug);
   const gallerySlides = [
     { label: `01 / 04 · ${property.name}`, src: property.heroImage },
     {

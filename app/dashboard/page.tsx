@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
 import { Heart, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
@@ -31,23 +30,6 @@ const RECOMMENDED_SLOTS = [
   { slug: "the-albany", spanClass: "lg:col-span-3" },
 ] as const;
 
-const RECOMMENDED = RECOMMENDED_SLOTS.flatMap(({ slug, spanClass }) => {
-  const prop = PROPERTIES.find((p) => p.slug === slug);
-  if (!prop) return [];
-  return [
-    {
-      slug: prop.slug,
-      badge: prop.badge,
-      location: prop.location,
-      name: prop.name,
-      meta: `${prop.type} · ${prop.unitsRange}`,
-      priceLabel: `From ${prop.startingPrice}`,
-      image: prop.catalogImage,
-      spanClass,
-    },
-  ];
-});
-
 const POPULAR_TOWNSHIP_SLUGS = [
   "eastwood-city",
   "uptown-bonifacio",
@@ -55,22 +37,11 @@ const POPULAR_TOWNSHIP_SLUGS = [
   "capital-town",
 ] as const;
 
-const POPULAR_TOWNSHIPS = POPULAR_TOWNSHIP_SLUGS.flatMap((slug) => {
-  const town = TOWNSHIPS.find((t) => t.slug === slug);
-  if (!town) return [];
-  return [
-    {
-      slug: town.slug,
-      location: town.location,
-      name: town.name,
-      image: town.dashboardImage,
-    },
-  ];
-});
-
 export default function DashboardPage() {
   const router = useRouter();
   const {
+    properties,
+    townships,
     userName,
     savedSlugs,
     toggleSaved,
@@ -79,6 +50,36 @@ export default function DashboardPage() {
     setShortlistOpen,
     scheduledViewings,
   } = usePortal();
+
+  const recommended = RECOMMENDED_SLOTS.flatMap(({ slug, spanClass }, idx) => {
+    const prop = properties.find((p) => p.slug === slug) ?? properties[idx];
+    if (!prop) return [];
+    return [
+      {
+        slug: prop.slug,
+        badge: prop.badge,
+        location: prop.location,
+        name: prop.name,
+        meta: `${prop.type} · ${prop.unitsRange}`,
+        priceLabel: `From ${prop.startingPrice}`,
+        image: prop.catalogImage,
+        spanClass,
+      },
+    ];
+  });
+
+  const popularTownships = POPULAR_TOWNSHIP_SLUGS.flatMap((slug, idx) => {
+    const town = townships.find((t) => t.slug === slug) ?? townships[idx];
+    if (!town) return [];
+    return [
+      {
+        slug: town.slug,
+        location: town.location,
+        name: town.name,
+        image: town.dashboardImage,
+      },
+    ];
+  });
   const [query, setQuery] = useState("");
   const firstName = userName.split(/\s+/)[0] || "Juan";
   const nextViewing = scheduledViewings[0] ?? null;
@@ -172,7 +173,7 @@ export default function DashboardPage() {
           </Reveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {RECOMMENDED.map((item, idx) => {
+            {recommended.map((item, idx) => {
               const isSaved = savedSlugs.includes(item.slug);
               const isCompared = compareSlugs.includes(item.slug);
               return (
@@ -273,7 +274,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {POPULAR_TOWNSHIPS.map((township) => (
+                {popularTownships.map((township) => (
                   <Link
                     key={township.slug}
                     href={`/townships/${township.slug}`}

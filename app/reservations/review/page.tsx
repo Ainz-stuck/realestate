@@ -7,7 +7,6 @@ import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
 import {
-  RESERVATION_FEE,
   formatDisplayDate,
   formatPeso,
 } from "@/lib/portal-data";
@@ -20,8 +19,13 @@ import {
 
 export default function ReviewReservationPage() {
   const router = useRouter();
-  const { selectedProperty, selectedUnit, reservationForm, submitReservation } =
-    usePortal();
+  const {
+    selectedProperty,
+    selectedUnit,
+    reservationForm,
+    portalSettings,
+    submitReservation,
+  } = usePortal();
   const [submitting, setSubmitting] = useState(false);
 
   const handleConfirm = async () => {
@@ -150,7 +154,7 @@ export default function ReviewReservationPage() {
                   <div className="text-right">
                     <p className="text-[#5b6472] mb-1">Reservation Fee</p>
                     <p className="font-price text-[#151b26]">
-                      {formatPeso(RESERVATION_FEE)}
+                      {formatPeso(portalSettings.reservationFee)}
                     </p>
                   </div>
                 </div>

@@ -35,14 +35,31 @@ function formatFileSize(bytes: number): string {
 }
 
 export default function AgentSupportPage() {
-  const { selectedProperty, selectedUnit, chatMessages, addChatMessage } =
-    usePortal();
+  const {
+    authUser,
+    selectedProperty,
+    selectedUnit,
+    chatMessages,
+    addChatMessage,
+    activeThread,
+    assignedAgent,
+  } = usePortal();
   const [draft, setDraft] = useState("");
   const [pendingAttachment, setPendingAttachment] =
     useState<ChatAttachment | null>(null);
   const [downloadNotice, setDownloadNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const threadStatusLabel = !authUser
+    ? "Live Demo Specialist"
+    : activeThread?.status === "resolved"
+    ? "Inquiry Resolved"
+    : activeThread?.assignedAgentId
+    ? assignedAgent.online
+      ? "Specialist Online"
+      : "Specialist Assigned"
+    : "Queued for Specialist";
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +119,7 @@ export default function AgentSupportPage() {
                   </h2>
                   <span className="rounded-full bg-[#eef4ee] px-3 py-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5b6d5b]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#5b6d5b]" />
-                    Specialist Online
+                    {threadStatusLabel}
                   </span>
                 </div>
                 <ChatCircle
@@ -267,20 +284,20 @@ export default function AgentSupportPage() {
               <div className="bg-[#151b26] p-8 flex flex-col items-center text-center gap-4">
                 <div className="w-[88px] h-[88px] rounded-full p-1 ring-1 ring-[#d4bc8b]/40">
                   <img
-                    src="/assets/5d49efcfedc90095.png"
-                    alt="Maria Santos"
+                    src={assignedAgent.avatarUrl}
+                    alt={assignedAgent.name}
                     className="w-full h-full rounded-full object-cover"
                   />
                 </div>
                 <div className="space-y-1">
                   <h2 className="font-display text-[28px] text-white leading-tight">
-                    Maria Santos
+                    {assignedAgent.name}
                   </h2>
                   <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#d4bc8b]">
-                    Senior Property Specialist
+                    {assignedAgent.title}
                   </p>
                   <p className="text-[13px] text-white/65">
-                    36th St. cor. 11th Ave., Uptown Bonifacio, Taguig City
+                    {assignedAgent.office}
                   </p>
                 </div>
               </div>
@@ -296,9 +313,7 @@ export default function AgentSupportPage() {
                       weight="light"
                       className="text-[#b5945b] shrink-0"
                     />
-                    <span className="truncate">
-                      customerservice@megaworldcorp.com
-                    </span>
+                    <span className="truncate">{assignedAgent.email}</span>
                   </div>
                   <div className="flex items-center gap-3 text-[13px] text-[#151b26]">
                     <Phone
@@ -306,7 +321,7 @@ export default function AgentSupportPage() {
                       weight="light"
                       className="text-[#b5945b] shrink-0"
                     />
-                    <span>+63 (02) 8888-6342 · +63 (02) 8894-6300</span>
+                    <span>{assignedAgent.phone}</span>
                   </div>
                 </div>
 
@@ -317,12 +332,20 @@ export default function AgentSupportPage() {
                     Availability
                   </p>
                   <div className="bg-[#eef4ee] inline-flex items-center gap-2 px-3 py-1 rounded-full text-[12px] font-medium text-[#5b6d5b]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#5b6d5b]" />
-                    <span>Customer Desk Open</span>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        assignedAgent.online ? "bg-[#5b6d5b]" : "bg-[#b5945b]"
+                      }`}
+                    />
+                    <span>
+                      {assignedAgent.online
+                        ? "Customer Desk Open"
+                        : "Specialist Away"}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2.5 text-[13px] text-[#5b6472]">
                     <Clock size={16} weight="light" className="shrink-0" />
-                    <span>Mon – Sat · 8:00 AM – 12:00 MN</span>
+                    <span>{assignedAgent.hours}</span>
                   </div>
                 </div>
 

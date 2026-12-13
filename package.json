@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test --experimental-strip-types lib/portal-data.test.mjs"
+    "test": "node --test --experimental-strip-types lib/portal-data.test.mjs lib/catalog-helpers.test.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

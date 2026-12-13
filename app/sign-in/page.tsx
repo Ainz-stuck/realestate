@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Check } from "@/components/portal-icons";
@@ -13,8 +13,10 @@ import {
   Reveal,
 } from "@/components/luxury-primitives";
 
-export default function SignInPage() {
+function SignInInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +36,7 @@ export default function SignInPage() {
 
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -42,6 +44,23 @@ export default function SignInPage() {
         setFormError(error.message || "Invalid email or password.");
         setSubmitting(false);
         return;
+      }
+
+      if (nextPath && nextPath.startsWith("/")) {
+        router.push(nextPath);
+        return;
+      }
+
+      if (data.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        if (profile?.role === "admin" || profile?.role === "agent") {
+          router.push("/admin");
+          return;
+        }
       }
     }
 
@@ -267,5 +286,19 @@ export default function SignInPage() {
         </Reveal>
       </main>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[100dvh] flex items-center justify-center bg-[#fdfbf7] text-[14px] text-[#5b6472]">
+          Loading sign in...
+        </div>
+      }
+    >
+      <SignInInner />
+    </Suspense>
   );
 }

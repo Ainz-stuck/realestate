@@ -49,6 +49,8 @@ export default function PaymentReceiptPage() {
     { label: "Estimated Total Loan Payments", value: formatPeso(finance.totalLoanPayments), tinted: true },
   ];
 
+  const paymentStatus = paymentRecord.status || "Pending Verification";
+
   return (
     <div className="min-h-[100dvh] bg-[#fdfbf7] py-12 px-4 sm:px-8">
       <div className="max-w-[920px] mx-auto">
@@ -88,7 +90,7 @@ export default function PaymentReceiptPage() {
             <div className="sm:text-right">
               <span className="bg-[#f8efdc] ring-1 ring-[#b5945b]/30 rounded-full px-4 py-1.5 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#785921] mb-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#b5945b]" />
-                Pending Verification
+                {paymentStatus}
               </span>
               <p className="text-[12px] text-[#5b6472]">
                 Submitted: {paymentRecord.submittedDate}
@@ -229,7 +231,7 @@ export default function PaymentReceiptPage() {
                   <div className="flex justify-between gap-2">
                     <span className="text-[#5b6472]">Payment Status</span>
                     <span className="font-semibold text-[#151b26]">
-                      Pending Verification
+                      {paymentStatus}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">

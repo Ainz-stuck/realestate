@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DarkFooter, PublicHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
 import { Heart, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
@@ -17,53 +16,67 @@ import {
   SPRING_EASE,
 } from "@/components/luxury-primitives";
 
-const FEATURED_HOME_SLOTS = [
-  { slug: "the-albany", spanClass: "lg:col-span-7", imageHeight: "h-[320px] lg:h-[400px]" },
-  { slug: "arcovia-palazzo", spanClass: "lg:col-span-5", imageHeight: "h-[280px] lg:h-[300px]" },
-  { slug: "arden-botanical-village", spanClass: "lg:col-span-12", imageHeight: "h-[280px] lg:h-[340px]" },
+const FEATURED_HOME_LAYOUT = [
+  { spanClass: "lg:col-span-7", imageHeight: "h-[320px] lg:h-[400px]" },
+  { spanClass: "lg:col-span-5", imageHeight: "h-[280px] lg:h-[300px]" },
+  { spanClass: "lg:col-span-12", imageHeight: "h-[280px] lg:h-[340px]" },
 ] as const;
 
-const FEATURED_HOME_CARDS = FEATURED_HOME_SLOTS.flatMap((slot) => {
-  const prop = PROPERTIES.find((p) => p.slug === slot.slug);
-  if (!prop) return [];
-  return [
-    {
-      slug: prop.slug,
-      location: prop.location,
-      name: prop.name,
-      description: prop.description,
-      image: prop.catalogImage,
-      spanClass: slot.spanClass,
-      imageHeight: slot.imageHeight,
-    },
-  ];
-});
-
-const HOME_TOWNSHIP_SLOTS = [
-  { slug: "eastwood-city", spanClass: "lg:col-span-7 lg:row-span-2", minHeightClass: "min-h-[340px] lg:min-h-[524px]" },
-  { slug: "uptown-bonifacio", spanClass: "lg:col-span-5", minHeightClass: "min-h-[250px]" },
-  { slug: "iloilo-business-park", spanClass: "lg:col-span-5", minHeightClass: "min-h-[250px]" },
+const HOME_TOWNSHIP_LAYOUT = [
+  { spanClass: "lg:col-span-7 lg:row-span-2", minHeightClass: "min-h-[340px] lg:min-h-[524px]" },
+  { spanClass: "lg:col-span-5", minHeightClass: "min-h-[250px]" },
+  { spanClass: "lg:col-span-5", minHeightClass: "min-h-[250px]" },
 ] as const;
-
-const HOME_TOWNSHIP_CARDS = HOME_TOWNSHIP_SLOTS.flatMap((slot) => {
-  const town = TOWNSHIPS.find((t) => t.slug === slot.slug);
-  if (!town) return [];
-  return [
-    {
-      slug: town.slug,
-      location: town.location,
-      name: town.name,
-      description: town.description,
-      image: town.bentoImage,
-      spanClass: slot.spanClass,
-      minHeightClass: slot.minHeightClass,
-    },
-  ];
-});
 
 export default function HomePage() {
   const router = useRouter();
-  const { savedSlugs, toggleSaved, compareSlugs, toggleCompare } = usePortal();
+  const {
+    properties,
+    townships,
+    portalSettings,
+    savedSlugs,
+    toggleSaved,
+    compareSlugs,
+    toggleCompare,
+  } = usePortal();
+
+  const featuredCards = portalSettings.featuredPropertySlugs
+    .slice(0, 3)
+    .flatMap((slug, idx) => {
+      const prop = properties.find((p) => p.slug === slug) ?? properties[idx];
+      if (!prop) return [];
+      const slot = FEATURED_HOME_LAYOUT[idx] ?? FEATURED_HOME_LAYOUT[2];
+      return [
+        {
+          slug: prop.slug,
+          location: prop.location,
+          name: prop.name,
+          description: prop.description,
+          image: prop.catalogImage,
+          spanClass: slot.spanClass,
+          imageHeight: slot.imageHeight,
+        },
+      ];
+    });
+
+  const townshipCards = portalSettings.featuredTownshipSlugs
+    .slice(0, 3)
+    .flatMap((slug, idx) => {
+      const town = townships.find((t) => t.slug === slug) ?? townships[idx];
+      if (!town) return [];
+      const slot = HOME_TOWNSHIP_LAYOUT[idx] ?? HOME_TOWNSHIP_LAYOUT[2];
+      return [
+        {
+          slug: town.slug,
+          location: town.location,
+          name: town.name,
+          description: town.description,
+          image: town.bentoImage,
+          spanClass: slot.spanClass,
+          minHeightClass: slot.minHeightClass,
+        },
+      ];
+    });
   const [locationFilter, setLocationFilter] = useState("Metro Manila");
   const [typeFilter, setTypeFilter] = useState("All property types");
   const [availabilityFilter, setAvailabilityFilter] = useState("Pre-selling / Ready");
@@ -233,7 +246,7 @@ export default function HomePage() {
           </Reveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
-            {FEATURED_HOME_CARDS.map((card, idx) => {
+            {featuredCards.map((card, idx) => {
               const isSaved = savedSlugs.includes(card.slug);
               const isCompared = compareSlugs.includes(card.slug);
               return (
@@ -353,7 +366,7 @@ export default function HomePage() {
           </Reveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {HOME_TOWNSHIP_CARDS.map((township, idx) => (
+            {townshipCards.map((township, idx) => (
               <Reveal
                 key={township.slug}
                 delay={idx * 90}

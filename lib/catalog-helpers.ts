@@ -1,0 +1,340 @@
+import {
+  PROPERTIES,
+  RESERVATION_FEE,
+  TOWNSHIPS,
+  formatPeso,
+  getInventoryItems,
+  type AmenityIconKey,
+  type PropertyItem,
+  type TownshipItem,
+  type UnitItem,
+} from "./portal-data.ts";
+
+export type UserRole = "customer" | "agent" | "admin";
+
+export interface PortalSettings {
+  announcementEnabled: boolean;
+  announcementText: string;
+  reservationFee: number;
+  defaultDownpaymentPct: number;
+  defaultTermYears: number;
+  defaultAnnualRatePct: number;
+  featuredPropertySlugs: string[];
+  featuredTownshipSlugs: string[];
+  supportGreetingText: string;
+}
+
+export interface AgentPublicProfile {
+  id: string;
+  name: string;
+  email: string;
+  title: string;
+  phone: string;
+  office: string;
+  hours: string;
+  avatarUrl: string;
+  online: boolean;
+  isActive: boolean;
+}
+
+export interface InquiryThread {
+  id: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  propertySlug: string;
+  unitId: string;
+  assignedAgentId: string | null;
+  status: "open" | "pending" | "resolved";
+  priority: "normal" | "high";
+  subject: string;
+  lastMessagePreview: string;
+  lastMessageAt: string;
+  createdAt: string;
+}
+
+export interface InventoryOverrideRow {
+  id?: string;
+  property_slug: string;
+  unit_code: string;
+  group_id: string;
+  group_prefix: string;
+  group_label: string;
+  unit_type: string;
+  area_sqm: number;
+  price_numeric: number;
+  orientation: string;
+  status: "Available" | "Reserved" | "Sold";
+}
+
+export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
+  announcementEnabled: false,
+  announcementText:
+    "Schedule a private showroom tour with our Megaworld Premier specialists.",
+  reservationFee: RESERVATION_FEE,
+  defaultDownpaymentPct: 20,
+  defaultTermYears: 20,
+  defaultAnnualRatePct: 5,
+  featuredPropertySlugs: [
+    "the-albany",
+    "arcovia-palazzo",
+    "arden-botanical-village",
+  ],
+  featuredTownshipSlugs: [
+    "eastwood-city",
+    "uptown-bonifacio",
+    "iloilo-business-park",
+  ],
+  supportGreetingText:
+    "Thank you for reaching out. Your inquiry is now queued for a Megaworld Property Specialist who will reply here shortly.",
+};
+
+export const DEFAULT_AGENT_PROFILE: AgentPublicProfile = {
+  id: "default-specialist",
+  name: "Maria Santos",
+  email: "customerservice@megaworldcorp.com",
+  title: "Senior Property Specialist",
+  phone: "+63 (02) 8888-6342 · +63 (02) 8894-6300",
+  office: "36th St. cor. 11th Ave., Uptown Bonifacio, Taguig City",
+  hours: "Mon - Sat · 8:00 AM - 6:00 PM",
+  avatarUrl: "/assets/5d49efcfedc90095.png",
+  online: true,
+  isActive: true,
+};
+
+export const ADMIN_ONLY_PREFIXES = [
+  "/admin/properties",
+  "/admin/townships",
+  "/admin/inventory",
+  "/admin/payments",
+  "/admin/users",
+  "/admin/settings",
+] as const;
+
+export function isAdminOnlyPath(pathname: string): boolean {
+  return ADMIN_ONLY_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+export function canAccessAdminPath(
+  role: UserRole | null | undefined,
+  isActive: boolean,
+  pathname: string
+): { allowed: boolean; redirectTo?: string } {
+  if (!role) {
+    return {
+      allowed: false,
+      redirectTo: `/sign-in?next=${encodeURIComponent(pathname)}`,
+    };
+  }
+  if (!isActive || role === "customer") {
+    return { allowed: false, redirectTo: "/dashboard" };
+  }
+  if (role === "agent" && isAdminOnlyPath(pathname)) {
+    return { allowed: false, redirectTo: "/admin" };
+  }
+  return { allowed: true };
+}
+
+export function resolveThreadAssignee(
+  defaultAgentId: string | null | undefined,
+  agents: Pick<AgentPublicProfile, "id" | "online" | "isActive">[]
+): string | null {
+  if (!defaultAgentId) return null;
+  const match = agents.find(
+    (agent) => agent.id === defaultAgentId && agent.isActive && agent.online
+  );
+  return match ? match.id : null;
+}
+
+const VALID_AMENITY_KEYS = new Set<AmenityIconKey>([
+  "pool",
+  "fitness",
+  "hall",
+  "lounge",
+  "garden",
+  "security",
+]);
+
+export function mapPropertyRow(row: Record<string, unknown>): PropertyItem {
+  const fallback =
+    PROPERTIES.find((p) => p.slug === String(row.slug ?? "")) ?? PROPERTIES[0];
+  const rawAmenities = Array.isArray(row.amenities) ? row.amenities : [];
+  const amenities = rawAmenities
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") return null;
+      const item = entry as { icon?: unknown; name?: unknown };
+      const iconKey = VALID_AMENITY_KEYS.has(item.icon as AmenityIconKey)
+        ? (item.icon as AmenityIconKey)
+        : "security";
+      return typeof item.name === "string"
+        ? { icon: iconKey, name: item.name }
+        : null;
+    })
+    .filter((v): v is { icon: AmenityIconKey; name: string } => v !== null);
+
+  const rawType = String(row.type ?? fallback.type);
+  const type: PropertyItem["type"] =
+    rawType === "House & Lot" || rawType === "Commercial"
+      ? rawType
+      : "Condominium";
+
+  const rawStatus = String(row.status ?? fallback.status);
+  const status: PropertyItem["status"] =
+    rawStatus === "Ready for Occupancy" || rawStatus === "Newly Launched"
+      ? rawStatus
+      : "Pre-selling";
+
+  return {
+    slug: String(row.slug ?? fallback.slug),
+    name: String(row.name ?? fallback.name),
+    location: String(row.location ?? fallback.location),
+    cityTag: String(row.city_tag ?? fallback.cityTag),
+    townshipSlug: String(row.township_slug ?? fallback.townshipSlug),
+    developer: String(row.developer ?? fallback.developer),
+    type,
+    status,
+    badge: String(row.badge ?? fallback.badge),
+    unitsRange: String(row.units_range ?? fallback.unitsRange),
+    areaRange: String(row.area_range ?? fallback.areaRange),
+    highlight: String(row.highlight ?? fallback.highlight),
+    startingPrice: String(row.starting_price ?? fallback.startingPrice),
+    startingPriceValue:
+      Number(row.starting_price_value) || fallback.startingPriceValue,
+    description: String(row.description ?? fallback.description),
+    overviewParagraphs: Array.isArray(row.overview_paragraphs)
+      ? row.overview_paragraphs.map(String)
+      : fallback.overviewParagraphs,
+    locationSummary: String(row.location_summary ?? fallback.locationSummary),
+    image: String(row.image ?? fallback.image),
+    catalogImage: String(row.catalog_image ?? fallback.catalogImage),
+    heroImage: String(row.hero_image ?? fallback.heroImage),
+    summaryImage: String(row.summary_image ?? fallback.summaryImage),
+    amenities: amenities.length > 0 ? amenities : fallback.amenities,
+  };
+}
+
+export function mapTownshipRow(row: Record<string, unknown>): TownshipItem {
+  const fallback =
+    TOWNSHIPS.find((t) => t.slug === String(row.slug ?? "")) ?? TOWNSHIPS[0];
+  const rawRegion = String(row.region ?? fallback.region);
+  const region: TownshipItem["region"] =
+    rawRegion === "Luzon" ||
+    rawRegion === "Visayas" ||
+    rawRegion === "Mindanao"
+      ? rawRegion
+      : "Metro Manila";
+
+  const rawCollection = Array.isArray(row.collection) ? row.collection : [];
+  const collection = rawCollection
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") return null;
+      const item = entry as Record<string, unknown>;
+      return {
+        tier: String(item.tier ?? "RESIDENCE"),
+        name: String(item.name ?? ""),
+        description: String(item.description ?? ""),
+        propertySlug: String(item.propertySlug ?? "the-florence"),
+        image: String(item.image ?? "/assets/mw-the-albany.webp"),
+      };
+    })
+    .filter((v): v is TownshipItem["collection"][number] => Boolean(v?.name));
+
+  return {
+    slug: String(row.slug ?? fallback.slug),
+    name: String(row.name ?? fallback.name),
+    location: String(row.location ?? fallback.location),
+    region,
+    subtitle: String(row.subtitle ?? fallback.subtitle),
+    description: String(row.description ?? fallback.description),
+    address: String(row.address ?? fallback.address),
+    communityType: String(row.community_type ?? fallback.communityType),
+    lifestyleTag: String(row.lifestyle_tag ?? fallback.lifestyleTag),
+    residencesCount: String(row.residences_count ?? fallback.residencesCount),
+    image: String(row.image ?? fallback.image),
+    dashboardImage: String(row.dashboard_image ?? fallback.dashboardImage),
+    bentoImage: String(row.bento_image ?? fallback.bentoImage),
+    heroImage: String(row.hero_image ?? fallback.heroImage),
+    aboutText: String(row.about_text ?? fallback.aboutText),
+    collection: collection.length > 0 ? collection : fallback.collection,
+  };
+}
+
+export function mapPortalSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): PortalSettings {
+  if (!row) return DEFAULT_PORTAL_SETTINGS;
+  return {
+    announcementEnabled: Boolean(row.announcement_enabled),
+    announcementText:
+      typeof row.announcement_text === "string" && row.announcement_text.trim()
+        ? row.announcement_text
+        : DEFAULT_PORTAL_SETTINGS.announcementText,
+    reservationFee:
+      Number(row.reservation_fee) > 0
+        ? Number(row.reservation_fee)
+        : DEFAULT_PORTAL_SETTINGS.reservationFee,
+    defaultDownpaymentPct:
+      Number(row.default_downpayment_pct) >= 10 &&
+      Number(row.default_downpayment_pct) <= 50
+        ? Number(row.default_downpayment_pct)
+        : DEFAULT_PORTAL_SETTINGS.defaultDownpaymentPct,
+    defaultTermYears:
+      Number(row.default_term_years) >= 5 &&
+      Number(row.default_term_years) <= 25
+        ? Number(row.default_term_years)
+        : DEFAULT_PORTAL_SETTINGS.defaultTermYears,
+    defaultAnnualRatePct:
+      Number(row.default_annual_rate_pct) >= 1 &&
+      Number(row.default_annual_rate_pct) <= 15
+        ? Number(row.default_annual_rate_pct)
+        : DEFAULT_PORTAL_SETTINGS.defaultAnnualRatePct,
+    featuredPropertySlugs:
+      Array.isArray(row.featured_property_slugs) &&
+      row.featured_property_slugs.length > 0
+        ? row.featured_property_slugs.map(String)
+        : DEFAULT_PORTAL_SETTINGS.featuredPropertySlugs,
+    featuredTownshipSlugs:
+      Array.isArray(row.featured_township_slugs) &&
+      row.featured_township_slugs.length > 0
+        ? row.featured_township_slugs.map(String)
+        : DEFAULT_PORTAL_SETTINGS.featuredTownshipSlugs,
+    supportGreetingText:
+      typeof row.support_greeting_text === "string" &&
+      row.support_greeting_text.trim()
+        ? row.support_greeting_text
+        : DEFAULT_PORTAL_SETTINGS.supportGreetingText,
+  };
+}
+
+export function mergeInventoryWithOverrides(
+  property: PropertyItem,
+  groupId: string,
+  overrides: InventoryOverrideRow[]
+): UnitItem[] {
+  const baseItems = getInventoryItems(groupId, property);
+  const matching = overrides.filter(
+    (row) => row.property_slug === property.slug && row.group_id === groupId
+  );
+  if (matching.length === 0) return baseItems;
+
+  const byCode = new Map<string, UnitItem>();
+  for (const item of baseItems) {
+    byCode.set(item.id, item);
+  }
+  for (const row of matching) {
+    const priceNumeric = Number(row.price_numeric) || 0;
+    byCode.set(row.unit_code, {
+      id: row.unit_code,
+      floor: row.group_id,
+      type: row.unit_type,
+      areaSqm: Number(row.area_sqm) || 50,
+      priceNumeric,
+      priceDisplay: formatPeso(priceNumeric),
+      orientation: row.orientation || "City View",
+      status: row.status === "Available" ? "Available" : "Sold",
+    });
+  }
+  return Array.from(byCode.values());
+}

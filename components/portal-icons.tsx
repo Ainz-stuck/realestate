@@ -2,55 +2,85 @@
 
 import {
   Armchair,
+  ArrowLeft,
   ArrowUpRight,
   Bank,
   Barbell,
   Buildings,
   CalendarBlank,
   CalendarCheck,
+  ChartBar,
   ChatCircle,
   Check,
+  ClipboardText,
   Clock,
+  CreditCard,
   CurrencyCircleDollar,
   DownloadSimple,
   EnvelopeSimple,
   FileText,
+  GearSix,
   GraduationCap,
+  GridFour,
   Heart,
   HouseLine,
+  List,
   MagnifyingGlass,
+  Megaphone,
   NotePencil,
   Paperclip,
+  PencilSimple,
   Phone,
+  Plus,
   Scales,
   ShieldCheck,
   SignOut,
   SlidersHorizontal,
   Storefront,
   SwimmingPool,
+  Trash,
   Tree,
+  UploadSimple,
+  UserCircle,
+  UsersThree,
   X,
 } from "@phosphor-icons/react";
 import type { AmenityIconKey } from "@/lib/portal-data";
 
 export {
+  ArrowLeft,
   ArrowUpRight,
+  Buildings,
   CalendarBlank,
+  ChartBar,
   ChatCircle,
   Check,
+  ClipboardText,
   Clock,
+  CreditCard,
   CurrencyCircleDollar,
   DownloadSimple,
   EnvelopeSimple,
   FileText,
+  GearSix,
+  GridFour,
   Heart,
+  HouseLine,
+  List,
   MagnifyingGlass,
+  Megaphone,
   Paperclip,
+  PencilSimple,
   Phone,
+  Plus,
   Scales,
   ShieldCheck,
   SignOut,
   SlidersHorizontal,
+  Trash,
+  UploadSimple,
+  UserCircle,
+  UsersThree,
   X,
 };
 
@@ -63,7 +93,12 @@ export function AmenityIcon({
   size?: number;
   className?: string;
 }) {
-  const props = { size, weight: "light" as const, className, "aria-hidden": true as const };
+  const props = {
+    size,
+    weight: "light" as const,
+    className,
+    "aria-hidden": true as const,
+  };
   switch (name) {
     case "pool":
       return <SwimmingPool {...props} />;
@@ -90,7 +125,12 @@ export function PillarIcon({
   size?: number;
   className?: string;
 }) {
-  const props = { size, weight: "light" as const, className, "aria-hidden": true as const };
+  const props = {
+    size,
+    weight: "light" as const,
+    className,
+    "aria-hidden": true as const,
+  };
   switch (name) {
     case "live":
     case "residences":
@@ -113,7 +153,12 @@ export function PaymentMethodIcon({
   size?: number;
   className?: string;
 }) {
-  const props = { size, weight: "light" as const, className, "aria-hidden": true as const };
+  const props = {
+    size,
+    weight: "light" as const,
+    className,
+    "aria-hidden": true as const,
+  };
   switch (method) {
     case "Bank Transfer":
     case "Bank Financing":

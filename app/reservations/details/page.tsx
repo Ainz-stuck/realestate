@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
-import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
+import { formatPeso } from "@/lib/portal-data";
 import { PaymentMethodIcon, ShieldCheck } from "@/components/portal-icons";
 import {
   BezelCard,
@@ -38,7 +38,9 @@ export default function ReservationDetailsPage() {
     selectedUnit,
     reservationForm,
     updateReservationForm,
+    portalSettings,
   } = usePortal();
+  const reservationFee = portalSettings.reservationFee;
 
   const [formError, setFormError] = useState("");
 
@@ -406,13 +408,13 @@ export default function ReservationDetailsPage() {
                 <div className="flex justify-between">
                   <span className="text-white/65">Reservation Fee</span>
                   <span className="font-price text-[#d4bc8b]">
-                    {formatPeso(RESERVATION_FEE)}
+                    {formatPeso(reservationFee)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/65">Balance</span>
                   <span className="font-price text-[#d4bc8b]">
-                    ₱{((selectedUnit.priceNumeric - RESERVATION_FEE) / 1_000_000).toFixed(1)}M
+                    ₱{((selectedUnit.priceNumeric - reservationFee) / 1_000_000).toFixed(1)}M
                   </span>
                 </div>
               </div>

@@ -8,7 +8,6 @@ import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
 import {
   getInventoryGroups,
-  getInventoryItems,
   type UnitItem,
 } from "@/lib/portal-data";
 import {
@@ -26,7 +25,12 @@ import {
 
 export default function ReservationsPage() {
   const router = useRouter();
-  const { selectedProperty, selectedUnit, setSelectedUnit } = usePortal();
+  const {
+    selectedProperty,
+    selectedUnit,
+    setSelectedUnit,
+    getInventoryForProperty,
+  } = usePortal();
 
   const inventoryGroups = useMemo(
     () => getInventoryGroups(selectedProperty),
@@ -47,8 +51,8 @@ export default function ReservationsPage() {
     inventoryGroups.find((g) => g.id === activeGroupId) ?? inventoryGroups[0];
 
   const groupItems = useMemo(
-    () => getInventoryItems(activeGroupId, selectedProperty),
-    [activeGroupId, selectedProperty]
+    () => getInventoryForProperty(selectedProperty, activeGroupId),
+    [getInventoryForProperty, activeGroupId, selectedProperty]
   );
 
   const typeOptions = useMemo(

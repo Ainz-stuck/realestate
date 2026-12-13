@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
-import { TOWNSHIPS } from "@/lib/portal-data";
+import { usePortal } from "@/components/portal-provider";
 import { PillarIcon } from "@/components/portal-icons";
 import {
   ArrowGlyph,
@@ -96,13 +96,14 @@ const MAP_PINS = [
 ];
 
 export default function TownshipsPage() {
+  const { townships } = usePortal();
   const [activeRegion, setActiveRegion] = useState<string>("All");
   const [selectedPin, setSelectedPin] = useState<string>("Uptown Bonifacio");
 
   const filteredTownships =
     activeRegion === "All"
       ? BENTO_TOWNSHIPS
-      : TOWNSHIPS.filter((t) => t.region === activeRegion).map((t) => ({
+      : townships.filter((t) => t.region === activeRegion).map((t) => ({
           slug: t.slug,
           eyebrow: t.subtitle,
           name: t.name,

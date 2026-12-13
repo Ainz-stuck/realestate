@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { usePortal } from "@/components/portal-provider";
-import { PROPERTIES } from "@/lib/portal-data";
 import { MagneticButton, MagneticLink, SPRING_EASE } from "@/components/luxury-primitives";
 import { Heart, Scales, X } from "@/components/portal-icons";
 
 export function ShortlistCompareUI() {
   const router = useRouter();
   const {
+    properties,
     savedSlugs,
     toggleSaved,
     compareSlugs,
@@ -23,8 +23,8 @@ export function ShortlistCompareUI() {
     setSelectedPropertySlug,
   } = usePortal();
 
-  const savedProperties = PROPERTIES.filter((p) => savedSlugs.includes(p.slug));
-  const comparedProperties = PROPERTIES.filter((p) => compareSlugs.includes(p.slug));
+  const savedProperties = properties.filter((p) => savedSlugs.includes(p.slug));
+  const comparedProperties = properties.filter((p) => compareSlugs.includes(p.slug));
 
   const handleReserve = (slug: string) => {
     setSelectedPropertySlug(slug);
