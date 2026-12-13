@@ -148,22 +148,7 @@ export async function GET(request: Request) {
       const invRows = (invRpcRes.data ?? []) as InventorySummaryRow[];
       const inventory = buildInventoryByType(invRows);
 
-      const agentQueryError = [
-      myOpenCount.error,
-      unassignedThreadsRes.error,
-      myUpcomingCount.error,
-      myResTotalCount.error,
-      myResRowsRes.error,
-      myViewRowsRes.error,
-      recentThreadsRes.error,
-      recentViewingsRes.error,
-      recentResRes.error,
-    ].find(Boolean);
-    if (agentQueryError) {
-      return NextResponse.json({ error: agentQueryError.message }, { status: 500 });
-    }
-
-    const resSplit = splitCurrentPrevious(
+      const resSplit = splitCurrentPrevious(
         resRowsRes.data ?? [],
         (r) => String(r.created_at),
         currentStart,

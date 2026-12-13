@@ -737,7 +737,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
                   day: "numeric",
                   year: "numeric",
                 })
-              : "—";
+              : "-";
             next.paymentRecord = {
               method:
                 paymentRes.data.method === "Cheque" ||
@@ -755,7 +755,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
               method: "Bank Transfer",
               amount: 0,
               referenceNo: "None submitted",
-              submittedDate: "—",
+              submittedDate: "-",
               status: "Not Submitted",
             };
           }
