@@ -28,7 +28,7 @@ interface UserRecord {
   email: string;
   mobile: string;
   preferred_location: string;
-  role: "customer" | "agent" | "admin";
+  role: "buyer" | "agent" | "admin";
   is_active: boolean;
 }
 
@@ -284,7 +284,7 @@ export default function AdminUsersPage() {
                       }
                       className="h-9 px-3 rounded-xl bg-white ring-1 ring-[#151b26]/12 text-[12px] font-medium capitalize"
                     >
-                      <option value="customer">Customer</option>
+                      <option value="buyer">Buyer</option>
                       <option value="agent">Agent</option>
                       <option value="admin">Admin</option>
                     </select>

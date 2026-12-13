@@ -15,13 +15,13 @@ export async function GET() {
       .in("role", ["agent", "admin"])
       .order("first_name", { ascending: true }),
     adminClient
-      .from("inquiry_threads")
+      .from("support_threads")
       .select("assigned_agent_id, status")
-      .neq("status", "resolved"),
+      .eq("status", "Open"),
     adminClient
-      .from("scheduled_viewings")
+      .from("viewing_requests")
       .select("assigned_agent_id, status")
-      .in("status", ["Scheduled", "Confirmed"]),
+      .in("status", ["Pending", "Confirmed"]),
     adminClient
       .from("properties")
       .select("slug, name, default_agent_id")

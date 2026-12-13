@@ -43,7 +43,7 @@ export async function requireStaffSession(
     .eq("id", user.id)
     .maybeSingle();
 
-  const role = (profile?.role as UserRole | undefined) ?? "customer";
+  const role = (profile?.role as UserRole | undefined) ?? "buyer";
   const isActive = profile?.is_active !== false;
 
   if (

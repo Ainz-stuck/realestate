@@ -9,7 +9,7 @@ function formatPesoSimple(amount: number): string {
   return `₱${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-export type UserRole = "customer" | "agent" | "admin";
+export type UserRole = "buyer" | "agent" | "admin";
 
 export interface PortalSettings {
   announcementEnabled: boolean;
@@ -38,27 +38,25 @@ export interface AgentPublicProfile {
 
 export interface InquiryThread {
   id: string;
-  customerId: string;
+  userId: string;
   customerName: string;
   customerEmail: string;
   propertySlug: string;
-  unitId: string;
+  unitCode: string;
   assignedAgentId: string | null;
-  status: "open" | "pending" | "resolved";
+  status: "Open" | "Resolved";
   priority: "normal" | "high";
   subject: string;
   lastMessagePreview: string;
-  lastMessageAt: string;
+  updatedAt: string;
   createdAt: string;
 }
 
-export interface InventoryOverrideRow {
-  id?: string;
+export interface LiveUnitRow {
+  id: string;
   property_slug: string;
   unit_code: string;
-  group_id: string;
-  group_prefix: string;
-  group_label: string;
+  section_label: string;
   unit_type: string;
   area_sqm: number;
   price_numeric: number;
@@ -174,13 +172,38 @@ export function canAccessAdminPath(
       redirectTo: `/sign-in?next=${encodeURIComponent(pathname)}`,
     };
   }
-  if (!isActive || role === "customer") {
+  if (!isActive || role === "buyer") {
     return { allowed: false, redirectTo: "/dashboard" };
   }
   if (role === "agent" && isAdminOnlyPath(pathname)) {
     return { allowed: false, redirectTo: "/admin" };
   }
   return { allowed: true };
+}
+
+const PRIVATE_STORAGE_BUCKETS = new Set(["payment-proofs", "support-attachments"]);
+
+export function validateStorageAccess(params: {
+  bucket: string;
+  path: string;
+  userId: string;
+  role: UserRole;
+  isActive: boolean;
+}): { allowed: boolean; error?: string } {
+  if (!PRIVATE_STORAGE_BUCKETS.has(params.bucket)) {
+    return { allowed: false, error: "Invalid storage bucket." };
+  }
+  const clean = params.path.trim();
+  if (!clean || clean.startsWith("/") || clean.includes("..") || clean.includes("\\")) {
+    return { allowed: false, error: "Invalid file path." };
+  }
+  if (params.isActive && (params.role === "admin" || params.role === "agent")) {
+    return { allowed: true };
+  }
+  if (clean.startsWith(`${params.userId}/`)) {
+    return { allowed: true };
+  }
+  return { allowed: false, error: "You do not have permission to access this file." };
 }
 
 export function resolveThreadAssignee(
@@ -364,10 +387,15 @@ export function mergeInventoryWithOverrides(
   baseItems: UnitItem[],
   propertySlug: string,
   groupId: string,
-  overrides: InventoryOverrideRow[]
+  overrides: LiveUnitRow[],
+  groupLabel?: string
 ): UnitItem[] {
   const matching = overrides.filter(
-    (row) => row.property_slug === propertySlug && row.group_id === groupId
+    (row) =>
+      row.property_slug === propertySlug &&
+      (row.section_label === groupId ||
+        (groupLabel !== undefined && row.section_label === groupLabel) ||
+        row.unit_code.startsWith(`${groupId}-`))
   );
   if (matching.length === 0) return baseItems;
 
@@ -377,20 +405,29 @@ export function mergeInventoryWithOverrides(
   }
   for (const row of matching) {
     const priceNumeric = Number(row.price_numeric) || 0;
+    const status: UnitItem["status"] =
+      row.status === "Available"
+        ? "Available"
+        : row.status === "Reserved"
+        ? "Reserved"
+        : "Sold";
+    const priceDisplay =
+      status === "Sold"
+        ? "SOLD"
+        : priceNumeric >= 1_000_000
+        ? `₱${(priceNumeric / 1_000_000).toFixed(1)}M`
+        : formatPesoSimple(priceNumeric);
+
     byCode.set(row.unit_code, {
+      uuid: row.id,
       id: row.unit_code,
-      floor: row.group_id,
+      floor: groupId,
       type: row.unit_type,
       areaSqm: Number(row.area_sqm) || 50,
       priceNumeric,
-      priceDisplay: formatPesoSimple(priceNumeric),
+      priceDisplay,
       orientation: row.orientation || "City View",
-      status:
-        row.status === "Available"
-          ? "Available"
-          : row.status === "Reserved"
-          ? "Reserved"
-          : "Sold",
+      status,
     });
   }
   return Array.from(byCode.values());

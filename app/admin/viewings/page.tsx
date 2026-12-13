@@ -9,8 +9,8 @@ import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
 interface ViewingRow {
   id: string;
   property_slug: string;
-  visit_date: string;
-  visit_time: string;
+  preferred_date: string;
+  preferred_time: string;
   visit_mode: "In-Person" | "Virtual Tour";
   notes: string;
   status: string;
@@ -18,7 +18,7 @@ interface ViewingRow {
   created_at: string;
 }
 
-const VIEWING_STATUSES = ["All", "Scheduled", "Confirmed", "Completed", "Cancelled"] as const;
+const VIEWING_STATUSES = ["All", "Pending", "Confirmed", "Completed", "Cancelled"] as const;
 
 export default function AdminViewingsPage() {
   const { authUser, userName, userRole, properties } = usePortal();
@@ -32,9 +32,9 @@ export default function AdminViewingsPage() {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     const { data } = await supabase
-      .from("scheduled_viewings")
+      .from("viewing_requests")
       .select("*")
-      .order("visit_date", { ascending: true })
+      .order("preferred_date", { ascending: true })
       .limit(100);
     if (Array.isArray(data)) setRows(data as ViewingRow[]);
   }, []);
@@ -53,7 +53,7 @@ export default function AdminViewingsPage() {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     const { error } = await supabase
-      .from("scheduled_viewings")
+      .from("viewing_requests")
       .update(patch)
       .eq("id", id);
     if (error) {
@@ -135,7 +135,7 @@ export default function AdminViewingsPage() {
                     {propName(row.property_slug)}
                   </td>
                   <td className="py-3.5 pr-4 whitespace-nowrap text-[#151b26]">
-                    {row.visit_date} · {row.visit_time}
+                    {row.preferred_date} · {row.preferred_time}
                   </td>
                   <td className="py-3.5 pr-4 text-[#5b6472]">{row.visit_mode}</td>
                   <td className="py-3.5 pr-4 text-[#5b6472] max-w-[220px] truncate">

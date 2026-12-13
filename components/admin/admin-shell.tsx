@@ -58,10 +58,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             .eq("id", authUser.id)
             .maybeSingle(),
           supabase
-            .from("inquiry_threads")
+            .from("support_threads")
             .select("id", { count: "exact", head: true })
             .is("assigned_agent_id", null)
-            .neq("status", "resolved"),
+            .eq("status", "Open"),
         ]);
         if (cancelled) return;
         if (profileRes.data) {
@@ -79,7 +79,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       .channel("admin-shell-badge")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "inquiry_threads" },
+        { event: "*", schema: "public", table: "support_threads" },
         () => {
           void loadHeaderMeta();
         }

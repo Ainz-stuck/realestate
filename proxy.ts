@@ -60,7 +60,7 @@ export async function proxy(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle();
 
-    const role = (profile?.role as UserRole | undefined) ?? "customer";
+    const role = (profile?.role as UserRole | undefined) ?? "buyer";
     const isActive = profile?.is_active !== false;
     const access = canAccessAdminPath(role, isActive, pathname);
 

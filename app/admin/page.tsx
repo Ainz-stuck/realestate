@@ -24,6 +24,9 @@ interface OverviewResponse {
     unit_price: number;
     status: string;
     created_at: string;
+    first_name?: string;
+    last_name?: string;
+    units?: { unit_code?: string } | { unit_code?: string }[] | null;
   }[];
   recentInquiries?: {
     id: string;
@@ -33,13 +36,13 @@ interface OverviewResponse {
     status: string;
     priority: string;
     last_message_preview: string;
-    last_message_at: string;
+    updated_at: string;
   }[];
   recentViewings?: {
     id: string;
     property_slug: string;
-    visit_date: string;
-    visit_time: string;
+    preferred_date: string;
+    preferred_time: string;
     visit_mode: string;
     status: string;
   }[];
@@ -123,7 +126,7 @@ export default function AdminOverviewPage() {
 
       {error && (
         <div className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/35 p-4 text-[13px] text-[#785921]">
-          {error} Make sure `002_admin_and_agents.sql` and `003_seed_catalog.sql` have been run in Supabase.
+          {error}
         </div>
       )}
 
@@ -313,7 +316,7 @@ export default function AdminOverviewPage() {
                     className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shrink-0 ${
                       !thread.assigned_agent_id
                         ? "bg-[#f8efdc] text-[#785921]"
-                        : thread.status === "resolved"
+                        : thread.status === "Resolved"
                         ? "bg-[#efeee9] text-[#5b6472]"
                         : "bg-[#eef4ee] text-[#5b6d5b]"
                     }`}
@@ -359,7 +362,11 @@ export default function AdminOverviewPage() {
                         {res.reference_no} · {propName(res.property_slug)}
                       </p>
                       <p className="text-[12px] text-[#5b6472]">
-                        Unit {res.unit_id} ·{" "}
+                        Unit{" "}
+                        {(Array.isArray(res.units)
+                          ? res.units[0]?.unit_code
+                          : res.units?.unit_code) ?? res.unit_id}{" "}
+                        ·{" "}
                         <span className="font-price text-[#151b26]">
                           {formatPeso(Number(res.unit_price) || 0)}
                         </span>
@@ -388,7 +395,7 @@ export default function AdminOverviewPage() {
                       {propName(v.property_slug)}
                     </p>
                     <p className="text-[12px] text-[#5b6472]">
-                      {v.visit_date} · {v.visit_time} ({v.visit_mode})
+                      {v.preferred_date} · {v.preferred_time} ({v.visit_mode})
                     </p>
                   </div>
                   <span className="rounded-full bg-[#eef4ee] px-2.5 py-1 text-[10px] font-medium text-[#5b6d5b]">

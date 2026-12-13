@@ -49,13 +49,11 @@ export default function AdminInventoryPage() {
   }) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !activeGroup) return;
-    const { error } = await supabase.from("inventory_units").upsert(
+    const { error } = await supabase.from("units").upsert(
       {
         property_slug: property.slug,
         unit_code: unit.unit_code,
-        group_id: activeGroup.id,
-        group_prefix: activeGroup.prefix,
-        group_label: activeGroup.label,
+        section_label: activeGroup.label,
         unit_type: unit.unit_type,
         area_sqm: unit.area_sqm,
         price_numeric: unit.price_numeric,

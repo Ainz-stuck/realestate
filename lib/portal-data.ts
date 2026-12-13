@@ -57,6 +57,7 @@ export interface TownshipItem {
 }
 
 export interface UnitItem {
+  uuid?: string;
   id: string;
   floor: string;
   type: string;

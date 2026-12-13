@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
@@ -10,7 +10,12 @@ import {
   parsePaymentAmount,
 } from "@/lib/portal-data";
 import { FinancingCalculator } from "@/components/financing-calculator";
-import { PaymentMethodIcon } from "@/components/portal-icons";
+import {
+  FileText,
+  Paperclip,
+  PaymentMethodIcon,
+  X,
+} from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -70,8 +75,10 @@ export default function PaymentPage() {
     "Bank Transfer" | "Cheque" | "Cash" | null
   >(null);
   const [customAmount, setCustomAmount] = useState<string | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const proofInputRef = useRef<HTMLInputElement>(null);
   const amountInput = customAmount ?? String(finance.monthlyPayment);
 
   const handleMakePayment = async (e: React.FormEvent) => {
@@ -98,12 +105,20 @@ export default function PaymentPage() {
       day: "numeric",
       year: "numeric",
     });
-    await submitPayment({
-      method: selectedMethod,
-      amount: numericAmount,
-      referenceNo: `MW-PAY-${ymd}-${unitCode}-${String(now.getTime()).slice(-4)}`,
-      submittedDate,
-    });
+    const result = await submitPayment(
+      {
+        method: selectedMethod,
+        amount: numericAmount,
+        referenceNo: `MW-PAY-${ymd}-${unitCode}-${String(now.getTime()).slice(-4)}`,
+        submittedDate,
+      },
+      proofFile
+    );
+    if (!result.ok) {
+      setFormError(result.error);
+      setSubmitting(false);
+      return;
+    }
     router.push("/payment/receipt");
   };
 
@@ -332,6 +347,52 @@ export default function PaymentPage() {
                       }}
                       className="flex-1 px-4 bg-white font-price text-[16px] text-[#151b26] focus:outline-none"
                     />
+                  </div>
+
+                  <div className="mb-6">
+                    <p className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2">
+                      Payment Proof / Deposit Slip (Optional)
+                    </p>
+                    <input
+                      ref={proofInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setProofFile(file);
+                        setFormError("");
+                      }}
+                      className="sr-only"
+                      aria-label="Upload payment proof"
+                    />
+                    {proofFile ? (
+                      <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/35 px-4 py-3 text-[13px] text-[#151b26]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <FileText size={16} weight="light" className="text-[#785921] shrink-0" />
+                          <span className="truncate font-medium">{proofFile.name}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProofFile(null);
+                            if (proofInputRef.current) proofInputRef.current.value = "";
+                          }}
+                          aria-label="Remove payment proof"
+                          className="w-7 h-7 rounded-full hover:bg-[#151b26]/10 flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          <X size={14} weight="light" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => proofInputRef.current?.click()}
+                        className={`w-full rounded-2xl border border-dashed border-[#151b26]/20 hover:border-[#b5945b] bg-[#fdfbf7] px-4 py-3.5 text-[13px] text-[#5b6472] hover:text-[#151b26] inline-flex items-center justify-center gap-2 cursor-pointer ${SPRING_EASE}`}
+                      >
+                        <Paperclip size={16} weight="light" />
+                        <span>Attach transfer receipt, cheque photo, or PDF (max 10 MB)</span>
+                      </button>
+                    )}
                   </div>
 
                   {formError && (

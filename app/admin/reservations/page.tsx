@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
-import { formatPeso, getInventoryGroups } from "@/lib/portal-data";
+import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
@@ -12,8 +12,10 @@ interface ReservationRow {
   reference_no: string;
   property_slug: string;
   unit_id: string;
-  unit_label: string;
-  area_sqm?: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  mobile: string;
   unit_price: number;
   reservation_fee: number;
   payment_option: string;
@@ -21,19 +23,13 @@ interface ReservationRow {
   preferred_time: string;
   status: string;
   assigned_agent_id: string | null;
-  buyer_snapshot: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    mobile?: string;
-  } | null;
+  units?: { unit_code?: string; unit_type?: string } | { unit_code?: string; unit_type?: string }[] | null;
   created_at: string;
 }
 
 const STATUS_OPTIONS = [
   "All",
   "Pending Verification",
-  "Verified",
   "Confirmed",
   "Cancelled",
 ] as const;
@@ -51,7 +47,7 @@ export default function AdminReservationsPage() {
     if (!supabase) return;
     const { data } = await supabase
       .from("reservations")
-      .select("*")
+      .select("*, units(unit_code, unit_type)")
       .order("created_at", { ascending: false })
       .limit(100);
     if (Array.isArray(data)) setRows(data as ReservationRow[]);
@@ -70,48 +66,33 @@ export default function AdminReservationsPage() {
   ) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    const { error } = await supabase
-      .from("reservations")
-      .update(patch)
-      .eq("id", row.id);
-    if (error) {
-      setNotice(error.message);
-      return;
-    }
 
-    // Upsert unit Reserved when Confirmed (works for any floor/block/zone), release on Cancelled
-    if (isAdmin && patch.status === "Confirmed") {
-      const prop = properties.find((p) => p.slug === row.property_slug);
-      const groups = getInventoryGroups(prop);
-      const parsedGroupId = row.unit_id.split("-")[0] || groups[0]?.id || "08";
-      const matchedGroup =
-        groups.find((g) => g.id === parsedGroupId) ?? groups[0];
-      const unitType = row.unit_label.split("·")[0]?.trim() || "Standard";
+    if (patch.status === "Cancelled") {
+      const { error } = await supabase.rpc("cancel_reservation_atomic", {
+        p_reservation_id: row.id,
+      });
+      if (error) {
+        setNotice(error.message);
+        return;
+      }
+      await refreshCatalog();
+    } else {
+      const { error } = await supabase
+        .from("reservations")
+        .update(patch)
+        .eq("id", row.id);
+      if (error) {
+        setNotice(error.message);
+        return;
+      }
 
-      await supabase.from("inventory_units").upsert(
-        {
-          property_slug: row.property_slug,
-          unit_code: row.unit_id,
-          group_id: matchedGroup?.id ?? parsedGroupId,
-          group_prefix: matchedGroup?.prefix ?? "Floor",
-          group_label: matchedGroup?.label ?? `Floor ${parsedGroupId}`,
-          unit_type: unitType,
-          area_sqm: Number(row.area_sqm) || 50,
-          price_numeric: Number(row.unit_price) || 0,
-          orientation: "City View",
-          status: "Reserved",
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "property_slug,unit_code" }
-      );
-      await refreshCatalog();
-    } else if (isAdmin && patch.status === "Cancelled") {
-      await supabase
-        .from("inventory_units")
-        .update({ status: "Available", updated_at: new Date().toISOString() })
-        .eq("property_slug", row.property_slug)
-        .eq("unit_code", row.unit_id);
-      await refreshCatalog();
+      if (isAdmin && patch.status === "Confirmed" && row.unit_id) {
+        await supabase
+          .from("units")
+          .update({ status: "Reserved", updated_at: new Date().toISOString() })
+          .eq("id", row.unit_id);
+        await refreshCatalog();
+      }
     }
 
     setNotice(`Updated reservation ${row.reference_no}.`);
@@ -187,9 +168,8 @@ export default function AdminReservationsPage() {
             <tbody className="divide-y divide-[#151b26]/[0.06]">
               {filtered.map((row) => {
                 const buyerName =
-                  `${row.buyer_snapshot?.firstName ?? ""} ${
-                    row.buyer_snapshot?.lastName ?? ""
-                  }`.trim() || "Buyer";
+                  `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || "Buyer";
+                const unitInfo = Array.isArray(row.units) ? row.units[0] : row.units;
                 return (
                   <tr key={row.id} className="hover:bg-[#fdfbf7]">
                     <td className="py-3.5 pr-4 font-semibold text-[#151b26] whitespace-nowrap">
@@ -198,7 +178,7 @@ export default function AdminReservationsPage() {
                     <td className="py-3.5 pr-4">
                       <p className="font-medium text-[#151b26]">{buyerName}</p>
                       <p className="text-[11px] text-[#5b6472]">
-                        {row.buyer_snapshot?.email ?? ""}
+                        {row.email ?? ""}
                       </p>
                     </td>
                     <td className="py-3.5 pr-4">
@@ -206,7 +186,7 @@ export default function AdminReservationsPage() {
                         {propName(row.property_slug)}
                       </p>
                       <p className="text-[11px] text-[#5b6472]">
-                        {row.unit_id} · {row.payment_option}
+                        Unit {unitInfo?.unit_code ?? row.unit_id} · {row.payment_option}
                       </p>
                     </td>
                     <td className="py-3.5 pr-4 font-price text-[#151b26] whitespace-nowrap">

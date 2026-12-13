@@ -47,13 +47,14 @@ export default function AgentSupportPage() {
   const [draft, setDraft] = useState("");
   const [pendingAttachment, setPendingAttachment] =
     useState<ChatAttachment | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [downloadNotice, setDownloadNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const threadStatusLabel = !authUser
     ? "Live Demo Specialist"
-    : activeThread?.status === "resolved"
+    : activeThread?.status === "Resolved"
     ? "Inquiry Resolved"
     : activeThread?.assignedAgentId
     ? assignedAgent.online
@@ -64,19 +65,38 @@ export default function AgentSupportPage() {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.trim() && !pendingAttachment) return;
-    addChatMessage(draft, pendingAttachment ?? undefined);
+    addChatMessage(draft, pendingAttachment ?? undefined, pendingFile);
     setDraft("");
     setPendingAttachment(null);
+    setPendingFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPendingFile(file);
     setPendingAttachment({
       filename: file.name,
       size: formatFileSize(file.size),
     });
+  };
+
+  const handleDownloadAttachment = async (att: ChatAttachment) => {
+    if (att.path) {
+      const res = await fetch("/api/storage/sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bucket: "support-attachments", path: att.path }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.url) {
+        window.open(json.url, "_blank", "noopener,noreferrer");
+        return;
+      }
+    }
+    setDownloadNotice(att.filename);
+    setTimeout(() => setDownloadNotice(""), 3000);
   };
 
   const handleFocusComposer = () => {
@@ -177,9 +197,9 @@ export default function AgentSupportPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                const fileName = msg.attachment?.filename ?? "document";
-                                setDownloadNotice(fileName);
-                                setTimeout(() => setDownloadNotice(""), 3000);
+                                if (msg.attachment) {
+                                  void handleDownloadAttachment(msg.attachment);
+                                }
                               }}
                               aria-label="Download attachment"
                               className="shrink-0 p-1.5 text-[#785921] hover:opacity-75 cursor-pointer"
@@ -234,6 +254,7 @@ export default function AgentSupportPage() {
                       aria-label="Remove attachment"
                       onClick={() => {
                         setPendingAttachment(null);
+                        setPendingFile(null);
                         if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
                       className="w-5 h-5 rounded-full hover:bg-[#151b26]/10 flex items-center justify-center cursor-pointer"

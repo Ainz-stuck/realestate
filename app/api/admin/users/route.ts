@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { logAuditEvent, requireStaffSession } from "@/lib/admin-auth";
 import { canModifyAdminAccount, type UserRole } from "@/lib/catalog-helpers";
 
-const VALID_ROLES: UserRole[] = ["customer", "agent", "admin"];
+const VALID_ROLES: UserRole[] = ["buyer", "agent", "admin"];
 
 export async function GET() {
   const auth = await requireStaffSession(["admin"]);

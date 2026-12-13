@@ -9,6 +9,7 @@ import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-prim
 import {
   ChatCircle,
   Check,
+  DownloadSimple,
   FileText,
   MagnifyingGlass,
   Paperclip,
@@ -17,27 +18,27 @@ import {
 
 interface ThreadRecord {
   id: string;
-  customer_id: string;
+  user_id: string;
   customer_name: string;
   customer_email: string;
   property_slug: string;
-  unit_id: string;
+  unit_code: string;
   assigned_agent_id: string | null;
-  status: "open" | "pending" | "resolved";
+  status: "Open" | "Resolved";
   priority: "normal" | "high";
   subject: string;
   last_message_preview: string;
-  last_message_at: string;
+  updated_at: string;
 }
 
 interface MessageRecord {
   id: string;
-  thread_id: string | null;
-  user_id: string;
-  sender: "buyer" | "agent";
+  thread_id: string;
+  sender_id: string | null;
+  sender_role: "buyer" | "agent";
   sender_name: string;
-  role_label: string;
   body: string;
+  attachment_path: string | null;
   attachment_name: string | null;
   attachment_size: string | null;
   created_at: string;
@@ -67,6 +68,7 @@ function InquiriesDeskInner() {
   const [attachment, setAttachment] = useState<{
     filename: string;
     size: string;
+    file: File;
   } | null>(null);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
@@ -77,9 +79,9 @@ function InquiriesDeskInner() {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     const { data } = await supabase
-      .from("inquiry_threads")
+      .from("support_threads")
       .select("*")
-      .order("last_message_at", { ascending: false })
+      .order("updated_at", { ascending: false })
       .limit(100);
     if (Array.isArray(data)) {
       const typed = data as ThreadRecord[];
@@ -88,7 +90,7 @@ function InquiriesDeskInner() {
         const target = typed.find((t) => t.id === initialThreadId);
         if (target) {
           appliedDeepLinkRef.current = true;
-          if (target.status === "resolved") setTab("resolved");
+          if (target.status === "Resolved") setTab("resolved");
           else if (!target.assigned_agent_id) setTab("unassigned");
           else if (target.assigned_agent_id === authUser?.id) setTab("mine");
           else if (isAdmin) setTab("all");
@@ -121,23 +123,23 @@ function InquiriesDeskInner() {
   const filteredThreads = useMemo(() => {
     return threads.filter((t) => {
       if (tab === "unassigned") {
-        if (t.status === "resolved" || t.assigned_agent_id) return false;
+        if (t.status === "Resolved" || t.assigned_agent_id) return false;
       } else if (tab === "mine") {
-        if (t.status === "resolved" || t.assigned_agent_id !== authUser?.id)
+        if (t.status === "Resolved" || t.assigned_agent_id !== authUser?.id)
           return false;
       } else if (tab === "all") {
-        if (t.status === "resolved") return false;
+        if (t.status === "Resolved") return false;
       } else if (tab === "resolved") {
-        if (t.status !== "resolved") return false;
+        if (t.status !== "Resolved") return false;
       }
 
       if (search.trim()) {
         const q = search.toLowerCase();
         return (
-          t.customer_name.toLowerCase().includes(q) ||
-          t.customer_email.toLowerCase().includes(q) ||
-          t.property_slug.toLowerCase().includes(q) ||
-          t.last_message_preview.toLowerCase().includes(q)
+          (t.customer_name || "").toLowerCase().includes(q) ||
+          (t.customer_email || "").toLowerCase().includes(q) ||
+          (t.property_slug || "").toLowerCase().includes(q) ||
+          (t.last_message_preview || "").toLowerCase().includes(q)
         );
       }
       return true;
@@ -164,7 +166,7 @@ function InquiriesDeskInner() {
       .channel("staff-inquiries-live")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "inquiry_threads" },
+        { event: "*", schema: "public", table: "support_threads" },
         () => {
           void loadThreads();
         }
@@ -197,7 +199,10 @@ function InquiriesDeskInner() {
   ) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    await supabase.from("inquiry_threads").update(patch).eq("id", threadId);
+    await supabase
+      .from("support_threads")
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq("id", threadId);
     await loadThreads();
   };
 
@@ -207,8 +212,12 @@ function InquiriesDeskInner() {
     if (!supabase) return;
     setNotice("");
     const { data } = await supabase
-      .from("inquiry_threads")
-      .update({ assigned_agent_id: authUser.id, status: "open" })
+      .from("support_threads")
+      .update({
+        assigned_agent_id: authUser.id,
+        status: "Open",
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", activeThread.id)
       .is("assigned_agent_id", null)
       .select("id");
@@ -219,6 +228,20 @@ function InquiriesDeskInner() {
       setTab("mine");
     }
     await loadThreads();
+  };
+
+  const handleDownloadAttachment = async (path: string) => {
+    const res = await fetch("/api/storage/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bucket: "support-attachments", path }),
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.url) {
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } else {
+      setNotice(json?.error ?? "Unable to download attachment.");
+    }
   };
 
   const handleSendReply = async (e: React.FormEvent) => {
@@ -232,15 +255,35 @@ function InquiriesDeskInner() {
     const bodyText = draft.trim() || `Attached file: ${attachment?.filename}`;
     const nowIso = new Date().toISOString();
 
+    let uploadedPath: string | null = null;
+    if (attachment?.file) {
+      const safeName = attachment.file.name
+        .replace(/[^a-zA-Z0-9._-]/g, "-")
+        .slice(0, 60);
+      const targetPath = `${activeThread.user_id}/${Date.now()}-${safeName}`;
+      const { error: uploadErr } = await supabase.storage
+        .from("support-attachments")
+        .upload(targetPath, attachment.file, {
+          contentType: attachment.file.type || "application/octet-stream",
+          upsert: false,
+        });
+      if (uploadErr) {
+        setSending(false);
+        setNotice(`Attachment upload failed: ${uploadErr.message}`);
+        return;
+      }
+      uploadedPath = targetPath;
+    }
+
     // Atomic auto-claim if replying to an unassigned thread
     if (!activeThread.assigned_agent_id) {
       const { data: claimed } = await supabase
-        .from("inquiry_threads")
+        .from("support_threads")
         .update({
           assigned_agent_id: authUser.id,
-          status: "open",
+          status: "Open",
           last_message_preview: bodyText.slice(0, 140),
-          last_message_at: nowIso,
+          updated_at: nowIso,
         })
         .eq("id", activeThread.id)
         .is("assigned_agent_id", null)
@@ -255,25 +298,22 @@ function InquiriesDeskInner() {
       setTab("mine");
     } else {
       await supabase
-        .from("inquiry_threads")
+        .from("support_threads")
         .update({
-          status: "open",
+          status: "Open",
           last_message_preview: bodyText.slice(0, 140),
-          last_message_at: nowIso,
+          updated_at: nowIso,
         })
         .eq("id", activeThread.id);
     }
 
     await supabase.from("support_messages").insert({
-      user_id: activeThread.customer_id,
-      sender_id: authUser.id,
       thread_id: activeThread.id,
-      property_slug: activeThread.property_slug,
-      unit_id: activeThread.unit_id,
-      sender: "agent",
+      sender_id: authUser.id,
+      sender_role: "agent",
       sender_name: userName,
-      role_label: isAdmin ? "Megaworld Admin" : "Property Specialist",
       body: bodyText,
+      attachment_path: uploadedPath,
       attachment_name: attachment?.filename ?? null,
       attachment_size: attachment?.size ?? null,
     });
@@ -379,7 +419,7 @@ function InquiriesDeskInner() {
                       }`}
                     >
                       {propName(t.property_slug)}
-                      {t.unit_id ? ` · ${t.unit_id}` : ""}
+                      {t.unit_code ? ` · ${t.unit_code}` : ""}
                     </p>
                     <p
                       className={`text-[12px] truncate ${
@@ -419,7 +459,7 @@ function InquiriesDeskInner() {
                   </h2>
                   <p className="text-[12px] text-[#5b6472]">
                     {propName(activeThread.property_slug)}
-                    {activeThread.unit_id ? ` · Unit ${activeThread.unit_id}` : ""}
+                    {activeThread.unit_code ? ` · Unit ${activeThread.unit_code}` : ""}
                   </p>
                 </div>
                 {!activeThread.assigned_agent_id && (
@@ -435,7 +475,12 @@ function InquiriesDeskInner() {
 
               <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-white">
                 {messages.map((msg) => {
-                  const isStaffMsg = msg.sender === "agent";
+                  const isStaffMsg = msg.sender_role === "agent";
+                  const roleLabel = isStaffMsg
+                    ? msg.sender_id
+                      ? "Property Specialist"
+                      : "Megaworld Concierge"
+                    : "Buyer";
                   return (
                     <div
                       key={msg.id}
@@ -445,7 +490,7 @@ function InquiriesDeskInner() {
                     >
                       <span className="text-[11px] text-[#5b6472]">
                         <strong className="text-[#151b26]">{msg.sender_name}</strong> ·{" "}
-                        {msg.role_label}
+                        {roleLabel}
                       </span>
                       <div
                         className={`max-w-[520px] rounded-2xl px-4 py-3 text-[13px] leading-[1.55] ${
@@ -463,6 +508,18 @@ function InquiriesDeskInner() {
                               <span className="text-[#5b6472]">
                                 ({msg.attachment_size})
                               </span>
+                            )}
+                            {msg.attachment_path && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleDownloadAttachment(msg.attachment_path!)
+                                }
+                                aria-label="Download attachment"
+                                className="p-1 text-[#785921] hover:opacity-75 cursor-pointer"
+                              >
+                                <DownloadSimple size={14} weight="light" />
+                              </button>
                             )}
                           </div>
                         )}
@@ -511,6 +568,7 @@ function InquiriesDeskInner() {
                       setAttachment({
                         filename: f.name,
                         size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
+                        file: f,
                       });
                     }}
                   />
@@ -564,7 +622,7 @@ function InquiriesDeskInner() {
                   </p>
                   <p className="font-medium text-[#151b26]">
                     {propName(activeThread.property_slug)}{" "}
-                    {activeThread.unit_id ? `(${activeThread.unit_id})` : ""}
+                    {activeThread.unit_code ? `(${activeThread.unit_code})` : ""}
                   </p>
                 </div>
               </div>
@@ -620,14 +678,14 @@ function InquiriesDeskInner() {
                 onClick={() =>
                   void updateThread(activeThread.id, {
                     status:
-                      activeThread.status === "resolved" ? "open" : "resolved",
+                      activeThread.status === "Resolved" ? "Open" : "Resolved",
                   })
                 }
                 className="w-full h-10 rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 hover:bg-[#151b26] hover:text-white text-[12px] font-medium text-[#785921] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check size={14} weight="bold" />
                 <span>
-                  {activeThread.status === "resolved"
+                  {activeThread.status === "Resolved"
                     ? "Reopen Thread"
                     : "Mark Resolved"}
                 </span>

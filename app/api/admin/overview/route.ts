@@ -31,27 +31,27 @@ export async function GET() {
           .select("id", { count: "exact", head: true })
           .eq("status", "Pending Verification"),
         adminClient
-          .from("inquiry_threads")
+          .from("support_threads")
           .select("id", { count: "exact", head: true })
           .is("assigned_agent_id", null)
-          .neq("status", "resolved"),
+          .eq("status", "Open"),
         adminClient
-          .from("inquiry_threads")
+          .from("support_threads")
           .select("id", { count: "exact", head: true })
-          .neq("status", "resolved"),
+          .eq("status", "Open"),
         adminClient
-          .from("scheduled_viewings")
+          .from("viewing_requests")
           .select("id", { count: "exact", head: true })
-          .in("status", ["Scheduled", "Confirmed"]),
+          .in("status", ["Pending", "Confirmed"]),
         adminClient
           .from("reservations")
-          .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, buyer_snapshot")
+          .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, first_name, last_name, units(unit_code)")
           .order("created_at", { ascending: false })
           .limit(6),
         adminClient
-          .from("inquiry_threads")
-          .select("id, customer_name, property_slug, assigned_agent_id, status, priority, last_message_preview, last_message_at")
-          .order("last_message_at", { ascending: false })
+          .from("support_threads")
+          .select("id, customer_name, property_slug, assigned_agent_id, status, priority, last_message_preview, updated_at")
+          .order("updated_at", { ascending: false })
           .limit(6),
         adminClient
           .from("profiles")
@@ -110,39 +110,39 @@ export async function GET() {
       recentResRes,
     ] = await Promise.all([
       adminClient
-        .from("inquiry_threads")
+        .from("support_threads")
         .select("id", { count: "exact", head: true })
         .eq("assigned_agent_id", userId)
-        .neq("status", "resolved"),
+        .eq("status", "Open"),
       adminClient
-        .from("inquiry_threads")
+        .from("support_threads")
         .select("id", { count: "exact", head: true })
         .is("assigned_agent_id", null)
-        .neq("status", "resolved"),
+        .eq("status", "Open"),
       adminClient
-        .from("scheduled_viewings")
+        .from("viewing_requests")
         .select("id", { count: "exact", head: true })
         .eq("assigned_agent_id", userId)
-        .in("status", ["Scheduled", "Confirmed"]),
+        .in("status", ["Pending", "Confirmed"]),
       adminClient
         .from("reservations")
         .select("id", { count: "exact", head: true })
         .eq("assigned_agent_id", userId),
       adminClient
-        .from("inquiry_threads")
-        .select("id, customer_name, property_slug, assigned_agent_id, status, priority, last_message_preview, last_message_at")
+        .from("support_threads")
+        .select("id, customer_name, property_slug, assigned_agent_id, status, priority, last_message_preview, updated_at")
         .or(`assigned_agent_id.is.null,assigned_agent_id.eq.${userId}`)
-        .order("last_message_at", { ascending: false })
+        .order("updated_at", { ascending: false })
         .limit(8),
       adminClient
-        .from("scheduled_viewings")
-        .select("id, property_slug, visit_date, visit_time, visit_mode, status")
+        .from("viewing_requests")
+        .select("id, property_slug, preferred_date, preferred_time, visit_mode, status")
         .eq("assigned_agent_id", userId)
         .order("created_at", { ascending: false })
         .limit(6),
       adminClient
         .from("reservations")
-        .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, buyer_snapshot")
+        .select("id, reference_no, property_slug, unit_id, unit_price, status, created_at, first_name, last_name, units(unit_code)")
         .eq("assigned_agent_id", userId)
         .order("created_at", { ascending: false })
         .limit(6),

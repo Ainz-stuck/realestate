@@ -27,10 +27,17 @@ export default function ReviewReservationPage() {
     submitReservation,
   } = usePortal();
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const handleConfirm = async () => {
+    setSubmitError("");
     setSubmitting(true);
-    await submitReservation();
+    const result = await submitReservation();
+    if (!result.ok) {
+      setSubmitError(result.error);
+      setSubmitting(false);
+      return;
+    }
     router.push("/reservations/confirmation");
   };
 
@@ -221,6 +228,15 @@ export default function ReviewReservationPage() {
               <p className="font-price text-[28px] leading-none text-white mb-6">
                 {selectedUnit.priceDisplay}
               </p>
+
+              {submitError && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-xl bg-[#9f2f2f]/25 ring-1 ring-[#f2a0a0]/40 px-3.5 py-2.5 text-[12px] text-[#ffd7d7]"
+                >
+                  {submitError}
+                </p>
+              )}
 
               <MagneticButton
                 type="button"
