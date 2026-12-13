@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePortal } from "@/components/portal-provider";
 import { SPRING_EASE } from "@/components/luxury-primitives";
+import { Check } from "@/components/portal-icons";
 
 export function ReservationProgress({
   currentStep,
@@ -43,7 +44,7 @@ export function ReservationProgress({
                     : "bg-white ring-[#151b26]/10 text-[#5b6472]"
                 }`}
               >
-                {isDone ? "✓" : step.num}
+                {isDone ? <Check size={13} weight="bold" /> : step.num}
               </span>
               <span
                 className={`text-[12px] tracking-[0.02em] ${

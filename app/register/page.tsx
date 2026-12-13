@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { Check } from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -30,7 +32,9 @@ export default function RegisterPage() {
   const [interests, setInterests] = useState<string[]>([]);
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [wantsUpdates, setWantsUpdates] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [verificationNotice, setVerificationNotice] = useState("");
 
   const toggleInterest = (item: string) => {
     setInterests((prev) =>
@@ -38,7 +42,7 @@ export default function RegisterPage() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !mobile.trim()) {
       setFormError("Please complete all required personal information fields.");
@@ -63,11 +67,64 @@ export default function RegisterPage() {
       return;
     }
     setFormError("");
+    setVerificationNotice("");
+    setSubmitting(true);
+
     const normalizedMobile = mobile.trim().replace(/^(\+?63\s*)?0?/, "").trim();
+    const formattedMobile = `+63 ${normalizedMobile}`;
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          data: {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+          },
+        },
+      });
+
+      if (error) {
+        setFormError(error.message || "Unable to create account.");
+        setSubmitting(false);
+        return;
+      }
+
+      if (data.user && data.session) {
+        try {
+          await supabase.from("profiles").upsert({
+            id: data.user.id,
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            email: email.trim(),
+            mobile: formattedMobile,
+            preferred_location: preferredLocation,
+            interests,
+          });
+        } catch {
+          // Profile trigger still creates base row
+        }
+      } else if (data.user && !data.session) {
+        setUserProfile(firstName, lastName);
+        updateReservationForm({
+          email: email.trim(),
+          mobile: formattedMobile,
+        });
+        setVerificationNotice(
+          `Account created for ${email.trim()}. Please check your inbox to verify your email, or continue exploring the portal now.`
+        );
+        setSubmitting(false);
+        return;
+      }
+    }
+
     setUserProfile(firstName, lastName);
     updateReservationForm({
       email: email.trim(),
-      mobile: `+63 ${normalizedMobile}`,
+      mobile: formattedMobile,
     });
     router.push("/dashboard");
   };
@@ -318,7 +375,7 @@ export default function RegisterPage() {
                                   : "ring-1 ring-[#151b26]/20 bg-white"
                               }`}
                             >
-                              {selected ? "✓" : ""}
+                              {selected ? <Check size={10} weight="bold" /> : null}
                             </span>
                             <span className="text-[14px] font-medium text-[#151b26]">
                               {option}
@@ -371,6 +428,17 @@ export default function RegisterPage() {
                 </div>
 
                 {/* Actions */}
+                {verificationNotice && (
+                  <div className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-[13px] text-[#151b26]">{verificationNotice}</p>
+                    <Link
+                      href="/dashboard"
+                      className="text-[12px] font-semibold text-[#785921] hover:underline whitespace-nowrap"
+                    >
+                      Continue to Portal →
+                    </Link>
+                  </div>
+                )}
                 {formError && (
                   <p
                     role="alert"
@@ -386,8 +454,8 @@ export default function RegisterPage() {
                   >
                     <span className="text-[#b5945b]">←</span> Back to Sign In
                   </Link>
-                  <MagneticButton type="submit" variant="primary">
-                    Create My Account
+                  <MagneticButton type="submit" variant="primary" disabled={submitting}>
+                    {submitting ? "Creating Account..." : "Create My Account"}
                   </MagneticButton>
                 </div>
               </form>

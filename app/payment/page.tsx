@@ -9,6 +9,8 @@ import {
   formatPeso,
   parsePaymentAmount,
 } from "@/lib/portal-data";
+import { FinancingCalculator } from "@/components/financing-calculator";
+import { PaymentMethodIcon } from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -20,17 +22,14 @@ import {
 const PAYMENT_METHODS = [
   {
     name: "Bank Transfer" as const,
-    icon: "↗",
     desc: "Submit transfer details for verification.",
   },
   {
     name: "Cheque" as const,
-    icon: "▭",
     desc: "Submit cheque information for review.",
   },
   {
     name: "Cash" as const,
-    icon: "₱",
     desc: "Record an over-the-counter cash payment.",
   },
 ];
@@ -42,10 +41,11 @@ export default function PaymentPage() {
     selectedProperty,
     selectedUnit,
     reservationRef,
-    setPaymentRecord,
+    financingConfig,
+    submitPayment,
   } = usePortal();
 
-  const finance = calculateFinancing(selectedUnit.priceNumeric);
+  const finance = calculateFinancing(selectedUnit.priceNumeric, financingConfig);
   const financingRows = [
     { label: "Principal", value: formatPeso(finance.principal) },
     { label: "Annual Interest", value: `${finance.annualRatePct}%` },
@@ -70,10 +70,11 @@ export default function PaymentPage() {
     "Bank Transfer" | "Cheque" | "Cash" | null
   >(null);
   const [customAmount, setCustomAmount] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const amountInput = customAmount ?? String(finance.monthlyPayment);
 
-  const handleMakePayment = (e: React.FormEvent) => {
+  const handleMakePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMethod) {
       setFormError("Please select a payment method before submitting.");
@@ -85,6 +86,7 @@ export default function PaymentPage() {
       return;
     }
     setFormError("");
+    setSubmitting(true);
     const now = new Date();
     const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(
       2,
@@ -96,10 +98,10 @@ export default function PaymentPage() {
       day: "numeric",
       year: "numeric",
     });
-    setPaymentRecord({
+    await submitPayment({
       method: selectedMethod,
       amount: numericAmount,
-      referenceNo: `MW-PAY-${ymd}-${unitCode}`,
+      referenceNo: `MW-PAY-${ymd}-${unitCode}-${String(now.getTime()).slice(-4)}`,
       submittedDate,
     });
     router.push("/payment/receipt");
@@ -168,7 +170,7 @@ export default function PaymentPage() {
                   </div>
                   <div className="bg-[#f8f4ec] p-5">
                     <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1.5">
-                      Downpayment (20%)
+                      Downpayment ({finance.downpaymentPct}%)
                     </p>
                     <p className="font-price text-[24px] text-[#151b26]">
                       {formatPeso(finance.downpayment)}
@@ -213,6 +215,12 @@ export default function PaymentPage() {
               </BezelCard>
             </Reveal>
 
+            <Reveal delay={60}>
+              <BezelCard variant="light" innerClassName="p-2">
+                <FinancingCalculator priceNumeric={selectedUnit.priceNumeric} />
+              </BezelCard>
+            </Reveal>
+
             <Reveal delay={80}>
               <BezelCard variant="light" innerClassName="p-7 sm:p-9">
                 <div className="mb-6">
@@ -220,14 +228,14 @@ export default function PaymentPage() {
                     Bank Financing Breakdown
                   </h2>
                   <p className="text-[13px] text-[#5b6472]">
-                    Illustrative figures for the selected financing context.
+                    Illustrative figures synced to your calculator assumptions above.
                   </p>
                 </div>
 
                 <div className="bg-[#f8f4ec] ring-1 ring-[#b5945b]/25 rounded-2xl px-5 py-4 mb-6 flex items-center gap-3">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#b5945b] shrink-0" />
                   <p className="text-[13px] font-medium text-[#151b26]">
-                    Sample Bank Financing Calculation — For UI Demonstration Only
+                    Interactive Bank Financing Estimate (Illustrative Only)
                   </p>
                 </div>
 
@@ -288,8 +296,8 @@ export default function PaymentPage() {
                               : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 hover:ring-[#b5945b]"
                           }`}
                         >
-                          <div className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-xl w-9 h-9 flex items-center justify-center text-[15px] text-[#151b26] mb-3">
-                            {method.icon}
+                          <div className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-xl w-9 h-9 flex items-center justify-center text-[#151b26] mb-3">
+                            <PaymentMethodIcon method={method.name} size={18} />
                           </div>
                           <p className="text-[13px] font-semibold text-[#151b26] mb-1">
                             {method.name}
@@ -338,11 +346,12 @@ export default function PaymentPage() {
                   <MagneticButton
                     type="submit"
                     variant="primary"
+                    disabled={submitting}
                     className={`w-full ${
                       selectedMethod ? "opacity-100" : "opacity-55 hover:opacity-85"
                     }`}
                   >
-                    Make Payment
+                    {submitting ? "Recording Payment..." : "Make Payment"}
                   </MagneticButton>
                 </form>
               </BezelCard>
@@ -353,7 +362,9 @@ export default function PaymentPage() {
           <div className="space-y-6">
             <Reveal delay={80}>
               <BezelCard variant="light" innerClassName="p-7">
-                <EyebrowPill className="mb-4">Payment Context</EyebrowPill>
+                <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#785921] mb-3">
+                  Payment Context
+                </p>
                 <h2 className="font-display text-[28px] text-[#151b26] mb-1">
                   {selectedProperty.name}
                 </h2>
@@ -392,9 +403,9 @@ export default function PaymentPage() {
 
             <Reveal delay={120}>
               <BezelCard variant="dark" innerClassName="p-7">
-                <EyebrowPill tone="dark" className="mb-4">
+                <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#d4bc8b] mb-3">
                   Property Specialist
-                </EyebrowPill>
+                </p>
                 <h2 className="font-display text-[30px] text-white mb-1">
                   Maria Santos
                 </h2>
@@ -421,7 +432,9 @@ export default function PaymentPage() {
 
             <Reveal delay={160}>
               <BezelCard variant="light" innerClassName="p-7">
-                <EyebrowPill className="mb-4">Supported Methods</EyebrowPill>
+                <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#785921] mb-3">
+                  Supported Methods
+                </p>
                 <p className="text-[13px] leading-[1.55] text-[#5b6472] mb-5">
                   This page intentionally supports only Bank Transfer, Cheque, and Cash. Credit/debit cards and e-wallets are not available.
                 </p>

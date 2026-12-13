@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { TOWNSHIPS } from "@/lib/portal-data";
+import { PillarIcon } from "@/components/portal-icons";
 import {
   ArrowGlyph,
   BezelCard,
@@ -58,24 +59,28 @@ const BENTO_TOWNSHIPS = [
   },
 ];
 
-const LIFESTYLE_PILLARS = [
+const LIFESTYLE_PILLARS: {
+  icon: "live" | "work" | "play" | "learn";
+  title: string;
+  desc: string;
+}[] = [
   {
-    icon: "⌂",
+    icon: "live",
     title: "Live · 700+ Residentials",
     desc: "High-rise condominiums, smart suites, and botanical village communities built inside self-sustaining estates.",
   },
   {
-    icon: "▦",
+    icon: "work",
     title: "Work · 80+ Office Towers",
     desc: "Over 1.5M sqm of PEZA and LEED-certified workspaces serving 400+ global enterprises close to home.",
   },
   {
-    icon: "◇",
+    icon: "play",
     title: "Play · 24 Lifestyle Malls",
     desc: "Open-air promenades, museums, 20 hotel properties with 8,500 rooms, and premier dining destinations.",
   },
   {
-    icon: "○",
+    icon: "learn",
     title: "Learn · MEGreen & Schools",
     desc: "Direct proximity to leading international schools, civic institutions, and sustainable iTownship infrastructure.",
   },
@@ -152,7 +157,6 @@ export default function TownshipsPage() {
           <Reveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
               <div>
-                <EyebrowPill className="mb-4">Find Your Place</EyebrowPill>
                 <h2 className="font-display text-[36px] sm:text-[44px] leading-[1.08] text-[#151b26] mb-2">
                   Discover our{" "}
                   <span className="italic text-[#785921]">townships.</span>
@@ -336,9 +340,6 @@ export default function TownshipsPage() {
           <Reveal delay={100} className="lg:col-span-6">
             <BezelCard variant="dark" className="h-full" innerClassName="p-8 sm:p-10 h-full flex flex-col justify-between">
               <div>
-                <EyebrowPill tone="dark" className="mb-4">
-                  Explore by Location
-                </EyebrowPill>
                 <h2 className="font-display text-[32px] leading-[1.12] text-white mb-3">
                   Find a township that{" "}
                   <span className="italic text-[#d4bc8b]">fits your life.</span>
@@ -379,7 +380,6 @@ export default function TownshipsPage() {
         <section>
           <Reveal>
             <div className="mb-10">
-              <EyebrowPill className="mb-4">Township Lifestyle</EyebrowPill>
               <h2 className="font-display text-[34px] sm:text-[42px] leading-[1.1] text-[#151b26] mb-2">
                 Everything within{" "}
                 <span className="italic text-[#785921]">reach.</span>
@@ -394,7 +394,9 @@ export default function TownshipsPage() {
             {LIFESTYLE_PILLARS.map((pillar, idx) => (
               <Reveal key={pillar.title} delay={idx * 70}>
                 <BezelCard variant="light" className="h-full" innerClassName="p-7 h-full">
-                  <p className="text-[18px] text-[#785921] mb-6">{pillar.icon}</p>
+                  <div className="w-10 h-10 rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/20 flex items-center justify-center text-[#785921] mb-6">
+                    <PillarIcon name={pillar.icon} size={20} />
+                  </div>
                   <h3 className="font-display text-[22px] text-[#151b26] mb-2">
                     {pillar.title}
                   </h3>

@@ -7,6 +7,7 @@ import {
   formatDisplayDate,
   formatPeso,
 } from "@/lib/portal-data";
+import { Check } from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -45,8 +46,8 @@ export default function ReservationConfirmationPage() {
       <main className="flex-1 max-w-[920px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24 space-y-6">
         <Reveal>
           <section className="text-center mb-12">
-            <div className="w-16 h-16 rounded-full bg-[#5b6d5b] mx-auto flex items-center justify-center text-[24px] text-white mb-6 shadow-[0_18px_40px_-15px_rgba(91,109,91,0.5)]">
-              ✓
+            <div className="w-16 h-16 rounded-full bg-[#5b6d5b] mx-auto flex items-center justify-center text-white mb-6 shadow-[0_18px_40px_-15px_rgba(91,109,91,0.5)]">
+              <Check size={28} weight="bold" />
             </div>
             <EyebrowPill className="mb-4">Reservation Received</EyebrowPill>
             <h1 className="font-display text-[40px] sm:text-[54px] leading-[1.06] text-[#151b26] mb-3">

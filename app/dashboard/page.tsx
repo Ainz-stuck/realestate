@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
+import { Heart, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
   BezelCard,
@@ -69,9 +70,18 @@ const POPULAR_TOWNSHIPS = POPULAR_TOWNSHIP_SLUGS.flatMap((slug) => {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { userName, savedSlugs, toggleSaved } = usePortal();
+  const {
+    userName,
+    savedSlugs,
+    toggleSaved,
+    compareSlugs,
+    toggleCompare,
+    setShortlistOpen,
+    scheduledViewings,
+  } = usePortal();
   const [query, setQuery] = useState("");
   const firstName = userName.split(/\s+/)[0] || "Juan";
+  const nextViewing = scheduledViewings[0] ?? null;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,12 +156,11 @@ export default function DashboardPage() {
           </BezelCard>
         </Reveal>
 
-        {/* Recommended Residences — Asymmetrical Bento */}
+        {/* Recommended Residences: Asymmetrical Bento */}
         <section className="mb-24">
           <Reveal>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
-                <EyebrowPill className="mb-4">Curated for you</EyebrowPill>
                 <h2 className="font-display text-[34px] sm:text-[42px] leading-[1.1] text-[#151b26]">
                   Recommended <span className="italic text-[#785921]">Residences</span>
                 </h2>
@@ -165,6 +174,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {RECOMMENDED.map((item, idx) => {
               const isSaved = savedSlugs.includes(item.slug);
+              const isCompared = compareSlugs.includes(item.slug);
               return (
                 <Reveal
                   key={item.slug}
@@ -181,16 +191,33 @@ export default function DashboardPage() {
                       <span className="absolute top-4 left-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium tracking-[0.18em] uppercase text-[#151b26]">
                         {item.badge}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleSaved(item.slug)}
-                        aria-label={`Save ${item.name}`}
-                        className={`absolute top-4 right-4 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] hover:bg-white cursor-pointer active:scale-95 ${SPRING_EASE} ${
-                          isSaved ? "text-[#b5945b]" : "text-[#151b26]"
-                        }`}
-                      >
-                        {isSaved ? "♥" : "♡"}
-                      </button>
+                      <div className="absolute top-4 right-4 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(item.slug)}
+                          aria-label={`Compare ${item.name}`}
+                          className={`rounded-full px-2.5 h-9 flex items-center gap-1 text-[11px] font-medium cursor-pointer active:scale-95 ${SPRING_EASE} ${
+                            isCompared
+                              ? "bg-[#151b26] text-white"
+                              : "bg-white/90 text-[#151b26] hover:bg-white"
+                          }`}
+                        >
+                          <Scales size={13} weight="light" />
+                          <span className="hidden sm:inline">
+                            {isCompared ? "Comparing" : "Compare"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSaved(item.slug)}
+                          aria-label={`Save ${item.name}`}
+                          className={`rounded-full bg-white/90 w-9 h-9 flex items-center justify-center hover:bg-white cursor-pointer active:scale-95 ${SPRING_EASE} ${
+                            isSaved ? "text-[#b5945b]" : "text-[#151b26]"
+                          }`}
+                        >
+                          <Heart size={16} weight={isSaved ? "fill" : "light"} />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="p-6 flex-1 flex flex-col">
@@ -233,7 +260,6 @@ export default function DashboardPage() {
             <BezelCard variant="light" className="h-full" innerClassName="p-7 sm:p-9 h-full">
               <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
                 <div>
-                  <EyebrowPill className="mb-3">Explore communities</EyebrowPill>
                   <h2 className="font-display text-[30px] leading-[1.12] text-[#151b26]">
                     Popular Townships
                   </h2>
@@ -275,15 +301,26 @@ export default function DashboardPage() {
           <Reveal delay={100} className="lg:col-span-5">
             <BezelCard variant="dark" className="h-full" innerClassName="p-7 sm:p-9 h-full flex flex-col justify-between">
               <div>
-                <EyebrowPill tone="dark" className="mb-5">
-                  Upcoming Viewing
-                </EyebrowPill>
+                <p className="text-[10px] tracking-[0.22em] uppercase text-[#d4bc8b] mb-3">
+                  {nextViewing ? "Upcoming Viewing" : "Buyer Concierge"}
+                </p>
                 <h2 className="font-display text-[30px] leading-[1.12] text-white mb-3">
-                  Your property journey{" "}
-                  <span className="italic text-[#d4bc8b]">continues.</span>
+                  {nextViewing ? (
+                    <>
+                      {nextViewing.propertyName}{" "}
+                      <span className="italic text-[#d4bc8b]">booked.</span>
+                    </>
+                  ) : (
+                    <>
+                      Your property journey{" "}
+                      <span className="italic text-[#d4bc8b]">continues.</span>
+                    </>
+                  )}
                 </h2>
                 <p className="text-[14px] leading-[1.6] text-white/70 mb-8">
-                  You have no upcoming viewing yet. Find a residence and schedule a private viewing with one of our property specialists.
+                  {nextViewing
+                    ? `${nextViewing.visitMode} scheduled for ${nextViewing.visitDate} at ${nextViewing.visitTime}. Your specialist will confirm site pass details shortly.`
+                    : "You have no upcoming viewing yet. Pick a residence to book an in-person or virtual viewing with a specialist."}
                 </p>
               </div>
 
@@ -291,18 +328,24 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-2 gap-4 py-5 border-y border-white/10 mb-7">
                   <div>
                     <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
-                      Status
+                      Saved Shortlist
                     </p>
-                    <p className="text-[14px] font-medium text-white">
-                      Ready to explore
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShortlistOpen(true)}
+                      className="text-[14px] font-medium text-white hover:text-[#d4bc8b] cursor-pointer text-left"
+                    >
+                      {savedSlugs.length}{" "}
+                      {savedSlugs.length === 1 ? "property" : "properties"} saved
+                    </button>
                   </div>
                   <div>
                     <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
-                      Next step
+                      Scheduled Viewings
                     </p>
                     <p className="text-[14px] font-medium text-white">
-                      Find a property
+                      {scheduledViewings.length}{" "}
+                      {scheduledViewings.length === 1 ? "visit" : "visits"}
                     </p>
                   </div>
                 </div>

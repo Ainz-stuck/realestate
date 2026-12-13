@@ -15,15 +15,16 @@ export default function PaymentReceiptPage() {
     selectedProperty,
     selectedUnit,
     reservationRef,
+    financingConfig,
     paymentRecord,
   } = usePortal();
 
-  const finance = calculateFinancing(selectedUnit.priceNumeric);
+  const finance = calculateFinancing(selectedUnit.priceNumeric, financingConfig);
   const formattedAmount = formatPeso(paymentRecord.amount);
 
   const costPositionRows = [
     { label: "Total Property Price", value: formatPeso(finance.propertyPrice), tinted: false },
-    { label: "Downpayment (20%)", value: formatPeso(finance.downpayment), tinted: true },
+    { label: `Downpayment (${finance.downpaymentPct}%)`, value: formatPeso(finance.downpayment), tinted: true },
     { label: "Financed Balance", value: formatPeso(finance.principal), tinted: false },
     { label: "Financing Term", value: `${finance.termYears} years · ${finance.termMonths} months`, tinted: false },
     { label: "Annual Interest Rate", value: `${finance.annualRatePct}%`, tinted: false },
@@ -42,7 +43,7 @@ export default function PaymentReceiptPage() {
 
   const atAGlanceRows = [
     { label: "Property Price", value: formatPeso(finance.propertyPrice), tinted: false },
-    { label: "Less: Downpayment (20%)", value: `− ${formatPeso(finance.downpayment)}`, tinted: false },
+    { label: `Less: Downpayment (${finance.downpaymentPct}%)`, value: `− ${formatPeso(finance.downpayment)}`, tinted: false },
     { label: "Remaining / Financed Principal", value: formatPeso(finance.principal), tinted: false },
     { label: "Estimated Total Interest", value: formatPeso(finance.totalInterest), tinted: false },
     { label: "Estimated Total Loan Payments", value: formatPeso(finance.totalLoanPayments), tinted: true },
@@ -194,7 +195,7 @@ export default function PaymentReceiptPage() {
               <div className="bg-[#f8f4ec] ring-1 ring-[#b5945b]/25 rounded-2xl px-5 py-4 text-[12px] text-[#5b6472] space-y-1">
                 <p className="font-semibold text-[#151b26] flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#b5945b] shrink-0" />
-                  Sample Bank Financing Calculation — For UI Demonstration Only.
+                  Interactive Bank Financing Estimate (Illustrative Only).
                 </p>
                 <p>
                   Figures shown are static UI values supplied for this portal concept. They are not a bank quotation, loan approval, or final settlement statement.

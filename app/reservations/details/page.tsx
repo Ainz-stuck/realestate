@@ -7,6 +7,7 @@ import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
 import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
+import { PaymentMethodIcon, ShieldCheck } from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -18,17 +19,14 @@ import {
 const PAYMENT_OPTIONS = [
   {
     value: "Cash" as const,
-    icon: "₱",
     desc: "Full or structured cash payment.",
   },
   {
     value: "Bank Financing" as const,
-    icon: "▣",
     desc: "Subject to bank approval.",
   },
   {
     value: "Installment" as const,
-    icon: "◫",
     desc: "Flexible payment terms.",
   },
 ];
@@ -303,9 +301,9 @@ export default function ReservationDetailsPage() {
                             : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 hover:ring-[#b5945b]"
                         }`}
                       >
-                        <p className="text-[16px] text-[#785921] mb-3">
-                          {opt.icon}
-                        </p>
+                        <div className="text-[#785921] mb-3">
+                          <PaymentMethodIcon method={opt.value} size={20} />
+                        </div>
                         <p className="text-[13px] font-semibold text-[#151b26] mb-1">
                           {opt.value}
                         </p>
@@ -354,9 +352,9 @@ export default function ReservationDetailsPage() {
           {/* Sidebar */}
           <Reveal delay={100} className="space-y-5">
             <BezelCard variant="dark" innerClassName="p-7">
-              <EyebrowPill tone="dark" className="mb-4">
+              <p className="text-[10px] tracking-[0.22em] uppercase text-[#d4bc8b] mb-3">
                 Reservation Summary
-              </EyebrowPill>
+              </p>
               <h2 className="font-display text-[28px] leading-[1.1] text-white mb-1">
                 {selectedProperty.name}
               </h2>
@@ -438,7 +436,9 @@ export default function ReservationDetailsPage() {
             </BezelCard>
 
             <BezelCard variant="light" innerClassName="p-5 flex items-start gap-3">
-              <span className="text-[15px] text-[#785921]">◇</span>
+              <span className="text-[#785921] mt-0.5 shrink-0">
+                <ShieldCheck size={18} weight="light" />
+              </span>
               <div>
                 <p className="text-[12px] font-semibold text-[#151b26] mb-1">
                   Your information is secure

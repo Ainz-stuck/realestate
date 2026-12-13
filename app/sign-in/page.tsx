@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { Check } from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -17,17 +19,53 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [resetNotice, setResetNotice] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setFormError("Please enter both your email address and password.");
       return;
     }
     setFormError("");
+    setSubmitting(true);
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setFormError(error.message || "Invalid email or password.");
+        setSubmitting(false);
+        return;
+      }
+    }
+
     router.push("/dashboard");
+  };
+
+  const handleForgotPassword = async () => {
+    setFormError("");
+    const trimmedEmail = email.trim();
+    const supabase = getSupabaseBrowserClient();
+    if (supabase && trimmedEmail) {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+      });
+      if (!error) {
+        setResetMessage(
+          `Password reset link sent to ${trimmedEmail}. Check your inbox to restore access.`
+        );
+        return;
+      }
+    }
+    setResetMessage(
+      "Enter your email above and tap Forgot password, or contact Megaworld Customer Service at customerservice@megaworldcorp.com or +63 (02) 8888-6342."
+    );
   };
 
   return (
@@ -90,7 +128,6 @@ export default function SignInPage() {
         <Reveal delay={100} className="lg:col-span-6 flex items-center">
           <BezelCard variant="light" className="w-full" innerClassName="p-8 sm:p-14">
             <div className="max-w-[440px] mx-auto">
-              <EyebrowPill className="mb-5">Customer Portal</EyebrowPill>
               <h2 className="font-display text-[38px] sm:text-[44px] leading-[1.08] text-[#151b26] mb-2">
                 Welcome <span className="italic text-[#785921]">back.</span>
               </h2>
@@ -167,24 +204,16 @@ export default function SignInPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setResetNotice((prev) => !prev)}
+                    onClick={() => void handleForgotPassword()}
                     className="font-medium text-[#785921] hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
                 </div>
 
-                {resetNotice && (
+                {resetMessage && (
                   <p className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/25 px-4 py-3 text-[12px] text-[#5b6472]">
-                    To reset portal access, contact Megaworld Customer Service at{" "}
-                    <span className="font-medium text-[#151b26]">
-                      customerservice@megaworldcorp.com
-                    </span>{" "}
-                    or{" "}
-                    <span className="font-medium text-[#151b26]">
-                      +63 (02) 8888-6342
-                    </span>
-                    .
+                    {resetMessage}
                   </p>
                 )}
 
@@ -198,8 +227,13 @@ export default function SignInPage() {
                 )}
 
                 <div className="pt-2">
-                  <MagneticButton type="submit" variant="primary" className="w-full">
-                    Sign In to Portal
+                  <MagneticButton
+                    type="submit"
+                    variant="primary"
+                    disabled={submitting}
+                    className="w-full"
+                  >
+                    {submitting ? "Signing In..." : "Sign In to Portal"}
                   </MagneticButton>
                 </div>
               </form>
@@ -223,8 +257,8 @@ export default function SignInPage() {
               </p>
 
               <div className="flex items-center justify-center gap-2 text-[12px] text-[#5b6472]">
-                <span className="w-5 h-5 rounded-full bg-[#151b26]/[0.05] flex items-center justify-center text-[10px]">
-                  ✓
+                <span className="w-5 h-5 rounded-full bg-[#151b26]/[0.05] flex items-center justify-center text-[#151b26]">
+                  <Check size={11} weight="bold" />
                 </span>
                 <span>Your information is securely protected.</span>
               </div>

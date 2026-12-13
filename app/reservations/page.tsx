@@ -6,7 +6,16 @@ import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
-import { FLOORS, getUnitsForFloor, type UnitItem } from "@/lib/portal-data";
+import {
+  getInventoryGroups,
+  getInventoryItems,
+  type UnitItem,
+} from "@/lib/portal-data";
+import {
+  ChatCircle,
+  Check,
+  CurrencyCircleDollar,
+} from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -19,32 +28,80 @@ export default function ReservationsPage() {
   const router = useRouter();
   const { selectedProperty, selectedUnit, setSelectedUnit } = usePortal();
 
-  const [selectedFloor, setSelectedFloor] = useState<string>(
-    selectedUnit.floor || "08"
+  const inventoryGroups = useMemo(
+    () => getInventoryGroups(selectedProperty),
+    [selectedProperty]
   );
-  const [unitTypeFilter, setUnitTypeFilter] = useState("All Unit Types");
+
+  const [selectedGroup, setSelectedGroup] = useState<string>(
+    selectedUnit.floor || inventoryGroups[0]?.id || "08"
+  );
+  const [unitTypeFilter, setUnitTypeFilter] = useState("All Types");
   const [areaFilter, setAreaFilter] = useState("Any Area");
 
-  const floorUnits = useMemo(
-    () => getUnitsForFloor(selectedFloor, selectedProperty),
-    [selectedFloor, selectedProperty]
+  const activeGroupId = inventoryGroups.some((g) => g.id === selectedGroup)
+    ? selectedGroup
+    : inventoryGroups[0]?.id ?? "08";
+
+  const activeGroup =
+    inventoryGroups.find((g) => g.id === activeGroupId) ?? inventoryGroups[0];
+
+  const groupItems = useMemo(
+    () => getInventoryItems(activeGroupId, selectedProperty),
+    [activeGroupId, selectedProperty]
   );
 
+  const typeOptions = useMemo(
+    () => ["All Types", ...Array.from(new Set(groupItems.map((u) => u.type)))],
+    [groupItems]
+  );
+
+  const areaThreshold =
+    selectedProperty.type === "House & Lot"
+      ? 360
+      : selectedProperty.type === "Commercial"
+      ? 220
+      : 50;
+
   const filteredUnits = useMemo(() => {
-    return floorUnits.filter((u) => {
-      if (unitTypeFilter !== "All Unit Types" && u.type !== unitTypeFilter) {
+    return groupItems.filter((u) => {
+      if (
+        unitTypeFilter !== "All Types" &&
+        typeOptions.includes(unitTypeFilter) &&
+        u.type !== unitTypeFilter
+      ) {
         return false;
       }
-      if (areaFilter === "Under 50 sqm" && u.areaSqm >= 50) return false;
-      if (areaFilter === "50+ sqm" && u.areaSqm < 50) return false;
+      if (areaFilter === "compact" && u.areaSqm >= areaThreshold) return false;
+      if (areaFilter === "spacious" && u.areaSqm < areaThreshold) return false;
       return true;
     });
-  }, [floorUnits, unitTypeFilter, areaFilter]);
+  }, [groupItems, unitTypeFilter, typeOptions, areaFilter, areaThreshold]);
 
   const availableUnitsCount = useMemo(
     () => filteredUnits.filter((u) => u.status === "Available").length,
     [filteredUnits]
   );
+
+  const itemNoun =
+    selectedProperty.type === "House & Lot"
+      ? "lot"
+      : selectedProperty.type === "Commercial"
+      ? "suite"
+      : "unit";
+  const itemNounPlural = `${itemNoun}s`;
+  const groupNoun =
+    selectedProperty.type === "House & Lot"
+      ? "block"
+      : selectedProperty.type === "Commercial"
+      ? "zone"
+      : "floor";
+  const itemPrefix =
+    selectedProperty.type === "House & Lot"
+      ? "Lot"
+      : selectedProperty.type === "Commercial"
+      ? "Suite"
+      : "Unit";
 
   const handleSelectUnit = (unit: UnitItem) => {
     if (unit.status === "Sold") return;
@@ -68,7 +125,9 @@ export default function ReservationsPage() {
             {selectedProperty.name}
           </Link>
           <span className="text-[#b5945b]">›</span>
-          <span className="text-[#151b26] font-medium">Select Unit</span>
+          <span className="text-[#151b26] font-medium">
+            Select {itemPrefix}
+          </span>
         </nav>
 
         <div className="mb-10">
@@ -81,10 +140,11 @@ export default function ReservationsPage() {
               {selectedProperty.name} · {selectedProperty.cityTag}
             </EyebrowPill>
             <h1 className="font-display text-[40px] sm:text-[50px] leading-[1.06] text-[#151b26] mb-2">
-              Select your <span className="italic text-[#785921]">unit.</span>
+              Select your{" "}
+              <span className="italic text-[#785921]">{itemNoun}.</span>
             </h1>
             <p className="text-[14px] text-[#5b6472]">
-              Choose an available residence that matches your preferred floor, layout, and budget.
+              Choose an available {itemNoun} that matches your preferred {groupNoun}, configuration, and budget.
             </p>
           </div>
         </Reveal>
@@ -99,15 +159,20 @@ export default function ReservationsPage() {
                   <select
                     id="res-unit-type"
                     name="unitType"
-                    aria-label="Filter by unit type"
-                    value={unitTypeFilter}
+                    aria-label="Filter by configuration"
+                    value={
+                      typeOptions.includes(unitTypeFilter)
+                        ? unitTypeFilter
+                        : "All Types"
+                    }
                     onChange={(e) => setUnitTypeFilter(e.target.value)}
                     className="h-[40px] px-4 rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"
                   >
-                    <option value="All Unit Types">All Unit Types</option>
-                    <option value="Studio">Studio</option>
-                    <option value="1 Bedroom">1 Bedroom</option>
-                    <option value="2 Bedroom">2 Bedroom</option>
+                    {typeOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                   <select
                     id="res-area-filter"
@@ -118,56 +183,67 @@ export default function ReservationsPage() {
                     className="h-[40px] px-4 rounded-full bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] focus:outline-none cursor-pointer"
                   >
                     <option value="Any Area">Any Area</option>
-                    <option value="Under 50 sqm">Under 50 sqm</option>
-                    <option value="50+ sqm">50+ sqm</option>
+                    <option value="compact">Under {areaThreshold} sqm</option>
+                    <option value="spacious">{areaThreshold}+ sqm</option>
                   </select>
                 </div>
-                <span className="rounded-full bg-[#eef4ee] px-3.5 py-1.5 text-[11px] font-medium text-[#5b6d5b]">
-                  ● {availableUnitsCount} Units Available
+                <span className="rounded-full bg-[#eef4ee] px-3.5 py-1.5 inline-flex items-center gap-2 text-[11px] font-medium text-[#5b6d5b]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#5b6d5b]" />
+                  <span>
+                    {availableUnitsCount}{" "}
+                    {availableUnitsCount === 1 ? itemPrefix : `${itemPrefix}s`}{" "}
+                    Available
+                  </span>
                 </span>
               </div>
 
-              {/* Floor Picker */}
+              {/* Group Picker (Floors / Blocks / Zones) */}
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-display text-[24px] text-[#151b26]">
-                  Choose a floor
+                  Choose a {groupNoun}
                 </h2>
                 <span className="text-[12px] text-[#5b6472]">
-                  Tower A · 25 Floors
+                  {selectedProperty.type} · {inventoryGroups.length}{" "}
+                  {inventoryGroups.length === 1 ? groupNoun : `${groupNoun}s`}
                 </span>
               </div>
 
               <div className="flex flex-wrap gap-2 mb-8">
-                {FLOORS.map((floor) => {
-                  const active = selectedFloor === floor;
+                {inventoryGroups.map((group) => {
+                  const active = activeGroupId === group.id;
                   return (
                     <button
-                      key={floor}
+                      key={group.id}
                       type="button"
-                      onClick={() => setSelectedFloor(floor)}
-                      className={`w-[60px] h-[60px] rounded-2xl flex flex-col items-center justify-center text-[11px] cursor-pointer ${SPRING_EASE} ${
+                      onClick={() => {
+                        setSelectedGroup(group.id);
+                        setUnitTypeFilter("All Types");
+                      }}
+                      className={`min-w-[66px] px-3 h-[60px] rounded-2xl flex flex-col items-center justify-center text-[11px] cursor-pointer ${SPRING_EASE} ${
                         active
                           ? "bg-[#151b26] text-white"
                           : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#151b26]"
                       }`}
                     >
                       <span className="uppercase text-[9px] tracking-[0.14em] opacity-75">
-                        Floor
+                        {group.prefix}
                       </span>
-                      <span className="font-semibold text-[13px]">{floor}</span>
+                      <span className="font-semibold text-[13px]">
+                        {group.id}
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Units Header + Legend */}
+              {/* Inventory Grid Header + Legend */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="font-display text-[24px] text-[#151b26]">
-                    Available units · Floor {selectedFloor}
+                    Available {itemNounPlural} · {activeGroup?.label}
                   </h2>
                   <p className="text-[11px] text-[#5b6472]">
-                    Indicative guide pricing and sample floor inventory for portal demonstration.
+                    Indicative guide pricing and sample inventory tailored to {selectedProperty.type.toLowerCase()} specs.
                   </p>
                 </div>
                 <div className="flex items-center gap-4 text-[12px] text-[#5b6472]">
@@ -196,7 +272,7 @@ export default function ReservationsPage() {
                       type="button"
                       disabled={isSold}
                       onClick={() => handleSelectUnit(unit)}
-                      className={`relative h-[120px] rounded-2xl p-4 text-left ${SPRING_EASE} ${
+                      className={`relative min-h-[120px] rounded-2xl p-4 text-left ${SPRING_EASE} ${
                         isSold
                           ? "bg-[#efeee9] ring-1 ring-[#151b26]/[0.05] cursor-not-allowed opacity-70"
                           : isSelected
@@ -236,27 +312,31 @@ export default function ReservationsPage() {
           {/* Selected Residence Summary */}
           <Reveal delay={100}>
             <BezelCard variant="dark" innerClassName="p-7 sm:p-8">
-              <EyebrowPill tone="dark" className="mb-4">
-                Selected Residence
-              </EyebrowPill>
+              <p className="text-[10px] tracking-[0.22em] uppercase text-[#d4bc8b] mb-3">
+                Selected {selectedProperty.type}
+              </p>
               <h2 className="font-display text-[30px] leading-[1.1] text-white mb-1">
-                Unit {selectedUnit.id}
+                {itemPrefix} {selectedUnit.id}
               </h2>
               <p className="text-[12px] text-white/65 mb-6">
-                {selectedProperty.name} · Tower A
+                {selectedProperty.name} · {activeGroup?.label}
               </p>
 
               <div className="border-y border-white/10 py-4 space-y-3 text-[13px] mb-6">
                 <div className="flex items-center justify-between">
-                  <span className="text-white/60">Unit Type</span>
-                  <span className="font-medium text-white">{selectedUnit.type}</span>
+                  <span className="text-white/60">Configuration</span>
+                  <span className="font-medium text-white">
+                    {selectedUnit.type}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-white/60">Floor</span>
-                  <span className="font-medium text-white">{selectedUnit.floor}</span>
+                  <span className="text-white/60 capitalize">{groupNoun}</span>
+                  <span className="font-medium text-white">
+                    {selectedUnit.floor}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-white/60">Floor Area</span>
+                  <span className="text-white/60">Area</span>
                   <span className="font-medium text-white">
                     {selectedUnit.areaSqm} sqm
                   </span>
@@ -300,38 +380,49 @@ export default function ReservationsPage() {
 
         {/* Info Strip */}
         <Reveal delay={140}>
-          <BezelCard variant="light" innerClassName="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#151b26]/[0.07]">
-            {[
-              {
-                icon: "✓",
-                title: "Secure Selection",
-                desc: "Your selected unit is shown clearly before reservation.",
-              },
-              {
-                icon: "₱",
-                title: "Transparent Pricing",
-                desc: "Review the indicative price before continuing.",
-              },
-              {
-                icon: "♧",
-                title: "Property Specialist",
-                desc: "A specialist can assist with your reservation.",
-              },
-            ].map((item) => (
-              <div key={item.title} className="p-6 flex items-start gap-3.5">
-                <span className="text-[16px] text-[#785921] mt-0.5">
-                  {item.icon}
-                </span>
-                <div>
-                  <p className="text-[13px] font-semibold text-[#151b26] mb-1">
-                    {item.title}
-                  </p>
-                  <p className="text-[12px] text-[#5b6472] max-w-[210px]">
-                    {item.desc}
-                  </p>
-                </div>
+          <BezelCard
+            variant="light"
+            innerClassName="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#151b26]/[0.07]"
+          >
+            <div className="p-6 flex items-start gap-3.5">
+              <span className="text-[#785921] mt-0.5">
+                <Check size={18} weight="light" />
+              </span>
+              <div>
+                <p className="text-[13px] font-semibold text-[#151b26] mb-1">
+                  Secure Selection
+                </p>
+                <p className="text-[12px] text-[#5b6472] max-w-[210px]">
+                  Your selected {itemNoun} is shown clearly before reservation.
+                </p>
               </div>
-            ))}
+            </div>
+            <div className="p-6 flex items-start gap-3.5">
+              <span className="text-[#785921] mt-0.5">
+                <CurrencyCircleDollar size={18} weight="light" />
+              </span>
+              <div>
+                <p className="text-[13px] font-semibold text-[#151b26] mb-1">
+                  Transparent Pricing
+                </p>
+                <p className="text-[12px] text-[#5b6472] max-w-[210px]">
+                  Review the indicative price before continuing.
+                </p>
+              </div>
+            </div>
+            <div className="p-6 flex items-start gap-3.5">
+              <span className="text-[#785921] mt-0.5">
+                <ChatCircle size={18} weight="light" />
+              </span>
+              <div>
+                <p className="text-[13px] font-semibold text-[#151b26] mb-1">
+                  Property Specialist
+                </p>
+                <p className="text-[12px] text-[#5b6472] max-w-[210px]">
+                  A specialist can assist with your reservation.
+                </p>
+              </div>
+            </div>
           </BezelCard>
         </Reveal>
       </main>

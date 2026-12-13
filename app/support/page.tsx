@@ -2,7 +2,18 @@
 
 import { useRef, useState } from "react";
 import { DarkFooter, PortalHeader } from "@/components/site-chrome";
-import { usePortal } from "@/components/portal-provider";
+import { usePortal, type ChatAttachment } from "@/components/portal-provider";
+import {
+  ChatCircle,
+  Check,
+  Clock,
+  DownloadSimple,
+  EnvelopeSimple,
+  FileText,
+  Paperclip,
+  Phone,
+  X,
+} from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -11,18 +22,44 @@ import {
   SPRING_EASE,
 } from "@/components/luxury-primitives";
 
+const QUICK_PROMPTS = [
+  "Payment schedule",
+  "Schedule a site visit",
+  "Turnover status",
+] as const;
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export default function AgentSupportPage() {
   const { selectedProperty, selectedUnit, chatMessages, addChatMessage } =
     usePortal();
   const [draft, setDraft] = useState("");
-  const [downloadNotice, setDownloadNotice] = useState(false);
+  const [pendingAttachment, setPendingAttachment] =
+    useState<ChatAttachment | null>(null);
+  const [downloadNotice, setDownloadNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim()) return;
-    addChatMessage(draft);
+    if (!draft.trim() && !pendingAttachment) return;
+    addChatMessage(draft, pendingAttachment ?? undefined);
     setDraft("");
+    setPendingAttachment(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPendingAttachment({
+      filename: file.name,
+      size: formatFileSize(file.size),
+    });
   };
 
   const handleFocusComposer = () => {
@@ -68,22 +105,12 @@ export default function AgentSupportPage() {
                     Specialist Online
                   </span>
                 </div>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  className="text-[#b5945b]"
+                <ChatCircle
+                  size={20}
+                  weight="light"
+                  className="text-[#b5945b] shrink-0"
                   aria-hidden="true"
-                >
-                  <path
-                    d="M2.25 12.25L1.5 15.6L5 15.72A7.5 7.5 0 1 0 2.25 12.25Z"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                />
               </div>
 
               {/* Thread */}
@@ -120,28 +147,7 @@ export default function AgentSupportPage() {
                         {msg.attachment && (
                           <div className="mt-3.5 bg-white ring-1 ring-[#151b26]/[0.08] rounded-2xl px-4 py-3 flex items-center gap-3 w-full sm:w-[360px]">
                             <div className="bg-[#f8e6e4] rounded-xl w-9 h-9 flex items-center justify-center shrink-0 text-[#a84338]">
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 18 18"
-                                fill="none"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  d="M10.5 1.5H4.5A1.5 1.5 0 0 0 3 3V15A1.5 1.5 0 0 0 4.5 16.5H13.5A1.5 1.5 0 0 0 15 15V6L10.5 1.5Z"
-                                  stroke="currentColor"
-                                  strokeWidth="1.25"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                                <path
-                                  d="M10.5 1.5V6H15"
-                                  stroke="currentColor"
-                                  strokeWidth="1.25"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
+                              <FileText size={18} weight="light" />
                             </div>
                             <div className="flex-1 min-w-0 text-[13px]">
                               <p className="font-medium text-[#151b26] truncate">
@@ -154,27 +160,14 @@ export default function AgentSupportPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                setDownloadNotice(true);
-                                setTimeout(() => setDownloadNotice(false), 3000);
+                                const fileName = msg.attachment?.filename ?? "document";
+                                setDownloadNotice(fileName);
+                                setTimeout(() => setDownloadNotice(""), 3000);
                               }}
                               aria-label="Download attachment"
                               className="shrink-0 p-1.5 text-[#785921] hover:opacity-75 cursor-pointer"
                             >
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 16 16"
-                                fill="none"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  d="M8 2V11.25M8 11.25L4.25 7.5M8 11.25L11.75 7.5M3 13.75H13"
-                                  stroke="currentColor"
-                                  strokeWidth="1.25"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
+                              <DownloadSimple size={17} weight="light" />
                             </button>
                           </div>
                         )}
@@ -188,52 +181,83 @@ export default function AgentSupportPage() {
                 })}
 
                 {downloadNotice && (
-                  <p className="text-[12px] font-medium text-[#5b6d5b]">
-                    ✓ Florence_Unit0803_PaymentSchedule.pdf prepared for review.
+                  <p className="flex items-center gap-2 text-[12px] font-medium text-[#5b6d5b]">
+                    <Check size={14} weight="bold" />
+                    <span>{downloadNotice} prepared for review.</span>
                   </p>
                 )}
               </div>
 
-              {/* Composer */}
-              <form
-                onSubmit={handleSend}
-                className="border-t border-[#151b26]/[0.07] p-5 flex items-center gap-3 bg-[#fdfbf7]"
-              >
-                <button
-                  type="button"
-                  aria-label="Attach file"
-                  className={`bg-white ring-1 ring-[#151b26]/10 hover:ring-[#151b26] w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-[#5b6472] cursor-pointer ${SPRING_EASE}`}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 18 18"
-                    fill="none"
-                    aria-hidden="true"
+              {/* Quick Prompts + Composer */}
+              <div className="border-t border-[#151b26]/[0.07] bg-[#fdfbf7] px-5 pt-4 pb-5 space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {QUICK_PROMPTS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => addChatMessage(prompt)}
+                      className={`rounded-full bg-white ring-1 ring-[#151b26]/10 hover:ring-[#b5945b] hover:text-[#785921] px-3.5 py-1.5 text-[12px] text-[#5b6472] cursor-pointer ${SPRING_EASE}`}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+
+                {pendingAttachment && (
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 pl-3.5 pr-2 py-1.5 text-[12px] text-[#151b26]">
+                    <FileText size={14} weight="light" className="text-[#785921]" />
+                    <span className="max-w-[240px] truncate font-medium">
+                      {pendingAttachment.filename}
+                    </span>
+                    <span className="text-[11px] text-[#5b6472]">
+                      ({pendingAttachment.size})
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Remove attachment"
+                      onClick={() => {
+                        setPendingAttachment(null);
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                      }}
+                      className="w-5 h-5 rounded-full hover:bg-[#151b26]/10 flex items-center justify-center cursor-pointer"
+                    >
+                      <X size={12} weight="light" />
+                    </button>
+                  </div>
+                )}
+
+                <form onSubmit={handleSend} className="flex items-center gap-3">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                    aria-label="Choose a file to attach"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    aria-label="Attach file"
+                    className={`bg-white ring-1 ring-[#151b26]/10 hover:ring-[#151b26] w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-[#5b6472] cursor-pointer ${SPRING_EASE}`}
                   >
-                    <path
-                      d="M12 4.5L5.7 10.9A2.1 2.1 0 0 0 8.7 13.9L15 7.5A3.75 3.75 0 0 0 9.7 2.2L3.4 8.6A5.25 5.25 0 0 0 10.8 16L16.2 10.5"
-                      stroke="currentColor"
-                      strokeWidth="1.25"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-                <input
-                  ref={inputRef}
-                  id="chat-message"
-                  name="message"
-                  aria-label="Message"
-                  type="text"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Type your message..."
-                  className="flex-1 min-w-0 h-11 px-5 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
-                />
-                <MagneticButton type="submit" variant="gold">
-                  Send
-                </MagneticButton>
-              </form>
+                    <Paperclip size={18} weight="light" />
+                  </button>
+                  <input
+                    ref={inputRef}
+                    id="chat-message"
+                    name="message"
+                    aria-label="Message"
+                    type="text"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Type your message..."
+                    className="flex-1 min-w-0 h-11 px-5 rounded-full bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
+                  />
+                  <MagneticButton type="submit" variant="gold">
+                    Send
+                  </MagneticButton>
+                </form>
+              </div>
             </BezelCard>
           </Reveal>
 
@@ -267,51 +291,21 @@ export default function AgentSupportPage() {
                     Megaworld Official Support
                   </p>
                   <div className="flex items-center gap-3 text-[13px] text-[#151b26]">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
+                    <EnvelopeSimple
+                      size={17}
+                      weight="light"
                       className="text-[#b5945b] shrink-0"
-                      aria-hidden="true"
-                    >
-                      <rect
-                        x="1.5"
-                        y="2.75"
-                        width="13"
-                        height="10.5"
-                        rx="1.5"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                      />
-                      <path
-                        d="M2 4.5L8 8.5L14 4.5"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                    />
                     <span className="truncate">
                       customerservice@megaworldcorp.com
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-[13px] text-[#151b26]">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
+                    <Phone
+                      size={17}
+                      weight="light"
                       className="text-[#b5945b] shrink-0"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M3 2.5H5.5L6.75 5.5L5.25 6.75A9 9 0 0 0 9.25 10.75L10.5 9.25L13.5 10.5V13A1.5 1.5 0 0 1 12 14.5C6.75 14.2 1.8 9.25 1.5 4A1.5 1.5 0 0 1 3 2.5Z"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    />
                     <span>+63 (02) 8888-6342 · +63 (02) 8894-6300</span>
                   </div>
                 </div>
@@ -327,27 +321,7 @@ export default function AgentSupportPage() {
                     <span>Customer Desk Open</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-[13px] text-[#5b6472]">
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 14 14"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="7"
-                        cy="7"
-                        r="5.75"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                      />
-                      <path
-                        d="M7 3.75V7L9.25 8.25"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                    <Clock size={16} weight="light" className="shrink-0" />
                     <span>Mon – Sat · 8:00 AM – 12:00 MN</span>
                   </div>
                 </div>

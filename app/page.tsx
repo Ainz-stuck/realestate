@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { DarkFooter, PublicHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
+import { Heart, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
   BezelCard,
@@ -62,7 +63,7 @@ const HOME_TOWNSHIP_CARDS = HOME_TOWNSHIP_SLOTS.flatMap((slot) => {
 
 export default function HomePage() {
   const router = useRouter();
-  const { savedSlugs, toggleSaved } = usePortal();
+  const { savedSlugs, toggleSaved, compareSlugs, toggleCompare } = usePortal();
   const [locationFilter, setLocationFilter] = useState("Metro Manila");
   const [typeFilter, setTypeFilter] = useState("All property types");
   const [availabilityFilter, setAvailabilityFilter] = useState("Pre-selling / Ready");
@@ -104,13 +105,13 @@ export default function HomePage() {
                 <EyebrowPill tone="dark" className="mb-7 bg-[#0e131b]/80">
                   Megaworld · Est. 1989
                 </EyebrowPill>
-                <h1 className="font-display text-[48px] sm:text-[68px] lg:text-[84px] leading-[0.98] tracking-[-0.02em] text-white mb-6">
+                <h1 className="font-display text-[48px] sm:text-[68px] lg:text-[84px] leading-[1.06] pb-1 tracking-[-0.02em] text-white mb-6">
                   Live, work,
                   <br />
                   play, and <span className="italic text-[#d4bc8b]">learn.</span>
                 </h1>
-                <p className="text-[15px] sm:text-[17px] leading-[1.6] text-white/75 max-w-[510px] mb-10">
-                  Discover thoughtfully master-planned residences across the Philippines&apos; pioneer integrated townships — built by the country&apos;s premier lifestyle developer.
+                <p className="text-[15px] sm:text-[17px] leading-[1.6] text-white/75 max-w-[490px] mb-10">
+                  Master-planned residences across the Philippines&apos; pioneer integrated townships, crafted for connected urban living.
                 </p>
                 <div className="flex flex-wrap items-center gap-4">
                   <MagneticLink href="/properties" variant="gold">
@@ -215,13 +216,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Residences — Asymmetrical Bento */}
+      {/* Featured Residences: Asymmetrical Bento */}
       <section id="featured" className="py-24 lg:py-36 px-4 sm:px-8">
         <div className="max-w-[1320px] mx-auto">
           <Reveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
               <div>
-                <EyebrowPill className="mb-5">Explore our collection</EyebrowPill>
                 <h2 className="font-display text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.02em] text-[#151b26]">
                   Featured <span className="italic text-[#785921]">Residences</span>
                 </h2>
@@ -235,6 +235,7 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
             {FEATURED_HOME_CARDS.map((card, idx) => {
               const isSaved = savedSlugs.includes(card.slug);
+              const isCompared = compareSlugs.includes(card.slug);
               return (
                 <Reveal
                   key={card.slug}
@@ -263,16 +264,31 @@ export default function HomePage() {
                       <span className="absolute top-5 left-5 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-medium tracking-[0.2em] uppercase text-[#151b26]">
                         Featured
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleSaved(card.slug)}
-                        aria-label={`Save ${card.name}`}
-                        className={`absolute top-5 right-5 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] hover:bg-white cursor-pointer ${SPRING_EASE} active:scale-95 ${
-                          isSaved ? "text-[#b5945b]" : "text-[#151b26]"
-                        }`}
-                      >
-                        {isSaved ? "♥" : "♡"}
-                      </button>
+                      <div className="absolute top-5 right-5 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(card.slug)}
+                          aria-label={`Compare ${card.name}`}
+                          className={`rounded-full px-3 h-9 flex items-center gap-1.5 text-[11px] font-medium cursor-pointer active:scale-95 ${SPRING_EASE} ${
+                            isCompared
+                              ? "bg-[#151b26] text-white"
+                              : "bg-white/90 text-[#151b26] hover:bg-white"
+                          }`}
+                        >
+                          <Scales size={14} weight="light" />
+                          <span>{isCompared ? "Comparing" : "Compare"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSaved(card.slug)}
+                          aria-label={`Save ${card.name}`}
+                          className={`rounded-full bg-white/90 w-9 h-9 flex items-center justify-center hover:bg-white cursor-pointer ${SPRING_EASE} active:scale-95 ${
+                            isSaved ? "text-[#b5945b]" : "text-[#151b26]"
+                          }`}
+                        >
+                          <Heart size={16} weight={isSaved ? "fill" : "light"} />
+                        </button>
+                      </div>
                     </div>
 
                     <div
@@ -320,20 +336,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Explore Our Townships — Dark Editorial Luxury Bento */}
-      <section className="w-full bg-[#151b26] py-24 lg:py-36 px-4 sm:px-8">
+      {/* Explore Our Townships: Warm Stone Editorial Bento (Page Theme Lock) */}
+      <section className="w-full bg-[#f2ede3] border-t border-[#151b26]/[0.07] py-24 lg:py-36 px-4 sm:px-8">
         <div className="max-w-[1320px] mx-auto">
           <Reveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
               <div>
-                <EyebrowPill tone="dark" className="mb-5">
-                  Live · Work · Play · Learn
-                </EyebrowPill>
-                <h2 className="font-display text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.02em] text-white">
-                  Explore Our <span className="italic text-[#d4bc8b]">Townships</span>
+                <h2 className="font-display text-[40px] sm:text-[54px] leading-[1.04] tracking-[-0.02em] text-[#151b26]">
+                  Explore Our <span className="italic text-[#785921]">Townships</span>
                 </h2>
               </div>
-              <MagneticLink href="/townships" variant="ghost-dark">
+              <MagneticLink href="/townships" variant="outline">
                 Explore All Townships
               </MagneticLink>
             </div>

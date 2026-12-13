@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { PROPERTIES } from "@/lib/portal-data";
+import { Heart, MagnifyingGlass, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
   BezelCard,
@@ -35,7 +36,13 @@ const PAGE_SIZE = 6;
 
 function PropertiesCatalogInner() {
   const searchParams = useSearchParams();
-  const { savedSlugs, toggleSaved, setSelectedPropertySlug } = usePortal();
+  const {
+    savedSlugs,
+    toggleSaved,
+    compareSlugs,
+    toggleCompare,
+    setSelectedPropertySlug,
+  } = usePortal();
 
   const initialQuery = searchParams.get("q") ?? "";
   const initialType = searchParams.get("type");
@@ -223,28 +230,12 @@ function PropertiesCatalogInner() {
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
           >
             <div className="flex items-center gap-3 flex-1 px-4">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
+              <MagnifyingGlass
+                size={16}
+                weight="light"
                 className="text-[#785921] shrink-0"
                 aria-hidden="true"
-              >
-                <circle
-                  cx="7"
-                  cy="7"
-                  r="5.25"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                />
-                <path
-                  d="M11 11L14.25 14.25"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                />
-              </svg>
+              />
               <input
                 id="properties-search"
                 name="q"
@@ -436,6 +427,7 @@ function PropertiesCatalogInner() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {pagedItems.map((prop, idx) => {
                 const isSaved = savedSlugs.includes(prop.slug);
+                const isCompared = compareSlugs.includes(prop.slug);
                 return (
                   <Reveal key={prop.slug} delay={(idx % 4) * 70}>
                     <BezelCard variant="light" className="h-full" innerClassName="h-full flex flex-col group">
@@ -448,16 +440,31 @@ function PropertiesCatalogInner() {
                         <span className="absolute top-4 left-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium tracking-[0.18em] uppercase text-[#151b26]">
                           {prop.badge}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => toggleSaved(prop.slug)}
-                          aria-label={`Save ${prop.name}`}
-                          className={`absolute top-4 right-4 rounded-full bg-white/90 w-9 h-9 flex items-center justify-center text-[15px] hover:bg-white cursor-pointer active:scale-95 ${SPRING_EASE} ${
-                            isSaved ? "text-[#b5945b]" : "text-[#151b26]"
-                          }`}
-                        >
-                          {isSaved ? "♥" : "♡"}
-                        </button>
+                        <div className="absolute top-4 right-4 flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleCompare(prop.slug)}
+                            aria-label={`Compare ${prop.name}`}
+                            className={`rounded-full px-2.5 h-9 flex items-center gap-1 text-[11px] font-medium cursor-pointer active:scale-95 ${SPRING_EASE} ${
+                              isCompared
+                                ? "bg-[#151b26] text-white"
+                                : "bg-white/90 text-[#151b26] hover:bg-white"
+                            }`}
+                          >
+                            <Scales size={13} weight="light" />
+                            <span>{isCompared ? "Comparing" : "Compare"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleSaved(prop.slug)}
+                            aria-label={`Save ${prop.name}`}
+                            className={`rounded-full bg-white/90 w-9 h-9 flex items-center justify-center hover:bg-white cursor-pointer active:scale-95 ${SPRING_EASE} ${
+                              isSaved ? "text-[#b5945b]" : "text-[#151b26]"
+                            }`}
+                          >
+                            <Heart size={16} weight={isSaved ? "fill" : "light"} />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="p-6 flex-1 flex flex-col">

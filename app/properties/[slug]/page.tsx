@@ -3,9 +3,19 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { PROPERTIES, TOWNSHIPS } from "@/lib/portal-data";
+import { FinancingCalculator } from "@/components/financing-calculator";
+import {
+  AmenityIcon,
+  CalendarBlank,
+  Check,
+  Heart,
+  Scales,
+  X,
+} from "@/components/portal-icons";
 import {
   BezelCard,
   EyebrowPill,
@@ -14,14 +24,30 @@ import {
   SPRING_EASE,
 } from "@/components/luxury-primitives";
 
+const VISIT_TIMES = [
+  "9:00 AM",
+  "10:30 AM",
+  "1:30 PM",
+  "3:00 PM",
+  "5:00 PM",
+] as const;
+
 function PropertyDetailsInner() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { savedSlugs, toggleSaved, setSelectedPropertySlug } = usePortal();
+  const {
+    savedSlugs,
+    toggleSaved,
+    compareSlugs,
+    toggleCompare,
+    setSelectedPropertySlug,
+    addScheduledViewing,
+  } = usePortal();
 
   const property =
     PROPERTIES.find((p) => p.slug === params.slug) ?? PROPERTIES[0];
   const isSaved = savedSlugs.includes(property.slug);
+  const isCompared = compareSlugs.includes(property.slug);
 
   const township = TOWNSHIPS.find((t) => t.slug === property.townshipSlug);
   const gallerySlides = [
@@ -30,23 +56,49 @@ function PropertyDetailsInner() {
       label: `02 / 04 · ${township?.name ?? "Township Estate"}`,
       src: township?.heroImage ?? "/assets/mw-mckinley-west.webp",
     },
-    { label: "03 / 04 · Architectural Perspective", src: "/assets/mw-uptown-bonifacio.webp" },
+    {
+      label: "03 / 04 · Architectural Perspective",
+      src: "/assets/mw-uptown-bonifacio.webp",
+    },
     { label: "04 / 04 · Lifestyle & Greens", src: "/assets/mw-arden-estate.webp" },
   ];
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  const [viewingToast, setViewingToast] = useState(false);
+
+  const [viewingModalOpen, setViewingModalOpen] = useState(false);
+  const [visitDate, setVisitDate] = useState("2026-09-18");
+  const [visitTime, setVisitTime] = useState<string>("10:30 AM");
+  const [visitMode, setVisitMode] = useState<"In-Person" | "Virtual Tour">(
+    "In-Person"
+  );
+  const [visitNotes, setVisitNotes] = useState("");
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookedSummary, setBookedSummary] = useState("");
 
   const handleReserve = () => {
     setSelectedPropertySlug(property.slug);
     router.push("/reservations");
   };
 
-  const handleScheduleViewing = () => {
+  const handleConfirmViewing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!visitDate) return;
+    setBookingBusy(true);
     setSelectedPropertySlug(property.slug);
-    setViewingToast(true);
-    setTimeout(() => setViewingToast(false), 3500);
+    await addScheduledViewing({
+      propertySlug: property.slug,
+      visitDate,
+      visitTime,
+      visitMode,
+      notes: visitNotes,
+    });
+    setBookingBusy(false);
+    setViewingModalOpen(false);
+    setVisitNotes("");
+    setBookedSummary(
+      `${visitMode} booked for ${visitDate} at ${visitTime}.`
+    );
   };
 
   return (
@@ -81,14 +133,31 @@ function PropertyDetailsInner() {
               <span className="absolute top-6 left-6 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-medium tracking-[0.2em] uppercase text-[#151b26]">
                 {property.badge}
               </span>
-              <button
-                type="button"
-                onClick={() => toggleSaved(property.slug)}
-                aria-label={`Save ${property.name}`}
-                className={`absolute top-6 right-6 rounded-full bg-white/90 w-10 h-10 flex items-center justify-center text-[17px] text-[#151b26] hover:bg-white cursor-pointer ${SPRING_EASE}`}
-              >
-                {isSaved ? "♥" : "♡"}
-              </button>
+              <div className="absolute top-6 right-6 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(property.slug)}
+                  aria-label={`Compare ${property.name}`}
+                  className={`rounded-full px-3.5 h-10 flex items-center gap-1.5 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
+                    isCompared
+                      ? "bg-[#151b26] text-white"
+                      : "bg-white/90 text-[#151b26] hover:bg-white"
+                  }`}
+                >
+                  <Scales size={15} weight="light" />
+                  <span>{isCompared ? "Comparing" : "Compare"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSaved(property.slug)}
+                  aria-label={`Save ${property.name}`}
+                  className={`rounded-full bg-white/90 w-10 h-10 flex items-center justify-center hover:bg-white cursor-pointer ${SPRING_EASE} ${
+                    isSaved ? "text-[#b5945b]" : "text-[#151b26]"
+                  }`}
+                >
+                  <Heart size={18} weight={isSaved ? "fill" : "light"} />
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => setGalleryOpen(true)}
@@ -158,22 +227,22 @@ function PropertyDetailsInner() {
                   </MagneticButton>
                   <MagneticButton
                     type="button"
-                    onClick={handleScheduleViewing}
+                    onClick={() => setViewingModalOpen(true)}
                     variant="outline"
                     className="flex-1"
                   >
                     Schedule Viewing
                   </MagneticButton>
                 </div>
-                {viewingToast && (
-                  <p className="mt-3 text-[12px] text-[#5b6d5b] font-medium">
-                    ✓ Viewing request noted for {property.name}.{" "}
-                    <Link
-                      href="/reservations/details"
-                      className="underline text-[#785921]"
-                    >
-                      Complete booking details →
-                    </Link>
+                {bookedSummary && (
+                  <p className="mt-3 flex items-center gap-2 text-[12px] text-[#5b6d5b] font-medium">
+                    <Check size={14} weight="bold" />
+                    <span>
+                      {bookedSummary}{" "}
+                      <Link href="/dashboard" className="underline text-[#785921]">
+                        View on dashboard →
+                      </Link>
+                    </span>
                   </p>
                 )}
               </div>
@@ -184,9 +253,12 @@ function PropertyDetailsInner() {
         {/* Details Bento */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 mb-12">
           <Reveal className="lg:col-span-7">
-            <BezelCard variant="light" className="h-full" innerClassName="p-8 sm:p-10 h-full flex flex-col justify-between">
+            <BezelCard
+              variant="light"
+              className="h-full"
+              innerClassName="p-8 sm:p-10 h-full flex flex-col justify-between"
+            >
               <div>
-                <EyebrowPill className="mb-4">Property Overview</EyebrowPill>
                 <h2 className="font-display text-[32px] leading-[1.1] text-[#151b26] mb-5">
                   Designed for modern{" "}
                   <span className="italic text-[#785921]">city living.</span>
@@ -213,8 +285,11 @@ function PropertyDetailsInner() {
           </Reveal>
 
           <Reveal delay={100} className="lg:col-span-5">
-            <BezelCard variant="light" className="h-full" innerClassName="p-8 sm:p-10 h-full">
-              <EyebrowPill className="mb-4">Lifestyle</EyebrowPill>
+            <BezelCard
+              variant="light"
+              className="h-full"
+              innerClassName="p-8 sm:p-10 h-full"
+            >
               <h2 className="font-display text-[32px] leading-[1.1] text-[#151b26] mb-6">
                 Amenities
               </h2>
@@ -223,10 +298,10 @@ function PropertyDetailsInner() {
                 {property.amenities.map((amenity) => (
                   <div
                     key={amenity.name}
-                    className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#151b26]/[0.05] p-5 flex flex-col justify-between gap-2"
+                    className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#151b26]/[0.05] p-5 flex flex-col justify-between gap-3"
                   >
-                    <span className="text-[16px] text-[#785921]">
-                      {amenity.icon}
+                    <span className="text-[#785921]">
+                      <AmenityIcon name={amenity.icon} size={20} />
                     </span>
                     <span className="text-[13px] font-medium text-[#151b26]">
                       {amenity.name}
@@ -238,19 +313,31 @@ function PropertyDetailsInner() {
           </Reveal>
         </section>
 
+        {/* Interactive Financing Calculator */}
+        <Reveal delay={120} className="mb-12">
+          <BezelCard variant="light" innerClassName="p-2">
+            <FinancingCalculator
+              priceNumeric={property.startingPriceValue * 1_000_000}
+            />
+          </BezelCard>
+        </Reveal>
+
         {/* Bottom Reserve Bar */}
         <Reveal delay={140}>
-          <BezelCard variant="cream" innerClassName="px-7 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <BezelCard
+            variant="cream"
+            innerClassName="px-7 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+          >
             <div className="flex items-center gap-4">
-              <div className="bg-[#151b26] text-[#d4bc8b] rounded-full w-11 h-11 flex items-center justify-center text-[16px] shrink-0">
-                ✓
+              <div className="bg-[#151b26] text-[#d4bc8b] rounded-full w-11 h-11 flex items-center justify-center shrink-0">
+                <Check size={18} weight="bold" />
               </div>
               <div>
                 <p className="font-display text-[22px] text-[#151b26]">
                   Ready to make this your next home?
                 </p>
                 <p className="text-[13px] text-[#5b6472]">
-                  Select a unit and continue to reservation.
+                  Select an available unit and continue to reservation.
                 </p>
               </div>
             </div>
@@ -260,6 +347,155 @@ function PropertyDetailsInner() {
           </BezelCard>
         </Reveal>
       </main>
+
+      {/* Schedule Viewing Modal */}
+      <AnimatePresence>
+        {viewingModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setViewingModalOpen(false)}
+              className="fixed inset-0 bg-[#0e131b]/70 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 16 }}
+              transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Schedule viewing for ${property.name}`}
+              className="relative z-10 w-full max-w-[520px] rounded-[2rem] bg-[#fdfbf7] p-7 sm:p-8 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4 mb-6">
+                <div>
+                  <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-1">
+                    Private Consultation
+                  </p>
+                  <h2 className="font-display text-[30px] leading-tight text-[#151b26]">
+                    Schedule a <span className="italic text-[#785921]">Viewing</span>
+                  </h2>
+                  <p className="text-[13px] text-[#5b6472] mt-1">
+                    {property.name} · {property.location}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close modal"
+                  onClick={() => setViewingModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#151b26]/[0.06] hover:bg-[#151b26]/[0.12] flex items-center justify-center text-[#151b26] cursor-pointer"
+                >
+                  <X size={16} weight="light" />
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmViewing} className="space-y-4">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                    Viewing Format
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(["In-Person", "Virtual Tour"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setVisitMode(mode)}
+                        className={`h-11 rounded-2xl text-[13px] font-medium cursor-pointer ${SPRING_EASE} ${
+                          visitMode === mode
+                            ? "bg-[#151b26] text-white"
+                            : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472] hover:ring-[#151b26]"
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label
+                      htmlFor="viewing-date"
+                      className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-1.5"
+                    >
+                      Preferred Date
+                    </label>
+                    <input
+                      id="viewing-date"
+                      type="date"
+                      required
+                      value={visitDate}
+                      onChange={(e) => setVisitDate(e.target.value)}
+                      className="w-full h-11 px-4 rounded-2xl bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="viewing-time"
+                      className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-1.5"
+                    >
+                      Time Slot
+                    </label>
+                    <select
+                      id="viewing-time"
+                      value={visitTime}
+                      onChange={(e) => setVisitTime(e.target.value)}
+                      className="w-full h-11 px-4 rounded-2xl bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
+                    >
+                      {VISIT_TIMES.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="viewing-notes"
+                    className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-1.5"
+                  >
+                    Notes for Specialist (Optional)
+                  </label>
+                  <textarea
+                    id="viewing-notes"
+                    rows={3}
+                    value={visitNotes}
+                    onChange={(e) => setVisitNotes(e.target.value)}
+                    placeholder="Unit type preferences, parking request, or questions..."
+                    className="w-full p-3.5 rounded-2xl bg-white ring-1 ring-[#151b26]/10 text-[13px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
+                  />
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setViewingModalOpen(false)}
+                    className="px-4 py-2 text-[13px] text-[#5b6472] hover:text-[#151b26] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <MagneticButton
+                    type="submit"
+                    variant="primary"
+                    disabled={bookingBusy}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <CalendarBlank size={15} weight="light" />
+                      <span>
+                        {bookingBusy ? "Booking..." : "Confirm Viewing"}
+                      </span>
+                    </span>
+                  </MagneticButton>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Gallery Modal */}
       {galleryOpen && (
@@ -279,9 +515,10 @@ function PropertyDetailsInner() {
                 <button
                   type="button"
                   onClick={() => setGalleryOpen(false)}
-                  className="rounded-full bg-[#151b26]/[0.05] px-4 py-1.5 text-[12px] font-medium text-[#151b26] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#151b26]/[0.05] px-4 py-1.5 text-[12px] font-medium text-[#151b26] cursor-pointer"
                 >
-                  ✕ Close
+                  <X size={13} weight="light" />
+                  <span>Close</span>
                 </button>
               </div>
               <div className="h-[380px] rounded-2xl w-full overflow-hidden mb-4">

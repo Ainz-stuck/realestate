@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { TOWNSHIPS } from "@/lib/portal-data";
+import { PillarIcon } from "@/components/portal-icons";
 import {
   ArrowGlyph,
   BezelCard,
@@ -15,24 +16,28 @@ import {
   SPRING_EASE,
 } from "@/components/luxury-primitives";
 
-const EXPERIENCE_CARDS = [
+const EXPERIENCE_CARDS: {
+  icon: "live" | "work" | "play" | "learn";
+  title: string;
+  desc: string;
+}[] = [
   {
-    icon: "⌂",
+    icon: "live",
     title: "Residences",
     desc: "Thoughtfully planned condominiums and residential villages integrated into the estate.",
   },
   {
-    icon: "▦",
+    icon: "work",
     title: "Premier Offices",
     desc: "PEZA and LEED-certified office towers placing global employers within walking distance.",
   },
   {
-    icon: "◇",
+    icon: "play",
     title: "Lifestyle Malls",
     desc: "Curated retail promenades, cinema complexes, museums, and dining plazas nearby.",
   },
   {
-    icon: "○",
+    icon: "learn",
     title: "Hospitality & Learning",
     desc: "Homegrown hotels, convention centers, schools, and landscaped open parks.",
   },
@@ -124,7 +129,6 @@ function TownshipDetailsInner() {
         {/* The Community */}
         <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-24 px-2 sm:px-6">
           <div className="lg:col-span-5">
-            <EyebrowPill className="mb-4">The Community</EyebrowPill>
             <h2 className="font-display text-[36px] sm:text-[42px] leading-[1.08] text-[#151b26]">
               Designed around{" "}
               <span className="italic text-[#785921]">the way you live.</span>
@@ -141,7 +145,6 @@ function TownshipDetailsInner() {
             <BezelCard variant="light" innerClassName="p-7 sm:p-10">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <div>
-                  <EyebrowPill className="mb-3">Masterplan</EyebrowPill>
                   <h2 className="font-display text-[32px] sm:text-[38px] leading-[1.1] text-[#151b26]">
                     Explore the neighborhood.
                   </h2>
@@ -183,7 +186,6 @@ function TownshipDetailsInner() {
         <section className="mb-24">
           <Reveal>
             <div className="mb-10">
-              <EyebrowPill className="mb-4">Township Experience</EyebrowPill>
               <h2 className="font-display text-[34px] sm:text-[42px] leading-[1.1] text-[#151b26]">
                 Everything within{" "}
                 <span className="italic text-[#785921]">reach.</span>
@@ -195,7 +197,9 @@ function TownshipDetailsInner() {
             {EXPERIENCE_CARDS.map((card, idx) => (
               <Reveal key={card.title} delay={idx * 70}>
                 <BezelCard variant="light" className="h-full" innerClassName="p-7 h-full">
-                  <p className="text-[18px] text-[#785921] mb-6">{card.icon}</p>
+                  <div className="w-10 h-10 rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/20 flex items-center justify-center text-[#785921] mb-6">
+                    <PillarIcon name={card.icon} size={20} />
+                  </div>
                   <h3 className="font-display text-[22px] text-[#151b26] mb-2">
                     {card.title}
                   </h3>

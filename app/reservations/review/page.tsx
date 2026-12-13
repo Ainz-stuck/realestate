@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
@@ -19,7 +20,15 @@ import {
 
 export default function ReviewReservationPage() {
   const router = useRouter();
-  const { selectedProperty, selectedUnit, reservationForm } = usePortal();
+  const { selectedProperty, selectedUnit, reservationForm, submitReservation } =
+    usePortal();
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleConfirm = async () => {
+    setSubmitting(true);
+    await submitReservation();
+    router.push("/reservations/confirmation");
+  };
 
   const fullName =
     `${reservationForm.firstName} ${reservationForm.lastName}`.trim() ||
@@ -167,9 +176,9 @@ export default function ReviewReservationPage() {
           {/* Sidebar */}
           <Reveal delay={100} className="space-y-5">
             <BezelCard variant="dark" innerClassName="p-7">
-              <EyebrowPill tone="dark" className="mb-4">
+              <p className="text-[10px] tracking-[0.22em] uppercase text-[#d4bc8b] mb-3">
                 Reservation Summary
-              </EyebrowPill>
+              </p>
               <h2 className="font-display text-[28px] leading-[1.1] text-white mb-1">
                 {selectedProperty.name}
               </h2>
@@ -211,11 +220,12 @@ export default function ReviewReservationPage() {
 
               <MagneticButton
                 type="button"
-                onClick={() => router.push("/reservations/confirmation")}
+                disabled={submitting}
+                onClick={() => void handleConfirm()}
                 variant="gold"
                 className="w-full mb-4"
               >
-                Submit Reservation
+                {submitting ? "Submitting..." : "Submit Reservation"}
               </MagneticButton>
 
               <div className="text-center">

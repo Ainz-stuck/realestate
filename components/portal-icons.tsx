@@ -12,7 +12,9 @@ import {
   Check,
   Clock,
   CurrencyCircleDollar,
+  DownloadSimple,
   EnvelopeSimple,
+  FileText,
   GraduationCap,
   Heart,
   HouseLine,
@@ -37,12 +39,16 @@ export {
   ChatCircle,
   Check,
   Clock,
+  CurrencyCircleDollar,
+  DownloadSimple,
   EnvelopeSimple,
+  FileText,
   Heart,
   MagnifyingGlass,
   Paperclip,
   Phone,
   Scales,
+  ShieldCheck,
   SignOut,
   SlidersHorizontal,
   X,
@@ -80,12 +86,13 @@ export function PillarIcon({
   size = 20,
   className = "",
 }: {
-  name: "residences" | "work" | "play" | "learn";
+  name: "live" | "residences" | "work" | "play" | "learn";
   size?: number;
   className?: string;
 }) {
   const props = { size, weight: "light" as const, className, "aria-hidden": true as const };
   switch (name) {
+    case "live":
     case "residences":
       return <HouseLine {...props} />;
     case "work":
