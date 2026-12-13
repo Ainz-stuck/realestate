@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
-import { formatPeso } from "@/lib/portal-data";
+import { formatPeso, getInventoryGroups } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
 import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
@@ -13,6 +13,7 @@ interface ReservationRow {
   property_slug: string;
   unit_id: string;
   unit_label: string;
+  area_sqm?: number;
   unit_price: number;
   reservation_fee: number;
   payment_option: string;
@@ -78,11 +79,36 @@ export default function AdminReservationsPage() {
       return;
     }
 
-    // Automatically mark unit Reserved when Confirmed by Admin
+    // Upsert unit Reserved when Confirmed (works for any floor/block/zone), release on Cancelled
     if (isAdmin && patch.status === "Confirmed") {
+      const prop = properties.find((p) => p.slug === row.property_slug);
+      const groups = getInventoryGroups(prop);
+      const parsedGroupId = row.unit_id.split("-")[0] || groups[0]?.id || "08";
+      const matchedGroup =
+        groups.find((g) => g.id === parsedGroupId) ?? groups[0];
+      const unitType = row.unit_label.split("·")[0]?.trim() || "Standard";
+
+      await supabase.from("inventory_units").upsert(
+        {
+          property_slug: row.property_slug,
+          unit_code: row.unit_id,
+          group_id: matchedGroup?.id ?? parsedGroupId,
+          group_prefix: matchedGroup?.prefix ?? "Floor",
+          group_label: matchedGroup?.label ?? `Floor ${parsedGroupId}`,
+          unit_type: unitType,
+          area_sqm: Number(row.area_sqm) || 50,
+          price_numeric: Number(row.unit_price) || 0,
+          orientation: "City View",
+          status: "Reserved",
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "property_slug,unit_code" }
+      );
+      await refreshCatalog();
+    } else if (isAdmin && patch.status === "Cancelled") {
       await supabase
         .from("inventory_units")
-        .update({ status: "Reserved", updated_at: new Date().toISOString() })
+        .update({ status: "Available", updated_at: new Date().toISOString() })
         .eq("property_slug", row.property_slug)
         .eq("unit_code", row.unit_id);
       await refreshCatalog();

@@ -83,6 +83,10 @@ export default function DashboardPage() {
   const [query, setQuery] = useState("");
   const firstName = userName.split(/\s+/)[0] || "Juan";
   const nextViewing = scheduledViewings[0] ?? null;
+  const nextViewingPropertyName = nextViewing
+    ? properties.find((p) => p.slug === nextViewing.propertySlug)?.name ??
+      nextViewing.propertyName
+    : "";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -308,7 +312,7 @@ export default function DashboardPage() {
                 <h2 className="font-display text-[30px] leading-[1.12] text-white mb-3">
                   {nextViewing ? (
                     <>
-                      {nextViewing.propertyName}{" "}
+                      {nextViewingPropertyName}{" "}
                       <span className="italic text-[#d4bc8b]">booked.</span>
                     </>
                   ) : (

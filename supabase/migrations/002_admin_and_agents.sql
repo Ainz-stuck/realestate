@@ -433,7 +433,9 @@ create trigger trg_guard_inquiry_thread_update
   before update on public.inquiry_threads
   for each row execute procedure public.guard_inquiry_thread_update();
 
--- Auto-insert one-time concierge greeting on brand-new inquiry thread
+-- Auto-insert one-time concierge greeting strictly AFTER the buyer's first message
+drop trigger if exists trg_inquiry_thread_greeting on public.inquiry_threads;
+
 create or replace function public.insert_thread_greeting()
 returns trigger
 language plpgsql
@@ -443,6 +445,17 @@ as $$
 declare
   greeting text;
 begin
+  if new.sender <> 'buyer' or new.thread_id is null then
+    return new;
+  end if;
+
+  if exists (
+    select 1 from public.support_messages
+    where thread_id = new.thread_id and sender = 'agent'
+  ) then
+    return new;
+  end if;
+
   select coalesce(
     (select support_greeting_text from public.portal_settings where id = 'default'),
     'Thank you for reaching out. Your inquiry is now queued for a Megaworld Property Specialist who will reply here shortly.'
@@ -456,26 +469,41 @@ begin
     sender,
     sender_name,
     role_label,
-    body
+    body,
+    created_at
   )
   values (
-    new.customer_id,
-    new.id,
+    new.user_id,
+    new.thread_id,
     new.property_slug,
     new.unit_id,
     'agent',
     'Megaworld Concierge',
     'Concierge Desk',
-    greeting
+    greeting,
+    new.created_at + interval '1 millisecond'
   );
   return new;
 end;
 $$;
 
-drop trigger if exists trg_inquiry_thread_greeting on public.inquiry_threads;
-create trigger trg_inquiry_thread_greeting
-  after insert on public.inquiry_threads
+drop trigger if exists trg_support_message_greeting on public.support_messages;
+create trigger trg_support_message_greeting
+  after insert on public.support_messages
   for each row execute procedure public.insert_thread_greeting();
+
+-- Exact server-side pipeline sum (avoids PostgREST 1,000-row cap)
+create or replace function public.get_reservation_pipeline_total()
+returns numeric
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(sum(unit_price), 0)
+  from public.reservations
+  where status <> 'Cancelled';
+$$;
 
 -- Support Messages: customer can ONLY insert sender='buyer'; staff insert sender='agent'
 drop policy if exists "support_messages_own_all" on public.support_messages;

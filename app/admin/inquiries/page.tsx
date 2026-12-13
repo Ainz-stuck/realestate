@@ -95,7 +95,7 @@ function InquiriesDeskInner() {
         }
       }
       setSelectedId((prev) =>
-        prev && typed.some((t) => t.id === prev) ? prev : typed[0]?.id ?? null
+        prev && typed.some((t) => t.id === prev) ? prev : null
       );
     }
   }, [initialThreadId, authUser?.id, isAdmin]);
@@ -117,44 +117,6 @@ function InquiriesDeskInner() {
     void Promise.resolve().then(() => loadThreads());
     void fetchStaffOptions().then(setStaffOptions);
   }, [loadThreads]);
-
-  useEffect(() => {
-    if (!selectedId) return;
-    void Promise.resolve().then(() => loadMessages(selectedId));
-  }, [selectedId, loadMessages]);
-
-  // Live Realtime listeners for threads & active conversation messages
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-
-    const channel = supabase
-      .channel("staff-inquiries-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "inquiry_threads" },
-        () => {
-          void loadThreads();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "support_messages" },
-        (payload) => {
-          const row = payload.new as MessageRecord;
-          if (row.thread_id && row.thread_id === selectedId) {
-            setMessages((prev) =>
-              prev.some((m) => m.id === row.id) ? prev : [...prev, row]
-            );
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [loadThreads, selectedId]);
 
   const filteredThreads = useMemo(() => {
     return threads.filter((t) => {
@@ -182,7 +144,49 @@ function InquiriesDeskInner() {
     });
   }, [threads, tab, authUser?.id, search]);
 
-  const activeThread = threads.find((t) => t.id === selectedId) ?? null;
+  const activeThread =
+    filteredThreads.find((t) => t.id === selectedId) ??
+    filteredThreads[0] ??
+    null;
+  const activeThreadId = activeThread?.id ?? null;
+
+  useEffect(() => {
+    if (!activeThreadId) return;
+    void Promise.resolve().then(() => loadMessages(activeThreadId));
+  }, [activeThreadId, loadMessages]);
+
+  // Live Realtime listeners for threads & active conversation messages
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel("staff-inquiries-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "inquiry_threads" },
+        () => {
+          void loadThreads();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "support_messages" },
+        (payload) => {
+          const row = payload.new as MessageRecord;
+          if (row.thread_id && row.thread_id === activeThreadId) {
+            setMessages((prev) =>
+              prev.some((m) => m.id === row.id) ? prev : [...prev, row]
+            );
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [loadThreads, activeThreadId]);
 
   const propName = (slug: string) =>
     properties.find((p) => p.slug === slug)?.name ?? slug;

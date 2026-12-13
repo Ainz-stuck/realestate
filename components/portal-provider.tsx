@@ -14,6 +14,7 @@ import {
   TOWNSHIPS,
   calculateFinancing,
   getDefaultInventoryItem,
+  getInventoryGroups,
   getInventoryItems,
   getSpecialistReply,
   type FinancingOptions,
@@ -931,7 +932,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const setSelectedPropertySlug = (slug: string) => {
     const nextProperty =
       properties.find((p) => p.slug === slug) ?? properties[0] ?? PROPERTIES[0];
-    const defaultItem = getDefaultInventoryItem(nextProperty);
+    const groups = getInventoryGroups(nextProperty);
+    const preferredGroup = groups.find((g) => g.id === "08") ?? groups[0];
+    const liveItems = preferredGroup
+      ? getInventoryForProperty(nextProperty, preferredGroup.id)
+      : [];
+    const defaultItem =
+      liveItems.find((item) => item.status === "Available") ??
+      getDefaultInventoryItem(nextProperty);
     setPortalState((prev) => ({
       ...prev,
       selectedPropertySlug: nextProperty.slug,

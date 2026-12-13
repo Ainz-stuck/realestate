@@ -10,7 +10,7 @@ export async function GET() {
   try {
     if (role === "admin") {
       const [
-        pipelineRes,
+        pipelineRpcRes,
         pendingResCount,
         pendingPayCount,
         unassignedCount,
@@ -21,10 +21,7 @@ export async function GET() {
         agentsRes,
         logsRes,
       ] = await Promise.all([
-        adminClient
-          .from("reservations")
-          .select("unit_price")
-          .neq("status", "Cancelled"),
+        adminClient.rpc("get_reservation_pipeline_total"),
         adminClient
           .from("reservations")
           .select("id", { count: "exact", head: true })
@@ -68,10 +65,19 @@ export async function GET() {
           .limit(12),
       ]);
 
-      const pipelineValue = (pipelineRes.data ?? []).reduce(
-        (sum, r) => sum + (Number(r.unit_price) || 0),
-        0
-      );
+      let pipelineValue = 0;
+      if (!pipelineRpcRes.error && pipelineRpcRes.data !== null) {
+        pipelineValue = Number(pipelineRpcRes.data) || 0;
+      } else {
+        const { data: fallbackRows } = await adminClient
+          .from("reservations")
+          .select("unit_price")
+          .neq("status", "Cancelled");
+        pipelineValue = (fallbackRows ?? []).reduce(
+          (sum, r) => sum + (Number(r.unit_price) || 0),
+          0
+        );
+      }
       const agents = agentsRes.data ?? [];
 
       return NextResponse.json({
