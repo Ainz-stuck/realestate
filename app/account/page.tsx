@@ -2,12 +2,13 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import {
   resolvePropertyName,
   signStorageUrl,
+  type BuyerProfileDetails,
   type BuyerReservationItem,
 } from "@/lib/catalog-helpers";
 import { formatDisplayDate, formatPeso } from "@/lib/portal-data";
@@ -49,9 +50,12 @@ function parseTab(raw: string | null): AccountTab {
 }
 
 function AccountHubInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = parseTab(searchParams.get("tab"));
-  const [tab, setTab] = useState<AccountTab>(initialTab);
+  const tab = parseTab(searchParams.get("tab"));
+  const setTab = (nextTab: AccountTab) => {
+    router.replace(`/account?tab=${nextTab}`, { scroll: false });
+  };
 
   const {
     authUser,
@@ -78,31 +82,17 @@ function AccountHubInner() {
   );
   const [cancelling, setCancelling] = useState(false);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [address, setAddress] = useState("");
-  const [preferredLocation, setPreferredLocation] = useState("");
-  const [propertyPurpose, setPropertyPurpose] = useState("");
-  const [interests, setInterests] = useState<string[]>([]);
-  const [wantsUpdates, setWantsUpdates] = useState(false);
+  const [profileDraft, setProfileDraft] = useState<Partial<BuyerProfileDetails>>({});
   const [savingProfile, setSavingProfile] = useState(false);
 
-  useEffect(() => {
-    setTab(parseTab(searchParams.get("tab")));
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (!profileDetails) return;
-    setFirstName(profileDetails.firstName);
-    setLastName(profileDetails.lastName);
-    setMobile(profileDetails.mobile);
-    setAddress(profileDetails.address);
-    setPreferredLocation(profileDetails.preferredLocation);
-    setPropertyPurpose(profileDetails.propertyPurpose);
-    setInterests(profileDetails.interests);
-    setWantsUpdates(profileDetails.wantsUpdates);
-  }, [profileDetails]);
+  const firstName = profileDraft.firstName ?? profileDetails?.firstName ?? "";
+  const lastName = profileDraft.lastName ?? profileDetails?.lastName ?? "";
+  const mobile = profileDraft.mobile ?? profileDetails?.mobile ?? "";
+  const address = profileDraft.address ?? profileDetails?.address ?? "";
+  const preferredLocation = profileDraft.preferredLocation ?? profileDetails?.preferredLocation ?? "";
+  const propertyPurpose = profileDraft.propertyPurpose ?? profileDetails?.propertyPurpose ?? "";
+  const interests = profileDraft.interests ?? profileDetails?.interests ?? [];
+  const wantsUpdates = profileDraft.wantsUpdates ?? profileDetails?.wantsUpdates ?? false;
 
   useEffect(() => {
     if (!cancelTarget) return;
@@ -195,6 +185,7 @@ function AccountHubInner() {
       setNotice({ msg: res.error, tone: "error" });
       return;
     }
+    setProfileDraft({});
     setNotice({ msg: "Your profile details have been saved.", tone: "success" });
   };
 
@@ -686,7 +677,7 @@ function AccountHubInner() {
                     id="prof-first"
                     required
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, firstName: e.target.value }))}
                     className="w-full h-11 px-4 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12"
                   />
                 </div>
@@ -701,7 +692,7 @@ function AccountHubInner() {
                     id="prof-last"
                     required
                     value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, lastName: e.target.value }))}
                     className="w-full h-11 px-4 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12"
                   />
                 </div>
@@ -716,7 +707,7 @@ function AccountHubInner() {
                     id="prof-mobile"
                     type="tel"
                     value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
+                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, mobile: e.target.value }))}
                     className="w-full h-11 px-4 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12"
                   />
                 </div>
@@ -730,7 +721,7 @@ function AccountHubInner() {
                   <select
                     id="prof-loc"
                     value={preferredLocation}
-                    onChange={(e) => setPreferredLocation(e.target.value)}
+                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, preferredLocation: e.target.value }))}
                     className="w-full h-11 px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12"
                   >
                     <option value="">No preference</option>
@@ -754,7 +745,7 @@ function AccountHubInner() {
                   <input
                     id="prof-address"
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, address: e.target.value }))}
                     placeholder="House / Unit, Street, City, Province"
                     className="w-full h-11 px-4 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12"
                   />
@@ -769,7 +760,7 @@ function AccountHubInner() {
                   <select
                     id="prof-purpose"
                     value={propertyPurpose}
-                    onChange={(e) => setPropertyPurpose(e.target.value)}
+                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, propertyPurpose: e.target.value }))}
                     className="w-full h-11 px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12"
                   >
                     <option value="">Select purpose</option>
@@ -792,11 +783,15 @@ function AccountHubInner() {
                         key={opt}
                         type="button"
                         onClick={() =>
-                          setInterests((prev) =>
-                            prev.includes(opt)
-                              ? prev.filter((i) => i !== opt)
-                              : [...prev, opt]
-                          )
+                          setProfileDraft((prev) => {
+                            const curr = prev.interests ?? profileDetails?.interests ?? [];
+                            return {
+                              ...prev,
+                              interests: curr.includes(opt)
+                                ? curr.filter((i) => i !== opt)
+                                : [...curr, opt],
+                            };
+                          })
                         }
                         className={`rounded-full px-4 py-2 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
                           active
@@ -815,7 +810,7 @@ function AccountHubInner() {
                 <input
                   type="checkbox"
                   checked={wantsUpdates}
-                  onChange={(e) => setWantsUpdates(e.target.checked)}
+                  onChange={(e) => setProfileDraft((prev) => ({ ...prev, wantsUpdates: e.target.checked }))}
                   className="w-4 h-4 accent-[#151b26]"
                 />
                 <span>Receive curated launch updates and private viewing invitations.</span>

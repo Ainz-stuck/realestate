@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { getUpcomingManilaDateIso } from "@/lib/portal-data";
-import type { UnitRecord } from "@/lib/catalog-helpers";
+import type { LiveUnitRow } from "@/lib/catalog-helpers";
 import { FinancingCalculator } from "@/components/financing-calculator";
 import {
   AmenityIcon,
@@ -71,7 +71,7 @@ function PropertyDetailsInner() {
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
-  const [liveUnits, setLiveUnits] = useState<UnitRecord[]>([]);
+  const [liveUnits, setLiveUnits] = useState<LiveUnitRow[]>([]);
 
   const [viewingModalOpen, setViewingModalOpen] = useState(false);
   const [visitDate, setVisitDate] = useState(() => getUpcomingManilaDateIso(5));
