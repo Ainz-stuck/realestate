@@ -1381,8 +1381,33 @@ export function formatPeso(amount: number): string {
   return `₱${Math.round(amount).toLocaleString("en-US")}`;
 }
 
+export function getUpcomingManilaDateIso(
+  daysAhead = 7,
+  now: Date = new Date()
+): string {
+  const target = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(target);
+}
+
+export function getManilaGreeting(now: Date = new Date()): string {
+  const hourStr = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    hour: "numeric",
+    hour12: false,
+  }).format(now);
+  const hour = Number(hourStr);
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 export function formatDisplayDate(iso: string): string {
-  if (!iso) return "September 12, 2026";
+  if (!iso) return formatDisplayDate(getUpcomingManilaDateIso(7));
   const parsed = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return iso;
   return parsed.toLocaleDateString("en-US", {

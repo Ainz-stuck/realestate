@@ -138,44 +138,72 @@ function TownshipDetailsInner() {
           </p>
         </Reveal>
 
-        {/* Masterplan */}
+        {/* Masterplan District Zoning */}
         <section id="masterplan" className="mb-24">
           <Reveal>
             <BezelCard variant="light" innerClassName="p-7 sm:p-10">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <div>
+                  <EyebrowPill className="mb-3">Estate Composition</EyebrowPill>
                   <h2 className="font-display text-[32px] sm:text-[38px] leading-[1.1] text-[#151b26]">
                     Explore the neighborhood.
                   </h2>
                 </div>
-                <MagneticLink href="/properties" variant="outline">
-                  View Full Masterplan
+                <MagneticLink href="#collection" variant="outline">
+                  Browse Residences
                 </MagneticLink>
               </div>
 
-              <div className="relative rounded-2xl bg-[#e8e8e1] ring-1 ring-[#151b26]/[0.08] h-[310px] overflow-hidden">
-                <div className="absolute bg-[#b7c0a9] h-[89px] left-[7%] top-[14%] w-[25%] rounded-lg" />
-                <div className="absolute bg-[#b7c0a9] h-[83px] left-[44%] top-[9%] w-[19%] rounded-lg" />
-                <div className="absolute bg-[#b7c0a9] h-[72px] left-[65%] top-[62%] w-[28%] rounded-lg" />
-
-                <div className="absolute -left-10 -top-6 w-[120%] h-[29px] bg-[#fdfbf7] -rotate-[9deg]" />
-                <div className="absolute left-[10%] -bottom-8 w-[90%] h-[23px] bg-[#fdfbf7] rotate-[18deg]" />
-                <div className="absolute left-[52%] -top-3 w-[20px] h-[330px] bg-[#fdfbf7] rotate-[9deg]" />
-
-                <div className="absolute bg-[#60747b] border-2 border-[#f0f0eb] rounded-lg h-[65px] w-[85px] left-[24%] top-[26%]" />
-                <div className="absolute bg-[#60747b] border-2 border-[#f0f0eb] rounded-lg h-[72px] w-[100px] left-[63%] top-[25%]" />
-                <div className="absolute bg-[#60747b] border-2 border-[#f0f0eb] rounded-lg h-[60px] w-[70px] left-[34%] top-[67%]" />
-                <div className="absolute bg-[#60747b] border-2 border-[#f0f0eb] rounded-lg h-[60px] w-[75px] left-[79%] top-[69%]" />
-
-                <span className="absolute left-[21%] top-[19%] rounded-full bg-[#151b26] px-3 py-1 text-[10px] tracking-[0.14em] text-white">
-                  RESIDENCES
-                </span>
-                <span className="absolute left-[61%] top-[17%] rounded-full bg-[#151b26] px-3 py-1 text-[10px] tracking-[0.14em] text-white">
-                  RETAIL
-                </span>
-                <span className="absolute left-[82%] top-[66%] rounded-full bg-[#151b26] px-3 py-1 text-[10px] tracking-[0.14em] text-white">
-                  LIFESTYLE
-                </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  {
+                    zone: "Zone 01 · Residential Enclaves",
+                    title: township.residencesCount,
+                    detail: `${township.collection.length} signature residential collections steps away from green parks and lifestyle promenades.`,
+                  },
+                  {
+                    zone: "Zone 02 · Business & IT Towers",
+                    title: township.communityType,
+                    detail: "Walk-to-work masterplanning anchored by PEZA-accredited corporate towers and modern workspaces.",
+                  },
+                  {
+                    zone: "Zone 03 · Lifestyle & Retail",
+                    title: township.lifestyleTag,
+                    detail: "Curated dining destinations, flagship supermarkets, clinics, and open-air leisure plazas.",
+                  },
+                  {
+                    zone: "Zone 04 · District Address",
+                    title: township.location,
+                    detail: township.address,
+                  },
+                ].map((block, idx) => (
+                  <div
+                    key={block.zone}
+                    className={`rounded-2xl p-6 ${
+                      idx === 0
+                        ? "bg-[#151b26] text-white"
+                        : "bg-[#f8f4ec] ring-1 ring-[#151b26]/[0.07] text-[#151b26]"
+                    }`}
+                  >
+                    <p
+                      className={`text-[10px] font-medium tracking-[0.2em] uppercase mb-2 ${
+                        idx === 0 ? "text-[#d4bc8b]" : "text-[#785921]"
+                      }`}
+                    >
+                      {block.zone}
+                    </p>
+                    <h3 className="font-display text-[24px] leading-[1.15] mb-2">
+                      {block.title}
+                    </h3>
+                    <p
+                      className={`text-[13px] leading-[1.6] ${
+                        idx === 0 ? "text-white/75" : "text-[#5b6472]"
+                      }`}
+                    >
+                      {block.detail}
+                    </p>
+                  </div>
+                ))}
               </div>
             </BezelCard>
           </Reveal>
@@ -212,7 +240,7 @@ function TownshipDetailsInner() {
         </section>
 
         {/* Residential Collection */}
-        <section>
+        <section id="collection">
           <Reveal>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
@@ -249,16 +277,24 @@ function TownshipDetailsInner() {
                     <p className="text-[13px] text-[#5b6472] mb-6 flex-1">
                       {item.description}
                     </p>
-                    <Link
-                      href="/reservations"
-                      onClick={() => setSelectedPropertySlug(item.propertySlug)}
-                      className={`inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.05] pl-4 pr-1.5 py-1.5 text-[12px] font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white self-start ${SPRING_EASE}`}
-                    >
-                      <span>Explore Property</span>
-                      <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
-                        <ArrowGlyph />
-                      </span>
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Link
+                        href={`/properties/${item.propertySlug}`}
+                        className={`inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.05] pl-4 pr-1.5 py-1.5 text-[12px] font-medium text-[#151b26] hover:bg-[#151b26] hover:text-white ${SPRING_EASE}`}
+                      >
+                        <span>Explore Property</span>
+                        <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#151b26]">
+                          <ArrowGlyph />
+                        </span>
+                      </Link>
+                      <Link
+                        href="/reservations"
+                        onClick={() => setSelectedPropertySlug(item.propertySlug)}
+                        className={`rounded-full ring-1 ring-[#151b26]/15 px-3.5 py-1.5 text-[12px] font-medium text-[#5b6472] hover:text-[#151b26] hover:ring-[#151b26]/35 ${SPRING_EASE}`}
+                      >
+                        Reserve Unit
+                      </Link>
+                    </div>
                   </div>
                 </BezelCard>
               </Reveal>

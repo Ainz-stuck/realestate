@@ -58,9 +58,17 @@ function SignInInner() {
       if (data.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("role")
+          .select("role, is_active")
           .eq("id", data.user.id)
           .maybeSingle();
+        if (profile?.is_active === false) {
+          await supabase.auth.signOut().catch(() => undefined);
+          setFormError(
+            "This account has been suspended. Please contact Megaworld Customer Service."
+          );
+          setSubmitting(false);
+          return;
+        }
         if (profile?.role === "admin" || profile?.role === "agent") {
           router.push("/admin");
           return;
@@ -77,7 +85,7 @@ function SignInInner() {
     const supabase = getSupabaseBrowserClient();
     if (supabase && trimmedEmail) {
       const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
       });
       if (!error) {
         setResetMessage(

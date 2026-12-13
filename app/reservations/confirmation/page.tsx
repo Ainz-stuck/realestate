@@ -38,8 +38,13 @@ export default function ReservationConfirmationPage() {
     selectedUnit,
     reservationForm,
     reservationRef,
+    reservationsList,
     portalSettings,
   } = usePortal();
+
+  const matchedReservation =
+    reservationsList.find((r) => r.referenceNo === reservationRef) ?? reservationsList[0];
+  const liveStatus = matchedReservation?.status ?? "Pending Verification";
 
   const firstName = reservationForm.firstName.trim() || "Juan";
 
@@ -159,7 +164,7 @@ export default function ReservationConfirmationPage() {
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
                   Status
                 </p>
-                <p className="font-medium text-[#151b26]">Pending Verification</p>
+                <p className="font-medium text-[#151b26]">{liveStatus}</p>
               </div>
             </div>
           </BezelCard>
@@ -197,6 +202,9 @@ export default function ReservationConfirmationPage() {
           </MagneticLink>
           <MagneticLink href="/payment" variant="gold">
             Proceed to Payments
+          </MagneticLink>
+          <MagneticLink href="/account?tab=reservations" variant="outline">
+            Manage in Account
           </MagneticLink>
           <MagneticLink href="/properties" variant="outline">
             Back to Properties

@@ -19,6 +19,7 @@ import {
   BezelCard,
   EyebrowPill,
   MagneticButton,
+  MagneticLink,
   Reveal,
   SPRING_EASE,
 } from "@/components/luxury-primitives";
@@ -40,11 +41,28 @@ export default function AgentSupportPage() {
     authUser,
     selectedProperty,
     selectedUnit,
+    reservationsList,
     chatMessages,
     addChatMessage,
     activeThread,
     assignedAgent,
   } = usePortal();
+  const activeReservation = reservationsList[0];
+  const headerStatusText = !authUser
+    ? "Guest Inquiry Preview"
+    : activeReservation
+    ? `${activeReservation.status} · ${activeReservation.referenceNo}`
+    : "Concierge Desk Open";
+  const headerStatusClass = !authUser
+    ? "bg-[#f8efdc] ring-1 ring-[#b5945b]/30 text-[#785921]"
+    : activeReservation?.status === "Cancelled"
+    ? "bg-[#faeaea] ring-1 ring-[#9f2f2f]/30 text-[#9f2f2f]"
+    : "bg-[#eef4ee] ring-1 ring-[#5b6d5b]/30 text-[#5b6d5b]";
+  const headerDotClass = !authUser
+    ? "bg-[#b5945b]"
+    : activeReservation?.status === "Cancelled"
+    ? "bg-[#9f2f2f]"
+    : "bg-[#5b6d5b]";
   const [draft, setDraft] = useState("");
   const [pendingAttachment, setPendingAttachment] =
     useState<ChatAttachment | null>(null);
@@ -128,11 +146,21 @@ export default function AgentSupportPage() {
                 </span>
               </h1>
             </div>
-            <span className="rounded-full bg-[#eef4ee] ring-1 ring-[#5b6d5b]/30 px-4 py-2 inline-flex items-center gap-2 text-[12px] font-medium text-[#5b6d5b] self-start sm:self-auto">
-              <span className="w-2 h-2 rounded-full bg-[#5b6d5b]" />
-              Active Reservation
+            <span className={`rounded-full ${headerStatusClass} px-4 py-2 inline-flex items-center gap-2 text-[12px] font-medium self-start sm:self-auto`}>
+              <span className={`w-2 h-2 rounded-full ${headerDotClass}`} />
+              {headerStatusText}
             </span>
           </div>
+          {!authUser && (
+            <div className="mb-8 rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+              <p className="text-[#5b6472]">
+                <strong className="text-[#151b26]">Previewing Concierge Desk:</strong> Sign in with your buyer account to save conversation history and document attachments.
+              </p>
+              <MagneticLink href="/sign-in?next=/support" variant="outline">
+                Sign In to Save Thread
+              </MagneticLink>
+            </div>
+          )}
         </Reveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8 items-start">

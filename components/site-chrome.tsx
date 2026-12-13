@@ -216,7 +216,7 @@ export function PublicHeader() {
     { eyebrow: "Collection", label: "Properties", href: "/properties" },
     { eyebrow: "Estates", label: "Townships", href: "/townships" },
     { eyebrow: "Portal", label: "Residences", href: "/dashboard" },
-    { eyebrow: "Philosophy", label: "About", href: "/#featured" },
+    { eyebrow: "Portfolio", label: "My Account", href: "/account" },
     { eyebrow: "Concierge", label: "Specialist", href: "/support" },
     { eyebrow: "Finance", label: "Payments", href: "/payment" },
   ];
@@ -274,13 +274,14 @@ export function PublicHeader() {
                   </Link>
                 )}
                 <Link
-                  href="/dashboard"
-                  className={`hidden sm:flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/[0.08] pl-1.5 pr-3.5 py-1 hover:bg-[#151b26]/[0.08] ${SPRING_EASE}`}
+                  href="/account"
+                  aria-label="Open Buyer Account"
+                  className={`flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/[0.08] p-1 sm:pl-1.5 sm:pr-3.5 sm:py-1 hover:bg-[#151b26]/[0.08] ${SPRING_EASE}`}
                 >
                   <span className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
                     {userInitials}
                   </span>
-                  <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
+                  <span className="hidden sm:inline text-[12px] font-medium text-[#151b26] whitespace-nowrap">
                     {userName}
                   </span>
                 </Link>
@@ -380,6 +381,7 @@ export type PortalNavKey =
   | "properties"
   | "townships"
   | "reservations"
+  | "account"
   | "support"
   | "payments";
 
@@ -409,6 +411,7 @@ export function PortalHeader({
     { key: "properties", label: "Properties", href: "/properties" },
     { key: "townships", label: "Townships", href: "/townships" },
     { key: "reservations", label: "Reservations", href: "/reservations" },
+    { key: "account", label: "Account", href: "/account" },
     ...(showSupportLinks || active === "support" || active === "payments"
       ? [
           { key: "support" as const, label: "Support", href: "/support" },
@@ -422,7 +425,7 @@ export function PortalHeader({
     { eyebrow: "Collection", label: "Properties", href: "/properties" },
     { eyebrow: "Estates", label: "Townships", href: "/townships" },
     { eyebrow: "Unit Booking", label: "Reservations", href: "/reservations" },
-    { eyebrow: "Concierge", label: "Support", href: "/support" },
+    { eyebrow: "Portfolio", label: "My Account", href: "/account" },
     { eyebrow: "Finance", label: "Payments", href: "/payment" },
   ];
 
@@ -475,29 +478,36 @@ export function PortalHeader({
             )}
 
             {authUser ? (
-              <div className="hidden sm:flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
                 {isStaff && (
                   <Link
                     href="/admin"
-                    className={`rounded-full bg-[#b5945b] text-white px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap hover:bg-[#a3834c] ${SPRING_EASE}`}
+                    className={`rounded-full bg-[#b5945b] text-white px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-[12px] font-medium whitespace-nowrap hover:bg-[#a3834c] ${SPRING_EASE}`}
                   >
-                    {userRole === "admin" ? "Admin Console" : "Agent Desk"}
+                    <span className="sm:hidden">Desk</span>
+                    <span className="hidden sm:inline">
+                      {userRole === "admin" ? "Admin Console" : "Agent Desk"}
+                    </span>
                   </Link>
                 )}
-                <div className="flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1">
+                <Link
+                  href="/account"
+                  aria-label="Open Buyer Account"
+                  className={`flex items-center gap-2 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] p-1 sm:pl-1.5 sm:pr-3.5 sm:py-1 hover:bg-[#151b26]/[0.07] ${SPRING_EASE}`}
+                >
                   <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
                     {userInitials}
                   </div>
-                  <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
+                  <span className="hidden sm:inline text-[12px] font-medium text-[#151b26] whitespace-nowrap">
                     {userName}
                   </span>
-                </div>
+                </Link>
                 <button
                   type="button"
                   onClick={() => void signOut()}
                   aria-label="Sign out"
                   title="Sign out"
-                  className={`h-9 w-9 rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] flex items-center justify-center text-[#5b6472] hover:text-[#151b26] hover:bg-[#151b26]/[0.08] cursor-pointer ${SPRING_EASE}`}
+                  className={`hidden sm:flex h-9 w-9 rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] items-center justify-center text-[#5b6472] hover:text-[#151b26] hover:bg-[#151b26]/[0.08] cursor-pointer ${SPRING_EASE}`}
                 >
                   <SignOut size={15} weight="light" />
                 </button>
@@ -506,13 +516,13 @@ export function PortalHeader({
               <Link
                 href="/sign-in"
                 title="Sign in to sync your shortlist and reservations"
-                className={`hidden sm:flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1 hover:bg-[#151b26]/[0.07] ${SPRING_EASE}`}
+                className={`flex items-center gap-2 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3 py-1 hover:bg-[#151b26]/[0.07] ${SPRING_EASE}`}
               >
                 <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
                   {userInitials}
                 </div>
                 <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
-                  {userName}
+                  Sign In
                 </span>
               </Link>
             )}

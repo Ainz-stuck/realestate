@@ -288,6 +288,10 @@ export default function ReservationsPage() {
                     Selected
                   </span>
                   <span className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#e5d5b5] inline-block" />
+                    Reserved
+                  </span>
+                  <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#d7d5cf] inline-block" />
                     Sold
                   </span>
@@ -403,12 +407,20 @@ export default function ReservationsPage() {
 
               <MagneticButton
                 type="button"
+                disabled={selectedUnit.status !== "Available"}
                 onClick={() => router.push("/reservations/details")}
                 variant="gold"
                 className="w-full mb-4"
               >
-                Continue to Reservation
+                {selectedUnit.status === "Available"
+                  ? "Continue to Reservation"
+                  : `Unit Currently ${selectedUnit.status}`}
               </MagneticButton>
+              {selectedUnit.status !== "Available" && (
+                <p className="text-[12px] text-[#d4bc8b] mb-3">
+                  Please choose an available unit on the left to continue your reservation.
+                </p>
+              )}
 
               <p className="text-[12px] leading-[1.5] text-white/60">
                 Final pricing and payment terms are subject to verification by a Megaworld property specialist.

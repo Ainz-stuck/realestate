@@ -14,12 +14,15 @@ import {
   BezelCard,
   EyebrowPill,
   MagneticButton,
+  MagneticLink,
   Reveal,
 } from "@/components/luxury-primitives";
 
 export default function ReviewReservationPage() {
   const router = useRouter();
   const {
+    authUser,
+    authLoading,
     selectedProperty,
     selectedUnit,
     reservationForm,
@@ -238,15 +241,34 @@ export default function ReviewReservationPage() {
                 </p>
               )}
 
-              <MagneticButton
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleConfirm()}
-                variant="gold"
-                className="w-full mb-4"
-              >
-                {submitting ? "Submitting..." : "Submit Reservation"}
-              </MagneticButton>
+              {!authLoading && !authUser ? (
+                <div className="mb-4 rounded-2xl bg-white/5 ring-1 ring-[#d4bc8b]/35 p-4 text-center space-y-3">
+                  <p className="text-[13px] font-medium text-white">
+                    Sign in to submit your reservation
+                  </p>
+                  <p className="text-[12px] text-white/70">
+                    Your selected unit and buyer details remain saved in this browser session.
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    <MagneticLink href="/sign-in?next=/reservations/review" variant="gold" className="w-full">
+                      Sign In to Submit
+                    </MagneticLink>
+                    <MagneticLink href="/register?next=/reservations/review" variant="ghost-dark" className="w-full">
+                      Create Buyer Account
+                    </MagneticLink>
+                  </div>
+                </div>
+              ) : (
+                <MagneticButton
+                  type="button"
+                  disabled={submitting || authLoading}
+                  onClick={() => void handleConfirm()}
+                  variant="gold"
+                  className="w-full mb-4"
+                >
+                  {submitting ? "Submitting..." : "Submit Reservation"}
+                </MagneticButton>
+              )}
 
               <div className="text-center">
                 <Link

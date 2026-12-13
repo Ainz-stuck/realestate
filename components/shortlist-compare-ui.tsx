@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -32,6 +33,18 @@ export function ShortlistCompareUI() {
     setCompareOpen(false);
     router.push("/reservations");
   };
+
+  useEffect(() => {
+    if (!shortlistOpen && !compareOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (compareOpen) setCompareOpen(false);
+        else setShortlistOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [shortlistOpen, compareOpen, setShortlistOpen, setCompareOpen]);
 
   return (
     <>
@@ -341,14 +354,22 @@ export function ShortlistCompareUI() {
                           </div>
                         </dl>
 
-                        <MagneticButton
-                          type="button"
-                          variant="primary"
-                          className="w-full"
-                          onClick={() => handleReserve(prop.slug)}
-                        >
-                          Reserve Unit
-                        </MagneticButton>
+                        <div className="grid grid-cols-2 gap-2">
+                          <MagneticLink
+                            href={`/properties/${prop.slug}`}
+                            variant="outline"
+                            onClick={() => setCompareOpen(false)}
+                          >
+                            View Details
+                          </MagneticLink>
+                          <MagneticButton
+                            type="button"
+                            variant="primary"
+                            onClick={() => handleReserve(prop.slug)}
+                          >
+                            Reserve Unit
+                          </MagneticButton>
+                        </div>
                       </div>
                     </div>
                   ))}

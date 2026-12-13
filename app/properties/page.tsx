@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { Heart, MagnifyingGlass, Scales } from "@/components/portal-icons";
+import { Heart, MagnifyingGlass, Scales, SlidersHorizontal, X } from "@/components/portal-icons";
 import {
   ArrowGlyph,
   BezelCard,
@@ -67,6 +68,16 @@ function PropertiesCatalogInner() {
     [initialType, initialLocation, initialStatus].filter(Boolean) as string[]
   );
   const [currentPage, setCurrentPage] = useState(1);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileFiltersOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileFiltersOpen]);
 
   const toggleItem = (
     setList: React.Dispatch<React.SetStateAction<string[]>>,
@@ -189,6 +200,129 @@ function PropertiesCatalogInner() {
   );
   const availableCount = catalogItems.length;
 
+  const filterFormBody = (
+    <>
+      <div className="flex items-center justify-between pb-4 border-b border-[#151b26]/[0.07] mb-5">
+        <h2 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#151b26]">
+          Filter Properties
+        </h2>
+        <button
+          type="button"
+          onClick={clearAll}
+          className="text-[11px] font-medium tracking-[0.15em] uppercase text-[#785921] hover:underline cursor-pointer"
+        >
+          Clear
+        </button>
+      </div>
+
+      <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
+        <p className="text-[12px] font-medium text-[#151b26] mb-3">
+          Property Type
+        </p>
+        <div className="space-y-2.5">
+          {PROPERTY_TYPES.map((type) => (
+            <label
+              key={type}
+              className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={selectedTypes.includes(type)}
+                onChange={() => toggleItem(setSelectedTypes, type)}
+                className="w-3.5 h-3.5 accent-[#151b26] rounded"
+              />
+              <span>{type}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
+        <p className="text-[12px] font-medium text-[#151b26] mb-3">
+          Location
+        </p>
+        <div className="space-y-2.5">
+          {LOCATIONS.map((loc) => (
+            <label
+              key={loc}
+              className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={selectedLocations.includes(loc)}
+                onChange={() => toggleItem(setSelectedLocations, loc)}
+                className="w-3.5 h-3.5 accent-[#151b26] rounded"
+              />
+              <span>{loc}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
+        <p className="text-[12px] font-medium text-[#151b26] mb-3">
+          Property Status
+        </p>
+        <div className="space-y-2.5">
+          {STATUSES.map((status) => (
+            <label
+              key={status}
+              className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={selectedStatuses.includes(status)}
+                onChange={() => toggleItem(setSelectedStatuses, status)}
+                className="w-3.5 h-3.5 accent-[#151b26] rounded"
+              />
+              <span>{status}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="mb-6">
+        <p className="text-[12px] font-medium text-[#151b26] mb-3">
+          Price Range (₱M)
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            id="properties-min-price"
+            name="minPrice"
+            aria-label="Minimum price in millions"
+            type="number"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            placeholder="Min"
+            className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
+          />
+          <input
+            id="properties-max-price"
+            name="maxPrice"
+            aria-label="Maximum price in millions"
+            type="number"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            placeholder="Max"
+            className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
+          />
+        </div>
+      </div>
+
+      <MagneticButton
+        type="button"
+        onClick={() => {
+          applyFilters();
+          setMobileFiltersOpen(false);
+        }}
+        variant="primary"
+        className="w-full"
+      >
+        Apply Filters
+      </MagneticButton>
+    </>
+  );
+
   return (
     <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-16 lg:py-24">
       <div className="text-[12px] text-[#5b6472] mb-5 flex items-center gap-2">
@@ -257,124 +391,10 @@ function PropertiesCatalogInner() {
 
       {/* Catalog Split */}
       <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-8 items-start">
-        {/* Double-Bezel Sidebar Filters */}
-        <aside>
+        {/* Double-Bezel Sidebar Filters (Desktop) */}
+        <aside className="hidden lg:block">
           <BezelCard variant="light" innerClassName="p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-[#151b26]/[0.07] mb-5">
-              <h2 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#151b26]">
-                Filter Properties
-              </h2>
-              <button
-                type="button"
-                onClick={clearAll}
-                className="text-[11px] font-medium tracking-[0.15em] uppercase text-[#785921] hover:underline cursor-pointer"
-              >
-                Clear
-              </button>
-            </div>
-
-            <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
-              <p className="text-[12px] font-medium text-[#151b26] mb-3">
-                Property Type
-              </p>
-              <div className="space-y-2.5">
-                {PROPERTY_TYPES.map((type) => (
-                  <label
-                    key={type}
-                    className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedTypes.includes(type)}
-                      onChange={() => toggleItem(setSelectedTypes, type)}
-                      className="w-3.5 h-3.5 accent-[#151b26] rounded"
-                    />
-                    <span>{type}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
-              <p className="text-[12px] font-medium text-[#151b26] mb-3">
-                Location
-              </p>
-              <div className="space-y-2.5">
-                {LOCATIONS.map((loc) => (
-                  <label
-                    key={loc}
-                    className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedLocations.includes(loc)}
-                      onChange={() => toggleItem(setSelectedLocations, loc)}
-                      className="w-3.5 h-3.5 accent-[#151b26] rounded"
-                    />
-                    <span>{loc}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="pb-5 border-b border-[#151b26]/[0.07] mb-5">
-              <p className="text-[12px] font-medium text-[#151b26] mb-3">
-                Property Status
-              </p>
-              <div className="space-y-2.5">
-                {STATUSES.map((status) => (
-                  <label
-                    key={status}
-                    className="flex items-center gap-2.5 text-[13px] text-[#5b6472] cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedStatuses.includes(status)}
-                      onChange={() => toggleItem(setSelectedStatuses, status)}
-                      className="w-3.5 h-3.5 accent-[#151b26] rounded"
-                    />
-                    <span>{status}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <p className="text-[12px] font-medium text-[#151b26] mb-3">
-                Price Range (₱M)
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  id="properties-min-price"
-                  name="minPrice"
-                  aria-label="Minimum price in millions"
-                  type="number"
-                  value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value)}
-                  placeholder="Min"
-                  className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
-                />
-                <input
-                  id="properties-max-price"
-                  name="maxPrice"
-                  aria-label="Maximum price in millions"
-                  type="number"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
-                  placeholder="Max"
-                  className="h-[42px] px-3 rounded-xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[12px] text-[#151b26] placeholder:text-[#5b6472]/70 focus:outline-none focus:ring-[#b5945b]"
-                />
-              </div>
-            </div>
-
-            <MagneticButton
-              type="button"
-              onClick={applyFilters}
-              variant="primary"
-              className="w-full"
-            >
-              Apply Filters
-            </MagneticButton>
+            {filterFormBody}
           </BezelCard>
         </aside>
 
@@ -382,6 +402,16 @@ function PropertiesCatalogInner() {
         <div>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="lg:hidden inline-flex items-center gap-2 rounded-full bg-[#151b26] text-white px-4 py-2 text-[12px] font-medium cursor-pointer"
+              >
+                <SlidersHorizontal size={14} weight="light" />
+                <span>
+                  Filters{activeTags.length > 0 ? ` (${activeTags.length})` : ""}
+                </span>
+              </button>
               {activeTags.map((tag) => (
                 <button
                   key={tag}
@@ -556,6 +586,43 @@ function PropertiesCatalogInner() {
           )}
         </div>
       </div>
+
+      {/* Mobile Filter Slide-Over Drawer */}
+      <AnimatePresence>
+        {mobileFiltersOpen && (
+          <div className="fixed inset-0 z-50 flex justify-start lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileFiltersOpen(false)}
+              className="fixed inset-0 bg-[#0e131b]/65 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filter Properties"
+              className="relative z-10 w-[86%] max-w-[360px] h-full bg-[#fdfbf7] shadow-2xl p-6 overflow-y-auto"
+            >
+              <div className="flex items-center justify-end mb-4">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                  className="w-8 h-8 rounded-full bg-[#151b26]/[0.06] flex items-center justify-center text-[#151b26] cursor-pointer"
+                >
+                  <X size={15} weight="light" />
+                </button>
+              </div>
+              {filterFormBody}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

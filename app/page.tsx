@@ -51,6 +51,7 @@ export default function HomePage() {
           slug: prop.slug,
           location: prop.location,
           name: prop.name,
+          startingPrice: prop.startingPrice,
           description: prop.description,
           image: prop.catalogImage,
           spanClass: slot.spanClass,
@@ -316,12 +317,21 @@ export default function HomePage() {
                         <h3 className="font-display text-[28px] sm:text-[32px] leading-[1.1] text-[#151b26] mb-3">
                           {card.name}
                         </h3>
-                        <p className="text-[14px] leading-[1.6] text-[#5b6472] mb-8">
+                        <p className="text-[14px] leading-[1.6] text-[#5b6472] mb-5">
                           {card.description}
                         </p>
                       </div>
 
-                      <div className="pt-5 border-t border-[#151b26]/[0.07] flex items-center justify-between">
+                      <div>
+                        <div className="mb-4 flex items-baseline justify-between gap-2">
+                          <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-[#5b6472]">
+                            Guide Price
+                          </span>
+                          <span className="font-price text-[20px] leading-none text-[#151b26]">
+                            {card.startingPrice}
+                          </span>
+                        </div>
+                        <div className="pt-4 border-t border-[#151b26]/[0.07] flex items-center justify-between">
                         <Link
                           href={`/properties/${card.slug}`}
                           className={`text-[13px] font-medium text-[#151b26] hover:text-[#785921] ${SPRING_EASE}`}
@@ -339,6 +349,7 @@ export default function HomePage() {
                             <ArrowGlyph />
                           </span>
                         </Link>
+                        </div>
                       </div>
                     </div>
                   </BezelCard>

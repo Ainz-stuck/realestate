@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BrandLogo } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { signStorageUrl } from "@/lib/catalog-helpers";
-import { calculateFinancing, formatPeso } from "@/lib/portal-data";
+import { calculateFinancing, formatDisplayDate, formatPeso } from "@/lib/portal-data";
 import { FileText } from "@/components/portal-icons";
 import {
   BezelCard,
@@ -20,6 +20,7 @@ export default function PaymentReceiptPage() {
     reservationRef,
     financingConfig,
     paymentRecord,
+    paymentsList,
   } = usePortal();
 
   const finance = calculateFinancing(selectedUnit.priceNumeric, financingConfig);
@@ -52,7 +53,22 @@ export default function PaymentReceiptPage() {
     { label: "Estimated Total Loan Payments", value: formatPeso(finance.totalLoanPayments), tinted: true },
   ];
 
-  const paymentStatus = paymentRecord.status || "Pending Verification";
+  const matchedPayment =
+    paymentsList.find((p) => p.referenceNo === paymentRecord.referenceNo) ?? paymentsList[0];
+  const paymentStatus = matchedPayment?.status || paymentRecord.status || "Pending Verification";
+  const adminNote = matchedPayment?.adminNotes ?? "";
+  const statusPillClass =
+    paymentStatus === "Verified"
+      ? "bg-[#eef4ee] ring-1 ring-[#5b6d5b]/30 text-[#5b6d5b]"
+      : paymentStatus === "Rejected"
+      ? "bg-[#faeaea] ring-1 ring-[#9f2f2f]/30 text-[#9f2f2f]"
+      : "bg-[#f8efdc] ring-1 ring-[#b5945b]/30 text-[#785921]";
+  const statusDotClass =
+    paymentStatus === "Verified"
+      ? "bg-[#5b6d5b]"
+      : paymentStatus === "Rejected"
+      ? "bg-[#9f2f2f]"
+      : "bg-[#b5945b]";
   const [proofError, setProofError] = useState("");
 
   const handleViewProof = async () => {
@@ -103,12 +119,15 @@ export default function PaymentReceiptPage() {
             </div>
 
             <div className="sm:text-right">
-              <span className="bg-[#f8efdc] ring-1 ring-[#b5945b]/30 rounded-full px-4 py-1.5 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#785921] mb-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#b5945b]" />
+              <span className={`${statusPillClass} rounded-full px-4 py-1.5 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase mb-2`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
                 {paymentStatus}
               </span>
               <p className="text-[12px] text-[#5b6472]">
-                Submitted: {paymentRecord.submittedDate}
+                Submitted:{" "}
+                {matchedPayment?.submittedAt
+                  ? formatDisplayDate(matchedPayment.submittedAt)
+                  : paymentRecord.submittedDate}
               </p>
             </div>
           </header>
@@ -285,6 +304,14 @@ export default function PaymentReceiptPage() {
               <div className="bg-[#f8efdc] rounded-2xl p-4 text-[13px] text-[#785921]">
                 Payment is recorded as submitted. Verification, posting, and final clearance remain subject to the applicable Megaworld payment review process.
               </div>
+              {adminNote && (
+                <div className="mt-3 rounded-2xl bg-[#f8f4ec] ring-1 ring-[#151b26]/[0.08] p-4 text-[13px] text-[#151b26]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#785921] block mb-1">
+                    Reviewer Note
+                  </span>
+                  {adminNote}
+                </div>
+              )}
             </section>
 
             {/* Complete Cost Summary */}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { getManilaGreeting } from "@/lib/portal-data";
 import { Heart, Scales } from "@/components/portal-icons";
 import {
   ArrowGlyph,
@@ -49,7 +50,11 @@ export default function DashboardPage() {
     toggleCompare,
     setShortlistOpen,
     scheduledViewings,
+    reservationsList,
+    paymentsList,
   } = usePortal();
+  const activeBookings = reservationsList.filter((r) => r.status !== "Cancelled");
+  const greeting = getManilaGreeting();
 
   const recommended = RECOMMENDED_SLOTS.flatMap(({ slug, spanClass }, idx) => {
     const prop = properties.find((p) => p.slug === slug) ?? properties[idx];
@@ -107,15 +112,20 @@ export default function DashboardPage() {
             <div>
               <EyebrowPill className="mb-5">Customer Dashboard</EyebrowPill>
               <h1 className="font-display text-[42px] sm:text-[54px] leading-[1.06] text-[#151b26] mb-3">
-                Good morning, <span className="italic text-[#785921]">{firstName}.</span>
+                {greeting}, <span className="italic text-[#785921]">{firstName}.</span>
               </h1>
               <p className="text-[15px] text-[#5b6472]">
                 Discover a residence that fits the way you live.
               </p>
             </div>
-            <MagneticLink href="/reservations/confirmation" variant="outline">
-              View My Profile
-            </MagneticLink>
+            <div className="flex flex-wrap gap-2.5">
+              <MagneticLink href="/account" variant="primary">
+                My Reservations ({activeBookings.length})
+              </MagneticLink>
+              <MagneticLink href="/account?tab=profile" variant="outline">
+                View My Profile
+              </MagneticLink>
+            </div>
           </div>
         </Reveal>
 
@@ -346,18 +356,25 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <p className="text-[10px] tracking-[0.2em] uppercase text-white/55 mb-1">
-                      Scheduled Viewings
+                      Account Activity
                     </p>
-                    <p className="text-[14px] font-medium text-white">
-                      {scheduledViewings.length}{" "}
-                      {scheduledViewings.length === 1 ? "visit" : "visits"}
-                    </p>
+                    <Link
+                      href="/account?tab=payments"
+                      className="text-[14px] font-medium text-white hover:text-[#d4bc8b] block"
+                    >
+                      {activeBookings.length} booking · {paymentsList.length} payment
+                    </Link>
                   </div>
                 </div>
 
-                <MagneticLink href="/properties" variant="gold" className="w-full">
-                  Explore Residences
-                </MagneticLink>
+                <div className="flex flex-wrap gap-3">
+                  <MagneticLink href="/properties" variant="gold" className="flex-1">
+                    Explore Residences
+                  </MagneticLink>
+                  <MagneticLink href="/account?tab=viewings" variant="ghost-dark">
+                    Viewings ({scheduledViewings.length})
+                  </MagneticLink>
+                </div>
               </div>
             </BezelCard>
           </Reveal>

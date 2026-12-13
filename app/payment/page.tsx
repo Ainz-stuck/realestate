@@ -6,9 +6,11 @@ import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import {
   calculateFinancing,
+  formatDisplayDate,
   formatPeso,
   parsePaymentAmount,
 } from "@/lib/portal-data";
+import { resolvePropertyName } from "@/lib/catalog-helpers";
 import { FinancingCalculator } from "@/components/financing-calculator";
 import {
   FileText,
@@ -20,6 +22,7 @@ import {
   BezelCard,
   EyebrowPill,
   MagneticButton,
+  MagneticLink,
   Reveal,
   SPRING_EASE,
 } from "@/components/luxury-primitives";
@@ -42,14 +45,35 @@ const PAYMENT_METHODS = [
 export default function PaymentPage() {
   const router = useRouter();
   const {
+    authUser,
+    authLoading,
     userName,
     selectedProperty,
     selectedUnit,
+    properties,
+    reservationId,
+    setSelectedReservationId,
     reservationRef,
+    reservationsList,
+    paymentsList,
+    portalSettings,
     financingConfig,
     assignedAgent,
     submitPayment,
   } = usePortal();
+
+  const eligibleReservations = reservationsList.filter(
+    (r) => r.status !== "Cancelled"
+  );
+  const activeReservation =
+    eligibleReservations.find((r) => r.id === reservationId) ??
+    eligibleReservations[0] ??
+    null;
+  const activePaymentForBooking = activeReservation
+    ? paymentsList.find((p) => p.reservationId === activeReservation.id) ?? null
+    : paymentsList[0] ?? null;
+  const activeReservationRef =
+    activeReservation?.referenceNo || reservationRef || "Pending Reservation";
 
   const finance = calculateFinancing(selectedUnit.priceNumeric, financingConfig);
   const financingRows = [
@@ -113,7 +137,8 @@ export default function PaymentPage() {
         referenceNo: `MW-PAY-${ymd}-${unitCode}-${String(now.getTime()).slice(-4)}`,
         submittedDate,
       },
-      proofFile
+      proofFile,
+      activeReservation?.id
     );
     if (!result.ok) {
       setFormError(result.error);
@@ -150,7 +175,7 @@ export default function PaymentPage() {
                 <strong>Customer:</strong> {userName}
               </span>
               <span className="bg-white ring-1 ring-[#151b26]/[0.08] rounded-full px-4 py-2">
-                <strong>Reservation Ref:</strong> {reservationRef || "Pending Reservation"}
+                <strong>Reservation Ref:</strong> {activeReservationRef}
               </span>
             </div>
           </section>
@@ -291,9 +316,53 @@ export default function PaymentPage() {
                       Payment Selection &amp; Submission
                     </h2>
                     <p className="text-[13px] text-[#5b6472]">
-                      Choose one of the supported payment methods below.
+                      Choose a booking, payment method, and preset or custom amount.
                     </p>
                   </div>
+
+                  {eligibleReservations.length > 0 && (
+                    <div className="mb-6">
+                      <label
+                        htmlFor="payment-reservation-select"
+                        className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
+                      >
+                        Booking to Pay
+                      </label>
+                      <select
+                        id="payment-reservation-select"
+                        value={activeReservation?.id ?? ""}
+                        onChange={(e) => setSelectedReservationId(e.target.value || null)}
+                        className="w-full h-[46px] px-4 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/12 text-[13px] font-medium text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
+                      >
+                        {eligibleReservations.map((res) => (
+                          <option key={res.id} value={res.id}>
+                            {res.referenceNo} · {resolvePropertyName(properties, res.propertySlug)} ({res.unitCode}) · {res.status}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {activePaymentForBooking && (
+                    <div className="mb-6 rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 p-4 text-[13px] text-[#151b26]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <span className="font-semibold">
+                          Latest Payment: {activePaymentForBooking.referenceNo}
+                        </span>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#785921]">
+                          {activePaymentForBooking.status}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#5b6472]">
+                        {formatPeso(activePaymentForBooking.amount)} via {activePaymentForBooking.method} submitted {formatDisplayDate(activePaymentForBooking.submittedAt)}.
+                      </p>
+                      {activePaymentForBooking.adminNotes && (
+                        <p className="mt-1.5 text-[12px] text-[#785921]">
+                          Reviewer note: {activePaymentForBooking.adminNotes}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
                     {PAYMENT_METHODS.map((method) => {
@@ -326,12 +395,33 @@ export default function PaymentPage() {
                     })}
                   </div>
 
-                  <label
-                    htmlFor="payment-amount"
-                    className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472] mb-2"
-                  >
-                    Payment amount
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label
+                      htmlFor="payment-amount"
+                      className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[#5b6472]"
+                    >
+                      Payment amount
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { label: "Reservation Fee", value: portalSettings.reservationFee },
+                        { label: "Monthly", value: finance.monthlyPayment },
+                        { label: "Downpayment", value: finance.downpayment },
+                      ].map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setCustomAmount(String(preset.value));
+                            setFormError("");
+                          }}
+                          className="rounded-full bg-[#f8f4ec] hover:bg-[#ebe1cf] ring-1 ring-[#b5945b]/25 px-2.5 py-1 text-[11px] font-medium text-[#785921] cursor-pointer"
+                        >
+                          {preset.label}: {formatPeso(preset.value)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="flex ring-1 ring-[#151b26]/12 rounded-2xl overflow-hidden h-[52px] mb-6 focus-within:ring-[#b5945b]">
                     <span className="bg-[#f8f4ec] border-r border-[#151b26]/10 w-11 flex items-center justify-center text-[16px] text-[#5b6472] shrink-0">
                       ₱
@@ -405,16 +495,35 @@ export default function PaymentPage() {
                     </p>
                   )}
 
-                  <MagneticButton
-                    type="submit"
-                    variant="primary"
-                    disabled={submitting}
-                    className={`w-full ${
-                      selectedMethod ? "opacity-100" : "opacity-55 hover:opacity-85"
-                    }`}
-                  >
-                    {submitting ? "Recording Payment..." : "Make Payment"}
-                  </MagneticButton>
+                  {!authLoading && !authUser ? (
+                    <div className="rounded-2xl bg-[#151b26] p-6 text-white text-center space-y-3">
+                      <p className="text-[14px] font-medium">
+                        Sign in to submit and track your payment
+                      </p>
+                      <p className="text-[12px] text-white/70">
+                        Guest mode lets you run financing estimates. Sign in with your buyer account to submit deposits to treasury verification.
+                      </p>
+                      <div className="pt-1 flex flex-wrap justify-center gap-3">
+                        <MagneticLink href="/sign-in?next=/payment" variant="gold">
+                          Sign In to Pay
+                        </MagneticLink>
+                        <MagneticLink href="/register?next=/payment" variant="ghost-dark">
+                          Create Account
+                        </MagneticLink>
+                      </div>
+                    </div>
+                  ) : (
+                    <MagneticButton
+                      type="submit"
+                      variant="primary"
+                      disabled={submitting || authLoading}
+                      className={`w-full ${
+                        selectedMethod ? "opacity-100" : "opacity-55 hover:opacity-85"
+                      }`}
+                    >
+                      {submitting ? "Recording Payment..." : "Make Payment"}
+                    </MagneticButton>
+                  )}
                 </form>
               </BezelCard>
             </Reveal>
@@ -456,7 +565,7 @@ export default function PaymentPage() {
                   <div className="flex justify-between">
                     <span className="text-[#5b6472]">Reservation Ref.</span>
                     <span className="font-semibold text-[#151b26]">
-                      {reservationRef || "Pending Reservation"}
+                      {activeReservationRef}
                     </span>
                   </div>
                 </div>

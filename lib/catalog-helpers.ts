@@ -189,6 +189,119 @@ export function resolvePropertyName(
   return properties.find((p) => p.slug === slug)?.name ?? slug;
 }
 
+export interface BuyerReservationItem {
+  id: string;
+  referenceNo: string;
+  propertySlug: string;
+  unitId: string;
+  unitCode: string;
+  unitType: string;
+  areaSqm: number;
+  orientation: string;
+  paymentOption: "Cash" | "Bank Financing" | "Installment";
+  reservationFee: number;
+  unitPrice: number;
+  status: "Pending Verification" | "Confirmed" | "Cancelled";
+  preferredDate: string;
+  preferredTime: string;
+  createdAt: string;
+}
+
+export interface BuyerPaymentItem {
+  id: string;
+  reservationId: string;
+  referenceNo: string;
+  method: "Bank Transfer" | "Cheque" | "Cash";
+  amount: number;
+  proofPath: string | null;
+  status: "Pending Verification" | "Verified" | "Rejected";
+  adminNotes: string | null;
+  submittedAt: string;
+  verifiedAt: string | null;
+}
+
+export interface BuyerProfileDetails {
+  firstName: string;
+  lastName: string;
+  email: string;
+  mobile: string;
+  address: string;
+  preferredLocation: string;
+  propertyPurpose: string;
+  interests: string[];
+  wantsUpdates: boolean;
+}
+
+export function isStrongPassword(password: string): boolean {
+  return (
+    password.length >= 8 && /\d/.test(password) && /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+export function mapBuyerReservationRow(
+  row: Record<string, unknown>
+): BuyerReservationItem {
+  const rawUnits = Array.isArray(row.units) ? row.units[0] : row.units;
+  const unit =
+    rawUnits && typeof rawUnits === "object"
+      ? (rawUnits as Record<string, unknown>)
+      : null;
+  const rawStatus = String(row.status ?? "Pending Verification");
+  const status: BuyerReservationItem["status"] =
+    rawStatus === "Confirmed" || rawStatus === "Cancelled"
+      ? rawStatus
+      : "Pending Verification";
+  const rawMethod = String(row.payment_option ?? "Cash");
+  const paymentOption: BuyerReservationItem["paymentOption"] =
+    rawMethod === "Bank Financing" || rawMethod === "Installment"
+      ? rawMethod
+      : "Cash";
+
+  return {
+    id: String(row.id ?? ""),
+    referenceNo: String(row.reference_no ?? ""),
+    propertySlug: String(row.property_slug ?? "the-florence"),
+    unitId: String(row.unit_id ?? ""),
+    unitCode: String(unit?.unit_code ?? ""),
+    unitType: String(unit?.unit_type ?? ""),
+    areaSqm: Number(unit?.area_sqm) || 0,
+    orientation: String(unit?.orientation ?? ""),
+    paymentOption,
+    reservationFee: Number(row.reservation_fee) || 100_000,
+    unitPrice: Number(row.unit_price) || 0,
+    status,
+    preferredDate: String(row.preferred_date ?? ""),
+    preferredTime: String(row.preferred_time ?? ""),
+    createdAt: String(row.created_at ?? ""),
+  };
+}
+
+export function mapBuyerPaymentRow(
+  row: Record<string, unknown>
+): BuyerPaymentItem {
+  const rawStatus = String(row.status ?? "Pending Verification");
+  const status: BuyerPaymentItem["status"] =
+    rawStatus === "Verified" || rawStatus === "Rejected"
+      ? rawStatus
+      : "Pending Verification";
+  const rawMethod = String(row.method ?? "Bank Transfer");
+  const method: BuyerPaymentItem["method"] =
+    rawMethod === "Cheque" || rawMethod === "Cash" ? rawMethod : "Bank Transfer";
+
+  return {
+    id: String(row.id ?? ""),
+    reservationId: String(row.reservation_id ?? ""),
+    referenceNo: String(row.reference_no ?? ""),
+    method,
+    amount: Number(row.amount) || 0,
+    proofPath: row.proof_path ? String(row.proof_path) : null,
+    status,
+    adminNotes: row.admin_notes ? String(row.admin_notes) : null,
+    submittedAt: String(row.submitted_at ?? ""),
+    verifiedAt: row.verified_at ? String(row.verified_at) : null,
+  };
+}
+
 export async function signStorageUrl(
   bucket: "payment-proofs" | "support-attachments",
   path: string

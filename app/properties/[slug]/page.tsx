@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { getUpcomingManilaDateIso } from "@/lib/portal-data";
+import type { UnitRecord } from "@/lib/catalog-helpers";
 import { FinancingCalculator } from "@/components/financing-calculator";
 import {
   AmenityIcon,
@@ -19,6 +21,7 @@ import {
   BezelCard,
   EyebrowPill,
   MagneticButton,
+  MagneticLink,
   Reveal,
   SPRING_EASE,
 } from "@/components/luxury-primitives";
@@ -43,6 +46,8 @@ function PropertyDetailsInner() {
     toggleCompare,
     setSelectedPropertySlug,
     addScheduledViewing,
+    loadUnitsForProperty,
+    authUser,
   } = usePortal();
 
   const property =
@@ -66,9 +71,10 @@ function PropertyDetailsInner() {
 
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [liveUnits, setLiveUnits] = useState<UnitRecord[]>([]);
 
   const [viewingModalOpen, setViewingModalOpen] = useState(false);
-  const [visitDate, setVisitDate] = useState("2026-09-18");
+  const [visitDate, setVisitDate] = useState(() => getUpcomingManilaDateIso(5));
   const [visitTime, setVisitTime] = useState<string>("10:30 AM");
   const [visitMode, setVisitMode] = useState<"In-Person" | "Virtual Tour">(
     "In-Person"
@@ -77,6 +83,36 @@ function PropertyDetailsInner() {
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState("");
   const [bookedSummary, setBookedSummary] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    loadUnitsForProperty(property.slug)
+      .then((rows) => {
+        if (active) setLiveUnits(rows);
+      })
+      .catch(() => {
+        /* fallback to static range */
+      });
+    return () => {
+      active = false;
+    };
+  }, [property.slug, loadUnitsForProperty]);
+
+  useEffect(() => {
+    if (!galleryOpen && !viewingModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setGalleryOpen(false);
+        setViewingModalOpen(false);
+      } else if (galleryOpen && e.key === "ArrowLeft") {
+        setGalleryIndex((i) => (i - 1 + gallerySlides.length) % gallerySlides.length);
+      } else if (galleryOpen && e.key === "ArrowRight") {
+        setGalleryIndex((i) => (i + 1) % gallerySlides.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [galleryOpen, viewingModalOpen, gallerySlides.length]);
 
   const handleReserve = () => {
     setSelectedPropertySlug(property.slug);
@@ -103,8 +139,11 @@ function PropertyDetailsInner() {
         `${visitMode} booked for ${visitDate} at ${visitTime}.`
       );
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
       setBookingError(
-        err instanceof Error ? err.message : "Unable to schedule viewing right now."
+        msg === "AUTH_REQUIRED"
+          ? "Please sign in with your buyer account to confirm this viewing."
+          : msg || "Unable to schedule viewing right now."
       );
     } finally {
       setBookingBusy(false);
@@ -211,7 +250,9 @@ function PropertyDetailsInner() {
                       Units
                     </p>
                     <p className="text-[13px] font-semibold text-[#151b26]">
-                      {property.unitsRange}
+                      {liveUnits.length > 0
+                        ? `${liveUnits.filter((u) => u.status === "Available").length} of ${liveUnits.length} Open`
+                        : property.unitsRange}
                     </p>
                   </div>
                   <div className="pl-3">
@@ -401,6 +442,30 @@ function PropertyDetailsInner() {
                 </button>
               </div>
 
+              {!authUser ? (
+                <div className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 p-5 text-center space-y-3">
+                  <p className="text-[14px] font-medium text-[#151b26]">
+                    Sign in to schedule your private consultation
+                  </p>
+                  <p className="text-[13px] text-[#5b6472]">
+                    A verified buyer profile lets your property specialist confirm your date and send pass details.
+                  </p>
+                  <div className="pt-2 flex flex-wrap justify-center gap-3">
+                    <MagneticLink
+                      href={`/sign-in?next=${encodeURIComponent(`/properties/${property.slug}`)}`}
+                      variant="primary"
+                    >
+                      Sign In
+                    </MagneticLink>
+                    <MagneticLink
+                      href={`/register?next=${encodeURIComponent(`/properties/${property.slug}`)}`}
+                      variant="outline"
+                    >
+                      Create Account
+                    </MagneticLink>
+                  </div>
+                </div>
+              ) : (
               <form onSubmit={handleConfirmViewing} className="space-y-4">
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
@@ -508,6 +573,7 @@ function PropertyDetailsInner() {
                   </MagneticButton>
                 </div>
               </form>
+              )}
             </motion.div>
           </div>
         )}
@@ -537,12 +603,29 @@ function PropertyDetailsInner() {
                   <span>Close</span>
                 </button>
               </div>
-              <div className="h-[380px] rounded-2xl w-full overflow-hidden mb-4">
+              <div className="h-[340px] sm:h-[380px] rounded-2xl w-full overflow-hidden mb-4">
                 <img
                   src={gallerySlides[galleryIndex].src}
                   alt={gallerySlides[galleryIndex].label}
                   className="w-full h-full object-cover"
                 />
+              </div>
+              <div className="grid grid-cols-4 gap-2.5 mb-4">
+                {gallerySlides.map((slide, idx) => (
+                  <button
+                    key={slide.label}
+                    type="button"
+                    onClick={() => setGalleryIndex(idx)}
+                    aria-label={`View ${slide.label}`}
+                    className={`h-16 rounded-xl overflow-hidden cursor-pointer ring-2 transition-all ${
+                      idx === galleryIndex
+                        ? "ring-[#b5945b] opacity-100"
+                        : "ring-transparent opacity-60 hover:opacity-90"
+                    }`}
+                  >
+                    <img src={slide.src} alt={slide.label} className="w-full h-full object-cover" />
+                  </button>
+                ))}
               </div>
               <div className="flex items-center justify-between">
                 <MagneticButton

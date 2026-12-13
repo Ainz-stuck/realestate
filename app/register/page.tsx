@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isStrongPassword } from "@/lib/catalog-helpers";
 import { Check } from "@/components/portal-icons";
 import {
   BezelCard,
@@ -48,11 +49,7 @@ export default function RegisterPage() {
       setFormError("Please complete all required personal information fields.");
       return;
     }
-    if (
-      password.length < 8 ||
-      !/\d/.test(password) ||
-      !/[^A-Za-z0-9]/.test(password)
-    ) {
+    if (!isStrongPassword(password)) {
       setFormError(
         "Password must be at least 8 characters with a number and special character."
       );
@@ -73,13 +70,17 @@ export default function RegisterPage() {
     const normalizedMobile = mobile.trim().replace(/^(\+?63\s*)?0?/, "").trim();
     const formattedMobile = `+63 ${normalizedMobile}`;
 
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    const safeNext =
+      nextParam && nextParam.startsWith("/") ? nextParam : "/dashboard";
+
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
           data: {
             first_name: firstName.trim(),
             last_name: lastName.trim(),
@@ -135,7 +136,7 @@ export default function RegisterPage() {
       email: email.trim(),
       mobile: formattedMobile,
     });
-    router.push("/dashboard");
+    router.push(safeNext);
   };
 
   return (

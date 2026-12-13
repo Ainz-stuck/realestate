@@ -93,6 +93,13 @@ export default function TownshipsPage() {
           region: t.region,
         }));
 
+  const activeAtlasTownship =
+    townships.find((t) =>
+      t.name.toLowerCase().includes(selectedPin.split(" (")[0].toLowerCase())
+    ) ??
+    townships.find((t) => activeRegion === "All" || t.region === activeRegion) ??
+    townships[0];
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[#fdfbf7]">
       <PortalHeader active="townships" />
@@ -276,46 +283,70 @@ export default function TownshipsPage() {
           )}
         </section>
 
-        {/* Map & Explore by Location */}
+        {/* Interactive Township Archipelago Atlas & Explore by Location */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 mb-24 items-stretch">
           <Reveal className="lg:col-span-6">
-            <BezelCard variant="light" className="h-full" innerClassName="relative bg-[#eceae2] h-full min-h-[390px] overflow-hidden">
-              <div className="absolute -left-10 -top-12 w-[130%] h-[34px] bg-[#fdfbf7] -rotate-[17deg]" />
-              <div className="absolute -left-6 bottom-[18%] w-[125%] h-[26px] bg-[#fdfbf7] rotate-[22deg]" />
-              <div className="absolute -left-8 -bottom-6 w-[125%] h-[30px] bg-[#fdfbf7] rotate-[13deg]" />
-
-              <div className="relative z-10 m-6 inline-flex rounded-full bg-white/95 ring-1 ring-[#151b26]/10 px-4 py-2">
-                <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#151b26]">
-                  Megaworld Townships · Philippines
-                </span>
+            <BezelCard variant="light" className="h-full" innerClassName="p-6 sm:p-8 h-full flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <EyebrowPill>Archipelago Portfolio Atlas</EyebrowPill>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#785921]">
+                    {activeAtlasTownship?.region ?? "Philippines"}
+                  </span>
+                </div>
+                {activeAtlasTownship && (
+                  <div className="relative h-[220px] rounded-2xl overflow-hidden mb-5">
+                    <img
+                      src={activeAtlasTownship.heroImage}
+                      alt={activeAtlasTownship.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0e131b]/85 via-[#0e131b]/25 to-transparent flex flex-col justify-end p-5">
+                      <p className="text-[10px] tracking-[0.18em] uppercase text-[#d4bc8b]">
+                        {activeAtlasTownship.location}
+                      </p>
+                      <h3 className="font-display text-[26px] leading-[1.1] text-white">
+                        {activeAtlasTownship.name}
+                      </h3>
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {MAP_PINS.map((pin) => {
+                    const isSelected = selectedPin === pin.name;
+                    return (
+                      <button
+                        key={pin.name}
+                        type="button"
+                        onClick={() => setSelectedPin(pin.name)}
+                        className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
+                          isSelected
+                            ? "bg-[#151b26] text-white"
+                            : "bg-[#f8f4ec] text-[#5b6472] ring-1 ring-[#151b26]/10 hover:text-[#151b26]"
+                        }`}
+                      >
+                        {pin.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {MAP_PINS.map((pin) => {
-                const isSelected = selectedPin === pin.name;
-                return (
-                  <Link
-                    key={pin.name}
-                    href={`/townships/${pin.slug}`}
-                    onMouseEnter={() => setSelectedPin(pin.name)}
-                    style={{ left: pin.left, top: pin.top }}
-                    title={pin.name}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 group hover:z-20"
-                  >
-                    <span
-                      className={`block rounded-full border-[3px] border-white ${SPRING_EASE} ${
-                        isSelected
-                          ? "w-[18px] h-[18px] bg-[#151b26] scale-110"
-                          : "w-[14px] h-[14px] bg-[#b5945b] group-hover:scale-125"
-                      }`}
-                    />
-                    <span
-                      className={`mt-1 px-2.5 py-0.5 rounded-full bg-[#151b26] text-white text-[10px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 block ${SPRING_EASE}`}
-                    >
-                      {pin.name}
-                    </span>
-                  </Link>
-                );
-              })}
+              {activeAtlasTownship && (
+                <div className="pt-4 border-t border-[#151b26]/[0.08] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#5b6472]">
+                      {activeAtlasTownship.residencesCount} · {activeAtlasTownship.communityType}
+                    </p>
+                    <p className="text-[13px] text-[#151b26] line-clamp-1">
+                      {activeAtlasTownship.address}
+                    </p>
+                  </div>
+                  <MagneticLink href={`/townships/${activeAtlasTownship.slug}`} variant="primary">
+                    Explore Township
+                  </MagneticLink>
+                </div>
+              )}
             </BezelCard>
           </Reveal>
 
@@ -341,7 +372,11 @@ export default function TownshipsPage() {
                   <button
                     key={row.num}
                     type="button"
-                    onClick={() => setActiveRegion(row.filter)}
+                    onClick={() => {
+                      setActiveRegion(row.filter);
+                      const firstInRegion = townships.find((t) => t.region === row.filter);
+                      if (firstInRegion) setSelectedPin(firstInRegion.name);
+                    }}
                     className={`w-full py-3.5 flex items-center gap-4 text-left hover:bg-white/5 px-2 rounded-xl cursor-pointer ${SPRING_EASE}`}
                   >
                     <span className="rounded-full ring-1 ring-[#d4bc8b]/50 w-8 h-8 flex items-center justify-center text-[11px] text-[#d4bc8b] shrink-0">
