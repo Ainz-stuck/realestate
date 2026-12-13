@@ -920,7 +920,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     const scheduleSync = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        void loadBuyerAccountData(authUser.id, authUser.email, false);
+        void loadBuyerAccountData(authUser.id, authUser.email, true);
       }, 300);
     };
 

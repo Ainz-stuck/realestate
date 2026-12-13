@@ -177,15 +177,17 @@ export default function AdminPropertiesPage() {
     };
 
     const { error } = await supabase.from("properties").upsert(payload);
+    let unitSeedError: string | null = null;
     if (!error && !editingSlug) {
       const starterUnits = buildStarterUnitsForProperty(
         mapPropertyRow(payload, PROPERTIES)
       );
       if (starterUnits.length > 0) {
-        await supabase.from("units").upsert(starterUnits, {
+        const { error: uErr } = await supabase.from("units").upsert(starterUnits, {
           onConflict: "property_slug,unit_code",
           ignoreDuplicates: true,
         });
+        if (uErr) unitSeedError = uErr.message;
       }
     }
     setSaving(false);
@@ -195,10 +197,17 @@ export default function AdminPropertiesPage() {
     }
 
     setDrawerOpen(false);
-    setNotice({
-      msg: `Saved ${form.name}. Customer catalog updated live.`,
-      tone: "success",
-    });
+    setNotice(
+      unitSeedError
+        ? {
+            msg: `Saved ${form.name}, but starter units failed to seed: ${unitSeedError}`,
+            tone: "error",
+          }
+        : {
+            msg: `Saved ${form.name}. Customer catalog updated live.`,
+            tone: "success",
+          }
+    );
     await Promise.all([
       loadData(),
       refreshCatalog(),

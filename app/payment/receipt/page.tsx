@@ -82,6 +82,12 @@ export default function PaymentReceiptPage() {
   ];
 
   const paymentStatus = matchedPayment?.status || paymentRecord.status || "Pending Verification";
+  const receiptRef = matchedPayment?.referenceNo || paymentRecord.referenceNo;
+  const receiptMethod = matchedPayment?.method || paymentRecord.method;
+  const receiptSubmittedDate = matchedPayment?.submittedAt
+    ? formatDisplayDate(matchedPayment.submittedAt)
+    : paymentRecord.submittedDate;
+  const receiptProofPath = matchedPayment?.proofPath ?? paymentRecord.proofPath ?? null;
   const adminNote = matchedPayment?.adminNotes ?? "";
   const statusPillClass =
     paymentStatus === "Verified"
@@ -98,9 +104,9 @@ export default function PaymentReceiptPage() {
   const [proofError, setProofError] = useState("");
 
   const handleViewProof = async () => {
-    if (!paymentRecord.proofPath) return;
+    if (!receiptProofPath) return;
     setProofError("");
-    const signed = await signStorageUrl("payment-proofs", paymentRecord.proofPath);
+    const signed = await signStorageUrl("payment-proofs", receiptProofPath);
     if (signed.url) {
       window.open(signed.url, "_blank", "noopener,noreferrer");
     } else {
@@ -150,10 +156,7 @@ export default function PaymentReceiptPage() {
                 {paymentStatus}
               </span>
               <p className="text-[12px] text-[#5b6472]">
-                Submitted:{" "}
-                {matchedPayment?.submittedAt
-                  ? formatDisplayDate(matchedPayment.submittedAt)
-                  : paymentRecord.submittedDate}
+                Submitted: {receiptSubmittedDate}
               </p>
             </div>
           </header>
@@ -166,22 +169,17 @@ export default function PaymentReceiptPage() {
               </p>
               <div className="ring-1 ring-[#151b26]/[0.08] rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0">
                 {[
-                  { label: "Payment Reference", value: matchedPayment?.referenceNo || paymentRecord.referenceNo },
+                  { label: "Payment Reference", value: receiptRef },
                   { label: "Reservation Reference", value: receiptReservationRef },
                   { label: "Customer Name", value: userName },
-                  {
-                    label: "Payment Date",
-                    value: matchedPayment?.submittedAt
-                      ? formatDisplayDate(matchedPayment.submittedAt)
-                      : paymentRecord.submittedDate,
-                  },
+                  { label: "Payment Date", value: receiptSubmittedDate },
                   { label: "Property", value: receiptPropertyName },
                   {
                     label: "Unit",
                     value: `${receiptUnitCode} · ${receiptUnitType} · ${receiptAreaSqm} sqm`,
                   },
                   { label: "Location", value: receiptProperty.location },
-                  { label: "Payment Method", value: matchedPayment?.method || paymentRecord.method },
+                  { label: "Payment Method", value: receiptMethod },
                 ].map((cell, idx) => (
                   <div
                     key={cell.label}
@@ -288,7 +286,7 @@ export default function PaymentReceiptPage() {
                     {formattedAmount}
                   </p>
                   <p className="text-[13px] text-[#5b6472]">
-                    {paymentRecord.method}
+                    {receiptMethod}
                   </p>
                 </div>
 
@@ -302,16 +300,16 @@ export default function PaymentReceiptPage() {
                   <div className="flex justify-between gap-2">
                     <span className="text-[#5b6472]">Submission Date</span>
                     <span className="font-semibold text-[#151b26]">
-                      {paymentRecord.submittedDate}
+                      {receiptSubmittedDate}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-[#5b6472]">Reference No.</span>
                     <span className="font-semibold text-[#151b26]">
-                      {paymentRecord.referenceNo}
+                      {receiptRef}
                     </span>
                   </div>
-                  {paymentRecord.proofPath && (
+                  {receiptProofPath && (
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <span className="text-[#5b6472]">Payment Proof</span>
                       <button

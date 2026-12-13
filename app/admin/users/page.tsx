@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isStrongPassword } from "@/lib/catalog-helpers";
 import {
   BezelCard,
   MagneticButton,
@@ -66,18 +67,19 @@ export default function AdminUsersPage() {
   );
   const [agentHours, setAgentHours] = useState("Mon - Sat · 8:00 AM - 6:00 PM");
 
-  const loadAll = useCallback(async (userQuery = "") => {
-    const qParam = userQuery.trim()
-      ? `?q=${encodeURIComponent(userQuery.trim())}`
-      : "";
-    const [agRes, usRes] = await Promise.all([
-      fetch("/api/admin/agents"),
-      fetch(`/api/admin/users${qParam}`),
-    ]);
+  const loadAgents = useCallback(async () => {
+    const agRes = await fetch("/api/admin/agents");
     if (agRes.ok) {
       const json = await agRes.json();
       setAgents(json.agents ?? []);
     }
+  }, []);
+
+  const loadUsers = useCallback(async (userQuery = "") => {
+    const qParam = userQuery.trim()
+      ? `?q=${encodeURIComponent(userQuery.trim())}`
+      : "";
+    const usRes = await fetch(`/api/admin/users${qParam}`);
     if (usRes.ok) {
       const json = await usRes.json();
       setUsers(json.users ?? []);
@@ -85,15 +87,30 @@ export default function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
+    void Promise.resolve().then(() => {
+      void loadAgents();
+      void loadUsers();
+    });
+  }, [loadAgents, loadUsers]);
+
+  const userSearchQuery = tab === "users" ? search : "";
+  useEffect(() => {
+    if (tab !== "users") return;
     const timer = setTimeout(() => {
-      void loadAll(tab === "users" ? search : "");
+      void loadUsers(userSearchQuery);
     }, 200);
     return () => clearTimeout(timer);
-  }, [loadAll, tab, search]);
+  }, [loadUsers, tab, userSearchQuery]);
 
   const handleCreateAgent = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!isStrongPassword(password)) {
+      setError(
+        "Temporary password must be at least 8 characters with a number and symbol."
+      );
+      return;
+    }
     setCreating(true);
     const res = await fetch("/api/admin/agents", {
       method: "POST",
@@ -123,7 +140,7 @@ export default function AdminUsersPage() {
     setNotice(
       `Created agent account for ${json.name} (${json.email}). They can now sign in at /sign-in.`
     );
-    await loadAll();
+    await Promise.all([loadAgents(), loadUsers(userSearchQuery)]);
   };
 
   const handleUpdateUser = async (
@@ -142,7 +159,7 @@ export default function AdminUsersPage() {
       return;
     }
     setNotice("Account permissions updated.");
-    await loadAll();
+    await Promise.all([loadAgents(), loadUsers(userSearchQuery)]);
   };
 
   const handleToggleAgentOnline = async (agent: AgentRecord) => {
@@ -157,7 +174,7 @@ export default function AdminUsersPage() {
       setError(json?.error ?? "Unable to update agent availability.");
       return;
     }
-    await loadAll();
+    await loadAgents();
   };
 
   const agentOnly = useMemo(
@@ -550,7 +567,7 @@ export default function AdminUsersPage() {
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="8+ characters"
+                      placeholder="8+ chars, number, symbol"
                       className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
                     />
                   </div>
