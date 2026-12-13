@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
-import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
+import { RESERVATION_FEE, formatPeso, getSectionTitle } from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
@@ -384,13 +384,17 @@ export default function ReservationDetailsPage() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Floor Area</span>
+                  <span className="text-white/60">
+                    {selectedProperty.type === "House & Lot" ? "Lot Area" : "Floor Area"}
+                  </span>
                   <span className="font-semibold text-white">
                     {selectedUnit.areaSqm} sqm
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Floor</span>
+                  <span className="text-white/60">
+                    {getSectionTitle(selectedProperty.type)}
+                  </span>
                   <span className="font-semibold text-white">
                     {selectedUnit.floor}
                   </span>

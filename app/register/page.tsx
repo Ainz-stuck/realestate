@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
-import { usePortal } from "@/components/portal-provider";
+import { signUpAction } from "@/lib/portal-actions";
 import {
   BezelCard,
   EyebrowPill,
@@ -17,7 +17,6 @@ const INTEREST_OPTIONS = ["Condominium", "House & Lot", "Commercial"] as const;
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { setUserProfile, updateReservationForm } = usePortal();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -31,6 +30,8 @@ export default function RegisterPage() {
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [wantsUpdates, setWantsUpdates] = useState(false);
   const [formError, setFormError] = useState("");
+  const [confirmMessage, setConfirmMessage] = useState("");
+  const [pending, setPending] = useState(false);
 
   const toggleInterest = (item: string) => {
     setInterests((prev) =>
@@ -38,31 +39,37 @@ export default function RegisterPage() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !mobile.trim()) {
-      setFormError("Please complete all required personal information fields.");
-      return;
-    }
-    if (password.length < 8) {
-      setFormError("Password must be at least 8 characters long.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setFormError("Passwords do not match.");
-      return;
-    }
-    if (!agreedTerms) {
-      setFormError("Please agree to the Terms & Conditions and Privacy Policy.");
-      return;
-    }
     setFormError("");
-    setUserProfile(firstName, lastName);
-    updateReservationForm({
-      email: email.trim(),
-      mobile: `+63 ${mobile.trim()}`,
+    setConfirmMessage("");
+    setPending(true);
+    const res = await signUpAction({
+      firstName,
+      lastName,
+      email,
+      mobile,
+      password,
+      confirmPassword,
+      preferredLocation,
+      propertyPurpose,
+      interests,
+      agreedTerms,
+      wantsUpdates,
     });
-    router.push("/dashboard");
+    setPending(false);
+    if (!res.ok) {
+      setFormError(res.error);
+      return;
+    }
+    if (res.data.hasSession) {
+      router.push("/dashboard");
+      router.refresh();
+    } else {
+      setConfirmMessage(
+        "Account created. Please check your inbox to confirm your email, then sign in."
+      );
+    }
   };
 
   return (
@@ -251,10 +258,15 @@ export default function RegisterPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-location"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Preferred location
                       </label>
                       <select
+                        id="reg-location"
+                        name="preferredLocation"
                         value={preferredLocation}
                         onChange={(e) => setPreferredLocation(e.target.value)}
                         className="w-full h-[52px] px-4 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[14px] text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
@@ -269,10 +281,15 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2">
+                      <label
+                        htmlFor="reg-purpose"
+                        className="block text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b6472] mb-2"
+                      >
                         Property purpose
                       </label>
                       <select
+                        id="reg-purpose"
+                        name="propertyPurpose"
                         value={propertyPurpose}
                         onChange={(e) => setPropertyPurpose(e.target.value)}
                         className="w-full h-[52px] px-4 rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[14px] text-[#151b26] focus:outline-none focus:ring-[#b5945b]"
@@ -364,6 +381,14 @@ export default function RegisterPage() {
                 </div>
 
                 {/* Actions */}
+                {confirmMessage && (
+                  <p
+                    role="status"
+                    className="rounded-2xl bg-[#eef4ee] ring-1 ring-[#5b6d5b]/30 px-4 py-3 text-[13px] font-medium text-[#5b6d5b] mb-5"
+                  >
+                    {confirmMessage}
+                  </p>
+                )}
                 {formError && (
                   <p
                     role="alert"
@@ -379,8 +404,8 @@ export default function RegisterPage() {
                   >
                     <span className="text-[#b5945b]">←</span> Back to Sign In
                   </Link>
-                  <MagneticButton type="submit" variant="primary">
-                    Create My Account
+                  <MagneticButton type="submit" variant="primary" disabled={pending}>
+                    {pending ? "Creating Account..." : "Create My Account"}
                   </MagneticButton>
                 </div>
               </form>

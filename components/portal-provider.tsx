@@ -1,15 +1,24 @@
 "use client";
 
-import React, { createContext, useContext, useSyncExternalStore } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
+import { useRouter } from "next/navigation";
+import { getBrowserSupabaseClient } from "@/lib/supabase/client";
+import { toggleSavedPropertyAction } from "@/lib/portal-actions";
 import {
   FLOOR_08_UNITS,
   PROPERTIES,
-  calculateFinancing,
+  RESERVATION_FEE,
+  getDefaultUnitsForProperty,
   type PropertyItem,
   type UnitItem,
 } from "@/lib/portal-data";
 
-const STORAGE_KEY = "mw-portal-state-v1";
+const STORAGE_KEY = "mw-portal-state-v2";
 
 export interface ReservationDetailsForm {
   firstName: string;
@@ -24,6 +33,7 @@ export interface ReservationDetailsForm {
 }
 
 export interface PaymentRecord {
+  id?: string;
   method: "Bank Transfer" | "Cheque" | "Cash";
   amount: number;
   referenceNo: string;
@@ -44,6 +54,9 @@ export interface ChatMessage {
 }
 
 interface PortalContextValue {
+  userId: string | null;
+  userRole: "buyer" | "agent" | "admin";
+  isStaff: boolean;
   userName: string;
   userInitials: string;
   setUserProfile: (firstName: string, lastName: string) => void;
@@ -57,6 +70,7 @@ interface PortalContextValue {
   reservationForm: ReservationDetailsForm;
   updateReservationForm: (patch: Partial<ReservationDetailsForm>) => void;
   reservationRef: string;
+  setReservationRef: (ref: string) => void;
   paymentRecord: PaymentRecord;
   setPaymentRecord: (record: PaymentRecord) => void;
   chatMessages: ChatMessage[];
@@ -64,15 +78,15 @@ interface PortalContextValue {
 }
 
 const DEFAULT_FORM: ReservationDetailsForm = {
-  firstName: "Juan",
-  lastName: "Dela Cruz",
-  email: "juan.delacruz@email.com",
-  mobile: "+63 917 123 4567",
+  firstName: "",
+  lastName: "",
+  email: "",
+  mobile: "",
   address: "",
-  preferredDate: "2026-09-12",
+  preferredDate: new Date(Date.now() + 86_400_000 * 3).toISOString().slice(0, 10),
   preferredTime: "10:00 AM",
   paymentOption: "Cash",
-  agreedToTerms: true,
+  agreedToTerms: false,
 };
 
 const DEFAULT_CHAT: ChatMessage[] = [
@@ -81,68 +95,42 @@ const DEFAULT_CHAT: ChatMessage[] = [
     sender: "agent",
     senderName: "Maria Santos",
     roleLabel: "Megaworld Premier Specialist",
-    text: "Good morning, Juan! Welcome to your consultation channel for The Florence at McKinley Hill, Unit 08-03. I'm here to help with any questions about indicative payment schedules, site viewings, or unit reservations.",
-    timestamp: "Sep 3, 2026 · 9:15 AM",
-  },
-  {
-    id: "m2",
-    sender: "buyer",
-    senderName: "Juan Dela Cruz",
-    roleLabel: "Buyer (You)",
-    text: "Hi Maria! Thank you. I wanted to ask about the payment schedule options for the 2 Bedroom unit. Could you send me the breakdown?",
-    timestamp: "Sep 3, 2026 · 9:22 AM",
-  },
-  {
-    id: "m3",
-    sender: "agent",
-    senderName: "Maria Santos",
-    roleLabel: "Property Specialist",
-    text: "Of course! I've prepared a detailed payment breakdown for you. You can choose between Cash, Bank Financing, or Installment options. I'll attach the document shortly.",
-    timestamp: "Sep 3, 2026 · 9:25 AM",
-  },
-  {
-    id: "m4",
-    sender: "agent",
-    senderName: "Maria Santos",
-    roleLabel: "Property Specialist",
-    text: "Here's the payment schedule document for your review.",
-    timestamp: "Sep 3, 2026 · 9:26 AM",
-    attachment: {
-      filename: "Florence_Unit0803_PaymentSchedule.pdf",
-      size: "245 KB",
-    },
-  },
-  {
-    id: "m5",
-    sender: "buyer",
-    senderName: "Juan Dela Cruz",
-    roleLabel: "Buyer (You)",
-    text: "Perfect, thank you! I'll review this and get back to you. One more question — is it possible to schedule a site visit this week?",
-    timestamp: "Sep 3, 2026 · 9:30 AM",
+    text: "Welcome to your consultation channel. Share your preferred residence, floor level, or payment schedule questions and our concierge desk will reply promptly.",
+    timestamp: "Live Desk",
   },
 ];
 
 interface PortalStoreState {
+  userId: string | null;
+  userRole: "buyer" | "agent" | "admin";
   userName: string;
   savedSlugs: string[];
   selectedPropertySlug: string;
   selectedUnit: UnitItem;
+  reservationRef: string;
   reservationForm: ReservationDetailsForm;
   paymentRecord: PaymentRecord;
   chatMessages: ChatMessage[];
 }
 
 const DEFAULT_STATE: PortalStoreState = {
-  userName: "Juan Dela Cruz",
+  userId: null,
+  userRole: "buyer",
+  userName: "Guest Client",
   savedSlugs: [],
   selectedPropertySlug: "the-florence",
   selectedUnit: FLOOR_08_UNITS[2],
+  reservationRef: "MW-2026-PENDING",
   reservationForm: DEFAULT_FORM,
   paymentRecord: {
     method: "Bank Transfer",
-    amount: calculateFinancing(FLOOR_08_UNITS[2].priceNumeric).monthlyPayment,
-    referenceNo: "MW-PAY-20260904-0803",
-    submittedDate: "September 4, 2026",
+    amount: RESERVATION_FEE,
+    referenceNo: "MW-PAY-PENDING",
+    submittedDate: new Date().toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }),
   },
   chatMessages: DEFAULT_CHAT,
 };
@@ -161,8 +149,12 @@ function getClientSnapshot(): PortalStoreState {
     if (raw) {
       const saved = JSON.parse(raw);
       clientState = {
-        userName: typeof saved.userName === "string" ? saved.userName : DEFAULT_STATE.userName,
-        savedSlugs: Array.isArray(saved.savedSlugs) ? saved.savedSlugs : DEFAULT_STATE.savedSlugs,
+        ...DEFAULT_STATE,
+        userName:
+          typeof saved.userName === "string"
+            ? saved.userName
+            : DEFAULT_STATE.userName,
+        savedSlugs: Array.isArray(saved.savedSlugs) ? saved.savedSlugs : [],
         selectedPropertySlug:
           typeof saved.selectedPropertySlug === "string"
             ? saved.selectedPropertySlug
@@ -171,10 +163,14 @@ function getClientSnapshot(): PortalStoreState {
           saved.selectedUnit && typeof saved.selectedUnit.id === "string"
             ? saved.selectedUnit
             : DEFAULT_STATE.selectedUnit,
+        reservationRef:
+          typeof saved.reservationRef === "string"
+            ? saved.reservationRef
+            : DEFAULT_STATE.reservationRef,
         reservationForm:
           saved.reservationForm && typeof saved.reservationForm === "object"
             ? { ...DEFAULT_FORM, ...saved.reservationForm }
-            : DEFAULT_STATE.reservationForm,
+            : DEFAULT_FORM,
         paymentRecord:
           saved.paymentRecord && typeof saved.paymentRecord.amount === "number"
             ? saved.paymentRecord
@@ -182,12 +178,12 @@ function getClientSnapshot(): PortalStoreState {
         chatMessages:
           Array.isArray(saved.chatMessages) && saved.chatMessages.length > 0
             ? saved.chatMessages
-            : DEFAULT_STATE.chatMessages,
+            : DEFAULT_CHAT,
       };
       return clientState;
     }
   } catch {
-    // Ignore unavailable or malformed sessionStorage
+    // Ignore storage unavailability
   }
   clientState = DEFAULT_STATE;
   return clientState;
@@ -211,19 +207,104 @@ function setPortalState(updater: (prev: PortalStoreState) => PortalStoreState) {
 const PortalContext = createContext<PortalContextValue | null>(null);
 
 export function PortalProvider({ children }: { children: React.ReactNode }) {
-  const state = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+  const router = useRouter();
+  const state = useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+
+  useEffect(() => {
+    const supabase = getBrowserSupabaseClient();
+    if (!supabase) return;
+
+    let cancelled = false;
+    async function syncSession() {
+      if (!supabase) return;
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (cancelled) return;
+
+      if (!user) {
+        setPortalState((prev) => ({
+          ...prev,
+          userId: null,
+          userRole: "buyer",
+          userName: "Guest Client",
+          savedSlugs: [],
+        }));
+        return;
+      }
+
+      const [{ data: profile }, { data: saved }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("first_name, last_name, email, mobile, role")
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("saved_properties")
+          .select("property_slug")
+          .eq("user_id", user.id),
+      ]);
+      if (cancelled) return;
+
+      const firstName = String(
+        profile?.first_name ?? user.user_metadata?.first_name ?? "Valued"
+      );
+      const lastName = String(
+        profile?.last_name ?? user.user_metadata?.last_name ?? "Client"
+      );
+      const fullName = `${firstName} ${lastName}`.trim() || user.email || "Client";
+      const role = (profile?.role as PortalStoreState["userRole"]) ?? "buyer";
+
+      setPortalState((prev) => ({
+        ...prev,
+        userId: user.id,
+        userRole: role,
+        userName: fullName,
+        savedSlugs: (saved ?? []).map((row) => String(row.property_slug)),
+        reservationForm: {
+          ...prev.reservationForm,
+          firstName: prev.reservationForm.firstName || firstName,
+          lastName: prev.reservationForm.lastName || lastName,
+          email: prev.reservationForm.email || String(profile?.email ?? user.email ?? ""),
+          mobile:
+            prev.reservationForm.mobile ||
+            String(profile?.mobile ?? user.user_metadata?.mobile ?? ""),
+        },
+      }));
+    }
+
+    syncSession();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      syncSession();
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const {
+    userId,
+    userRole,
     userName,
     savedSlugs,
     selectedPropertySlug,
     selectedUnit,
+    reservationRef,
     reservationForm,
     paymentRecord,
     chatMessages,
   } = state;
 
   const setUserProfile = (firstName: string, lastName: string) => {
-    const full = `${firstName.trim()} ${lastName.trim()}`.trim() || "Juan Dela Cruz";
+    const full = `${firstName.trim()} ${lastName.trim()}`.trim() || "Valued Client";
     setPortalState((prev) => ({
       ...prev,
       userName: full,
@@ -236,20 +317,45 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleSaved = (slug: string) => {
+    const supabase = getBrowserSupabaseClient();
+    if (supabase && !userId) {
+      router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+
     setPortalState((prev) => ({
       ...prev,
       savedSlugs: prev.savedSlugs.includes(slug)
         ? prev.savedSlugs.filter((item) => item !== slug)
         : [...prev.savedSlugs, slug],
     }));
+
+    if (userId) {
+      void toggleSavedPropertyAction(slug);
+    }
   };
 
   const setSelectedPropertySlug = (slug: string) => {
-    setPortalState((prev) => ({ ...prev, selectedPropertySlug: slug }));
+    setPortalState((prev) => {
+      if (prev.selectedPropertySlug === slug) return prev;
+      const targetProp = PROPERTIES.find((p) => p.slug === slug) ?? PROPERTIES[0];
+      const defaultUnits = getDefaultUnitsForProperty(targetProp);
+      const firstAvail =
+        defaultUnits.find((u) => u.status === "Available") ?? defaultUnits[0];
+      return {
+        ...prev,
+        selectedPropertySlug: slug,
+        selectedUnit: firstAvail ?? prev.selectedUnit,
+      };
+    });
   };
 
   const setSelectedUnit = (unit: UnitItem) => {
     setPortalState((prev) => ({ ...prev, selectedUnit: unit }));
+  };
+
+  const setReservationRef = (ref: string) => {
+    setPortalState((prev) => ({ ...prev, reservationRef: ref }));
   };
 
   const updateReservationForm = (patch: Partial<ReservationDetailsForm>) => {
@@ -288,16 +394,20 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const selectedProperty =
     PROPERTIES.find((p) => p.slug === selectedPropertySlug) ?? PROPERTIES[0];
 
-  const userInitials = userName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "JD";
+  const userInitials =
+    userName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "MW";
 
   return (
     <PortalContext.Provider
       value={{
+        userId,
+        userRole,
+        isStaff: userRole === "admin" || userRole === "agent",
         userName,
         userInitials,
         setUserProfile,
@@ -310,7 +420,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         setSelectedUnit,
         reservationForm,
         updateReservationForm,
-        reservationRef: "MW-2026-08421",
+        reservationRef,
+        setReservationRef,
         paymentRecord,
         setPaymentRecord,
         chatMessages,

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
+import { signInAction } from "@/lib/portal-actions";
 import {
   BezelCard,
   EyebrowPill,
@@ -11,16 +12,33 @@ import {
   Reveal,
 } from "@/components/luxury-primitives";
 
-export default function SignInPage() {
+function SignInInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [formError, setFormError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/dashboard");
+    setFormError("");
+    setPending(true);
+    const res = await signInAction({ email, password });
+    setPending(false);
+    if (!res.ok) {
+      setFormError(res.error);
+      return;
+    }
+    const target =
+      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath
+        : "/dashboard";
+    router.push(target);
+    router.refresh();
   };
 
   return (
@@ -157,9 +175,20 @@ export default function SignInPage() {
                   </button>
                 </div>
 
+                {formError && (
+                  <p role="alert" className="text-[13px] font-medium text-[#9f2f2f]">
+                    {formError}
+                  </p>
+                )}
+
                 <div className="pt-2">
-                  <MagneticButton type="submit" variant="primary" className="w-full">
-                    Sign In to Portal
+                  <MagneticButton
+                    type="submit"
+                    variant="primary"
+                    disabled={pending}
+                    className="w-full"
+                  >
+                    {pending ? "Signing In..." : "Sign In to Portal"}
                   </MagneticButton>
                 </div>
               </form>
@@ -193,5 +222,19 @@ export default function SignInPage() {
         </Reveal>
       </main>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[100dvh] flex items-center justify-center bg-[#fdfbf7] text-[14px] text-[#5b6472]">
+          Loading sign-in portal...
+        </div>
+      }
+    >
+      <SignInInner />
+    </Suspense>
   );
 }

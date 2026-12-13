@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
+import { createReservationAction } from "@/lib/portal-actions";
+import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   BezelCard,
   EyebrowPill,
@@ -25,7 +29,49 @@ function formatDisplayDate(iso: string): string {
 
 export default function ReviewReservationPage() {
   const router = useRouter();
-  const { selectedProperty, selectedUnit, reservationForm } = usePortal();
+  const {
+    selectedProperty,
+    selectedUnit,
+    reservationForm,
+    setReservationRef,
+  } = usePortal();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  const handleSubmitReservation = async () => {
+    setSubmitError("");
+    if (!isSupabaseConfigured()) {
+      router.push("/reservations/confirmation");
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await createReservationAction({
+      propertySlug: selectedProperty.slug,
+      unitDbId: selectedUnit.dbId,
+      unitCode: selectedUnit.id,
+      firstName: reservationForm.firstName,
+      lastName: reservationForm.lastName,
+      email: reservationForm.email,
+      mobile: reservationForm.mobile,
+      address: reservationForm.address,
+      preferredDate: reservationForm.preferredDate,
+      preferredTime: reservationForm.preferredTime,
+      paymentOption: reservationForm.paymentOption,
+      agreedToTerms: reservationForm.agreedToTerms,
+    });
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setSubmitError(result.error);
+      return;
+    }
+
+    setReservationRef(result.data.referenceNo);
+    router.push(
+      `/reservations/confirmation?ref=${encodeURIComponent(result.data.referenceNo)}`
+    );
+  };
 
   const fullName =
     `${reservationForm.firstName} ${reservationForm.lastName}`.trim() ||
@@ -78,7 +124,7 @@ export default function ReviewReservationPage() {
                   </div>
                   <div>
                     <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#785921] mb-1">
-                      McKinley West · Taguig
+                      {selectedProperty.location}
                     </p>
                     <p className="font-display text-[26px] text-[#151b26] mb-1">
                       {selectedProperty.name}
@@ -146,7 +192,9 @@ export default function ReviewReservationPage() {
                   </div>
                   <div className="text-right">
                     <p className="text-[#5b6472] mb-1">Reservation fee</p>
-                    <p className="font-price text-[#151b26]">₱100,000</p>
+                    <p className="font-price text-[#151b26]">
+                      {formatPeso(RESERVATION_FEE)}
+                    </p>
                   </div>
                 </div>
               </BezelCard>
@@ -213,13 +261,23 @@ export default function ReviewReservationPage() {
                 {selectedUnit.priceDisplay}
               </p>
 
+              {submitError && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-xl bg-red-500/15 border border-red-400/30 px-3.5 py-2.5 text-[12px] text-red-200"
+                >
+                  {submitError}
+                </div>
+              )}
+
               <MagneticButton
                 type="button"
-                onClick={() => router.push("/reservations/confirmation")}
+                disabled={submitting}
+                onClick={handleSubmitReservation}
                 variant="gold"
                 className="w-full mb-4"
               >
-                Submit Reservation
+                {submitting ? "Submitting Reservation..." : "Submit Reservation"}
               </MagneticButton>
 
               <div className="text-center">
