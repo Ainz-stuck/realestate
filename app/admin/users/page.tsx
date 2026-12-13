@@ -1,8 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { BezelCard, MagneticButton, SPRING_EASE } from "@/components/luxury-primitives";
-import { Plus, X } from "@/components/portal-icons";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  BezelCard,
+  MagneticButton,
+  Reveal,
+  SPRING_EASE,
+} from "@/components/luxury-primitives";
+import { Plus, UsersThree, X } from "@/components/portal-icons";
+import {
+  AdminEmptyState,
+  AdminFilterToolbar,
+  AdminNoticeBanner,
+  AdminPageHeader,
+  AdminSummaryStrip,
+} from "@/components/admin/admin-ui";
 
 interface AgentRecord {
   id: string;
@@ -36,6 +48,7 @@ export default function AdminUsersPage() {
   const [tab, setTab] = useState<"agents" | "users">("agents");
   const [agents, setAgents] = useState<AgentRecord[]>([]);
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
@@ -70,6 +83,15 @@ export default function AdminUsersPage() {
   useEffect(() => {
     void Promise.resolve().then(() => loadAll());
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen]);
 
   const handleCreateAgent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,311 +156,494 @@ export default function AdminUsersPage() {
     await loadAll();
   };
 
+  const agentOnly = useMemo(
+    () => agents.filter((a) => a.role === "agent"),
+    [agents]
+  );
+
+  const metrics = useMemo(() => {
+    const online = agentOnly.filter((a) => a.is_active && a.agent_online).length;
+    const buyers = users.filter((u) => u.role === "buyer").length;
+    const disabled = users.filter((u) => !u.is_active).length;
+    return {
+      agents: agentOnly.length,
+      online,
+      buyers,
+      disabled,
+    };
+  }, [agentOnly, users]);
+
+  const filteredAgents = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return agentOnly;
+    return agentOnly.filter(
+      (a) =>
+        `${a.first_name} ${a.last_name}`.toLowerCase().includes(q) ||
+        a.email.toLowerCase().includes(q) ||
+        a.agent_title.toLowerCase().includes(q)
+    );
+  }, [agentOnly, search]);
+
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        `${u.first_name} ${u.last_name}`.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q)
+    );
+  }, [users, search]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[36px] leading-[1.08] text-[#151b26]">
-            Agents &amp; <span className="italic text-[#785921]">Customers</span>
-          </h1>
-          <p className="text-[13px] text-[#5b6472]">
-            Onboard property specialists who answer live customer inquiries, and manage user roles.
-          </p>
-        </div>
-        <MagneticButton
-          type="button"
-          variant="primary"
-          onClick={() => setModalOpen(true)}
-        >
-          <span className="inline-flex items-center gap-2">
-            <Plus size={15} weight="light" />
-            <span>Create Property Agent</span>
-          </span>
-        </MagneticButton>
-      </div>
+    <div className="space-y-7">
+      <AdminPageHeader
+        eyebrow="Team & Access Control"
+        title="Agents &"
+        accent="Customers."
+        subtitle="Onboard property specialists who answer live buyer inquiries and manage account roles across the portal."
+        actions={
+          <MagneticButton
+            type="button"
+            variant="primary"
+            onClick={() => setModalOpen(true)}
+          >
+            <span className="inline-flex items-center gap-2">
+              <Plus size={15} weight="light" />
+              <span>Create Property Agent</span>
+            </span>
+          </MagneticButton>
+        }
+      />
 
-      {notice && (
-        <div className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 px-4 py-3 text-[13px] text-[#785921]">
-          {notice}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-2xl bg-[#f8e6e4] px-4 py-3 text-[13px] text-[#9f2f2f]">
-          {error}
-        </div>
-      )}
+      <AdminSummaryStrip
+        items={[
+          {
+            label: "Property Agents",
+            value: metrics.agents,
+            hint: `${metrics.online} currently online`,
+            tone: "dark",
+          },
+          {
+            label: "Total Accounts",
+            value: users.length,
+            hint: "Profiles in Supabase",
+            tone: "cream",
+          },
+          {
+            label: "Registered Buyers",
+            value: metrics.buyers,
+            hint: "Customer role",
+          },
+          {
+            label: "Disabled Accounts",
+            value: metrics.disabled,
+            hint: "Revoked access",
+          },
+        ]}
+      />
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setTab("agents")}
-          className={`rounded-full px-4 py-2 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
-            tab === "agents"
-              ? "bg-[#151b26] text-white"
-              : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472]"
-          }`}
-        >
-          Property Agents ({agents.filter((a) => a.role === "agent").length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("users")}
-          className={`rounded-full px-4 py-2 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
-            tab === "users"
-              ? "bg-[#151b26] text-white"
-              : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472]"
-          }`}
-        >
-          All Accounts &amp; Roles ({users.length})
-        </button>
-      </div>
+      <AdminNoticeBanner
+        message={notice}
+        tone="success"
+        onDismiss={() => setNotice("")}
+      />
+      <AdminNoticeBanner
+        message={error}
+        tone="error"
+        onDismiss={() => setError("")}
+      />
 
-      {tab === "agents" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {agents
-            .filter((a) => a.role === "agent")
-            .map((agent) => (
-              <BezelCard key={agent.id} variant="light" innerClassName="p-6 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-[24px] leading-tight text-[#151b26]">
-                      {`${agent.first_name} ${agent.last_name}`.trim() || agent.email}
-                    </h2>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#785921]">
-                      {agent.agent_title}
-                    </p>
-                    <p className="text-[12px] text-[#5b6472] mt-1">{agent.email}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleAgentOnline(agent)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
-                      agent.agent_online
-                        ? "bg-[#eef4ee] text-[#5b6d5b]"
-                        : "bg-[#efeee9] text-[#5b6472]"
-                    }`}
+      <Reveal delay={80}>
+        <BezelCard variant="light" innerClassName="p-5 sm:p-7">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 mb-5">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setTab("agents")}
+                className={`rounded-full px-4 py-2 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
+                  tab === "agents"
+                    ? "bg-[#151b26] text-white"
+                    : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[#5b6472]"
+                }`}
+              >
+                Property Agents ({agentOnly.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("users")}
+                className={`rounded-full px-4 py-2 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
+                  tab === "users"
+                    ? "bg-[#151b26] text-white"
+                    : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[#5b6472]"
+                }`}
+              >
+                All Accounts &amp; Roles ({users.length})
+              </button>
+            </div>
+            <AdminFilterToolbar
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Search name, email, or role..."
+              countLabel={
+                tab === "agents"
+                  ? `${filteredAgents.length} agents`
+                  : `${filteredUsers.length} accounts`
+              }
+            />
+          </div>
+
+          {tab === "agents" ? (
+            filteredAgents.length === 0 ? (
+              <AdminEmptyState
+                icon={<UsersThree size={22} weight="light" />}
+                title="No property agents found"
+                description="Create a specialist account so team members can claim customer inquiries and viewings."
+                actionLabel={search ? "Clear Search" : "Create Property Agent"}
+                onAction={() => (search ? setSearch("") : setModalOpen(true))}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {filteredAgents.map((agent) => (
+                  <BezelCard
+                    key={agent.id}
+                    variant="cream"
+                    innerClassName="p-6 space-y-4 h-full flex flex-col justify-between"
                   >
-                    {agent.agent_online ? "Online" : "Away"}
-                  </button>
-                </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="font-display text-[24px] leading-tight text-[#151b26] truncate">
+                          {`${agent.first_name} ${agent.last_name}`.trim() || agent.email}
+                        </h2>
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#785921]">
+                          {agent.agent_title}
+                        </p>
+                        <p className="text-[12px] text-[#5b6472] mt-1 truncate">
+                          {agent.email}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleAgentOnline(agent)}
+                        className={`rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer shrink-0 ${SPRING_EASE} ${
+                          agent.agent_online
+                            ? "bg-[#eef4ee] text-[#3f573f]"
+                            : "bg-white ring-1 ring-[#151b26]/10 text-[#5b6472]"
+                        }`}
+                      >
+                        {agent.agent_online ? "Online" : "Away"}
+                      </button>
+                    </div>
 
-                <div className="grid grid-cols-2 gap-3 py-3 border-y border-[#151b26]/[0.07] text-[12px]">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#5b6472]">
-                      Open Inquiries
-                    </p>
-                    <p className="font-price text-[18px] text-[#151b26]">
-                      {agent.openThreadsCount}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#5b6472]">
-                      Active Viewings
-                    </p>
-                    <p className="font-price text-[18px] text-[#151b26]">
-                      {agent.upcomingViewingsCount}
-                    </p>
-                  </div>
-                </div>
+                    <div className="grid grid-cols-2 gap-3 py-3 border-y border-[#151b26]/[0.08] text-[12px]">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-[#5b6472]">
+                          Open Inquiries
+                        </p>
+                        <p className="font-price text-[20px] text-[#151b26]">
+                          {agent.openThreadsCount}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-[#5b6472]">
+                          Active Viewings
+                        </p>
+                        <p className="font-price text-[20px] text-[#151b26]">
+                          {agent.upcomingViewingsCount}
+                        </p>
+                      </div>
+                    </div>
 
-                <div className="text-[12px] text-[#5b6472]">
-                  <p>{agent.agent_phone}</p>
-                  <p>{agent.agent_hours}</p>
-                </div>
-              </BezelCard>
-            ))}
-          {agents.filter((a) => a.role === "agent").length === 0 && (
-            <BezelCard variant="light" className="md:col-span-2 xl:col-span-3" innerClassName="p-10 text-center">
-              <p className="text-[14px] text-[#5b6472]">
-                No Property Agents created yet. Click &ldquo;Create Property Agent&rdquo; above to add your first specialist.
-              </p>
-            </BezelCard>
-          )}
-        </div>
-      ) : (
-        <BezelCard variant="light" innerClassName="p-5 sm:p-6 overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[#151b26]/[0.08] text-[10px] uppercase tracking-[0.18em] text-[#5b6472]">
-                <th className="py-3 pr-4">Account</th>
-                <th className="py-3 pr-4">Mobile</th>
-                <th className="py-3 pr-4">Role</th>
-                <th className="py-3 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#151b26]/[0.06]">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-[#fdfbf7]">
-                  <td className="py-3.5 pr-4">
-                    <p className="font-semibold text-[#151b26]">
-                      {`${u.first_name} ${u.last_name}`.trim() || "Unnamed"}
-                    </p>
-                    <p className="text-[11px] text-[#5b6472]">{u.email}</p>
-                  </td>
-                  <td className="py-3.5 pr-4 text-[#5b6472]">{u.mobile || "-"}</td>
-                  <td className="py-3.5 pr-4">
+                    <div className="text-[12px] text-[#5b6472]">
+                      <p>{agent.agent_phone}</p>
+                      <p>{agent.agent_hours}</p>
+                    </div>
+                  </BezelCard>
+                ))}
+              </div>
+            )
+          ) : filteredUsers.length === 0 ? (
+            <AdminEmptyState
+              icon={<UsersThree size={22} weight="light" />}
+              title="No matching accounts"
+              description="Try clearing your search filter to inspect all registered portal accounts."
+              actionLabel="Clear Search"
+              onAction={() => setSearch("")}
+            />
+          ) : (
+            <>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[#151b26]/[0.08] text-[10px] uppercase tracking-[0.18em] text-[#5b6472]">
+                      <th className="py-3 pr-4">Account</th>
+                      <th className="py-3 pr-4">Mobile</th>
+                      <th className="py-3 pr-4">Role</th>
+                      <th className="py-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#151b26]/[0.06]">
+                    {filteredUsers.map((u) => (
+                      <tr key={u.id} className="hover:bg-[#fdfbf7]">
+                        <td className="py-4 pr-4">
+                          <p className="font-semibold text-[#151b26]">
+                            {`${u.first_name} ${u.last_name}`.trim() || "Unnamed"}
+                          </p>
+                          <p className="text-[11px] text-[#5b6472]">{u.email}</p>
+                        </td>
+                        <td className="py-4 pr-4 text-[#5b6472]">{u.mobile || "-"}</td>
+                        <td className="py-4 pr-4">
+                          <select
+                            aria-label={`Role for ${u.email}`}
+                            value={u.role}
+                            onChange={(e) =>
+                              void handleUpdateUser(u.id, { role: e.target.value })
+                            }
+                            className="h-9 px-3 rounded-xl bg-white ring-1 ring-[#151b26]/12 text-[12px] font-medium capitalize"
+                          >
+                            <option value="buyer">Buyer</option>
+                            <option value="agent">Agent</option>
+                            <option value="admin">Admin</option>
+                          </select>
+                        </td>
+                        <td className="py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleUpdateUser(u.id, { isActive: !u.is_active })
+                            }
+                            className={`rounded-full px-3.5 py-1.5 text-[11px] font-medium cursor-pointer ${SPRING_EASE} ${
+                              u.is_active
+                                ? "bg-[#eef4ee] text-[#3f573f]"
+                                : "bg-[#f8e6e4] text-[#9f2f2f]"
+                            }`}
+                          >
+                            {u.is_active ? "Active" : "Disabled"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="md:hidden space-y-3.5">
+                {filteredUsers.map((u) => (
+                  <div
+                    key={`mob-${u.id}`}
+                    className="rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/[0.08] p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[#151b26] truncate">
+                          {`${u.first_name} ${u.last_name}`.trim() || "Unnamed"}
+                        </p>
+                        <p className="text-[11px] text-[#5b6472] truncate">{u.email}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleUpdateUser(u.id, { isActive: !u.is_active })
+                        }
+                        className={`rounded-full px-3 py-1 text-[10px] font-semibold cursor-pointer shrink-0 ${
+                          u.is_active
+                            ? "bg-[#eef4ee] text-[#3f573f]"
+                            : "bg-[#f8e6e4] text-[#9f2f2f]"
+                        }`}
+                      >
+                        {u.is_active ? "Active" : "Disabled"}
+                      </button>
+                    </div>
                     <select
+                      aria-label={`Role for ${u.email}`}
                       value={u.role}
                       onChange={(e) =>
                         void handleUpdateUser(u.id, { role: e.target.value })
                       }
-                      className="h-9 px-3 rounded-xl bg-white ring-1 ring-[#151b26]/12 text-[12px] font-medium capitalize"
+                      className="w-full h-10 px-3 rounded-xl bg-white ring-1 ring-[#151b26]/12 text-[12px] font-medium capitalize"
                     >
                       <option value="buyer">Buyer</option>
                       <option value="agent">Agent</option>
                       <option value="admin">Admin</option>
                     </select>
-                  </td>
-                  <td className="py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleUpdateUser(u.id, { isActive: !u.is_active })
-                      }
-                      className={`rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer ${
-                        u.is_active
-                          ? "bg-[#eef4ee] text-[#5b6d5b]"
-                          : "bg-[#f8e6e4] text-[#9f2f2f]"
-                      }`}
-                    >
-                      {u.is_active ? "Active" : "Disabled"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </BezelCard>
-      )}
+      </Reveal>
 
-      {/* Create Agent Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-agent-title"
+        >
           <div
             onClick={() => setModalOpen(false)}
             className="fixed inset-0 bg-[#0e131b]/70 backdrop-blur-sm"
           />
-          <div className="relative z-10 w-full max-w-[540px] rounded-[2rem] bg-[#fdfbf7] p-7 shadow-2xl">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-display text-[28px] text-[#151b26]">
-                Create Property <span className="italic text-[#785921]">Agent</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="w-9 h-9 rounded-full bg-[#151b26]/[0.06] flex items-center justify-center cursor-pointer"
-              >
-                <X size={16} weight="light" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateAgent} className="space-y-3.5 text-[13px]">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                    First Name *
-                  </label>
-                  <input
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                    Last Name *
-                  </label>
-                  <input
-                    required
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                    Work Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                    Temporary Password *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="8+ characters"
-                    className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                    Specialist Title
-                  </label>
-                  <input
-                    value={agentTitle}
-                    onChange={(e) => setAgentTitle(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    value={agentPhone}
-                    onChange={(e) => setAgentPhone(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                  Office Address
-                </label>
-                <input
-                  value={agentOffice}
-                  onChange={(e) => setAgentOffice(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1">
-                  Desk Hours
-                </label>
-                <input
-                  value={agentHours}
-                  onChange={(e) => setAgentHours(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
-                />
-              </div>
-              <div className="pt-3 flex justify-end gap-3">
+          <div className="relative z-10 w-full max-w-[540px] p-1.5 rounded-[2rem] bg-white/10 ring-1 ring-white/20 shadow-2xl">
+            <div className="rounded-[calc(2rem-0.375rem)] bg-[#fdfbf7] p-6 sm:p-7">
+              <div className="flex items-center justify-between mb-5">
+                <h2
+                  id="create-agent-title"
+                  className="font-display text-[28px] text-[#151b26]"
+                >
+                  Create Property <span className="italic text-[#785921]">Agent</span>
+                </h2>
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-[#5b6472] cursor-pointer"
+                  aria-label="Close modal"
+                  className="w-9 h-9 rounded-full bg-[#151b26]/[0.06] hover:bg-[#151b26]/[0.12] flex items-center justify-center cursor-pointer"
                 >
-                  Cancel
+                  <X size={16} weight="light" />
                 </button>
-                <MagneticButton type="submit" variant="primary" disabled={creating}>
-                  {creating ? "Creating..." : "Create Agent Account"}
-                </MagneticButton>
               </div>
-            </form>
+              <form onSubmit={handleCreateAgent} className="space-y-3.5 text-[13px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="ag-first"
+                      className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                    >
+                      First Name *
+                    </label>
+                    <input
+                      id="ag-first"
+                      required
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="ag-last"
+                      className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                    >
+                      Last Name *
+                    </label>
+                    <input
+                      id="ag-last"
+                      required
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="ag-email"
+                      className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                    >
+                      Work Email *
+                    </label>
+                    <input
+                      id="ag-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="ag-pass"
+                      className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                    >
+                      Temporary Password *
+                    </label>
+                    <input
+                      id="ag-pass"
+                      type="password"
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="8+ characters"
+                      className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="ag-title"
+                      className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                    >
+                      Specialist Title
+                    </label>
+                    <input
+                      id="ag-title"
+                      value={agentTitle}
+                      onChange={(e) => setAgentTitle(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="ag-phone"
+                      className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                    >
+                      Phone Number
+                    </label>
+                    <input
+                      id="ag-phone"
+                      value={agentPhone}
+                      onChange={(e) => setAgentPhone(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="ag-office"
+                    className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                  >
+                    Office Address
+                  </label>
+                  <input
+                    id="ag-office"
+                    value={agentOffice}
+                    onChange={(e) => setAgentOffice(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="ag-hours"
+                    className="block text-[10px] uppercase tracking-[0.18em] text-[#5b6472] mb-1"
+                  >
+                    Desk Hours
+                  </label>
+                  <input
+                    id="ag-hours"
+                    value={agentHours}
+                    onChange={(e) => setAgentHours(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-white ring-1 ring-[#151b26]/12"
+                  />
+                </div>
+                <div className="pt-3 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 text-[#5b6472] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <MagneticButton type="submit" variant="primary" disabled={creating}>
+                    {creating ? "Creating..." : "Create Agent Account"}
+                  </MagneticButton>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

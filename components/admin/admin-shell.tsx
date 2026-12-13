@@ -373,9 +373,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
               <Link
                 href="/"
-                className={`group hidden sm:inline-flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/12 hover:ring-[#151b26] pl-4 pr-1.5 py-1 text-[12px] font-medium text-[#151b26] whitespace-nowrap active:scale-[0.98] ${SPRING_EASE}`}
+                className={`group inline-flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/12 hover:ring-[#151b26] pl-3 sm:pl-4 pr-1.5 py-1 text-[12px] font-medium text-[#151b26] whitespace-nowrap active:scale-[0.98] ${SPRING_EASE}`}
               >
-                <span>Customer Site</span>
+                <span className="sm:hidden">Portal</span>
+                <span className="hidden sm:inline">Customer Site</span>
                 <span
                   className={`w-6 h-6 rounded-full bg-[#151b26] text-white flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5`}
                 >

@@ -1,11 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePortal } from "@/components/portal-provider";
 import { formatPeso } from "@/lib/portal-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { fetchStaffOptions, writeClientAuditLog } from "@/lib/admin-client";
-import { BezelCard, SPRING_EASE } from "@/components/luxury-primitives";
+import { BezelCard, Reveal, SPRING_EASE } from "@/components/luxury-primitives";
+import { ClipboardText } from "@/components/portal-icons";
+import {
+  AdminConfirmDialog,
+  AdminEmptyState,
+  AdminFilterToolbar,
+  AdminNoticeBanner,
+  AdminPageHeader,
+  AdminSummaryStrip,
+} from "@/components/admin/admin-ui";
 
 interface ReservationRow {
   id: string;
@@ -41,7 +50,13 @@ export default function AdminReservationsPage() {
   const [rows, setRows] = useState<ReservationRow[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [notice, setNotice] = useState<{ msg: string; tone: "info" | "error" | "success" }>({
+    msg: "",
+    tone: "info",
+  });
+  const [cancelTarget, setCancelTarget] = useState<ReservationRow | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const loadRows = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -69,11 +84,14 @@ export default function AdminReservationsPage() {
     if (!supabase) return;
 
     if (patch.status === "Cancelled") {
+      setCancelling(true);
       const { error } = await supabase.rpc("cancel_reservation_atomic", {
         p_reservation_id: row.id,
       });
+      setCancelling(false);
+      setCancelTarget(null);
       if (error) {
-        setNotice(error.message);
+        setNotice({ msg: error.message, tone: "error" });
         return;
       }
       await loadUnitsForProperty(row.property_slug, true);
@@ -83,7 +101,7 @@ export default function AdminReservationsPage() {
         .update(patch)
         .eq("id", row.id);
       if (error) {
-        setNotice(error.message);
+        setNotice({ msg: error.message, tone: "error" });
         return;
       }
 
@@ -96,7 +114,10 @@ export default function AdminReservationsPage() {
       }
     }
 
-    setNotice(`Updated reservation ${row.reference_no}.`);
+    setNotice({
+      msg: `Updated reservation ${row.reference_no}.`,
+      tone: "success",
+    });
     await Promise.all([
       loadRows(),
       writeClientAuditLog({
@@ -111,145 +132,302 @@ export default function AdminReservationsPage() {
     ]);
   };
 
-  const propName = (slug: string) =>
-    properties.find((p) => p.slug === slug)?.name ?? slug;
-
-  const filtered = rows.filter(
-    (r) => statusFilter === "All" || r.status === statusFilter
+  const propName = useCallback(
+    (slug: string) => properties.find((p) => p.slug === slug)?.name ?? slug,
+    [properties]
   );
 
+  const metrics = useMemo(() => {
+    const pending = rows.filter((r) => r.status === "Pending Verification").length;
+    const confirmed = rows.filter((r) => r.status === "Confirmed").length;
+    const pipeline = rows
+      .filter((r) => r.status !== "Cancelled")
+      .reduce((sum, r) => sum + (Number(r.unit_price) || 0), 0);
+    return { total: rows.length, pending, confirmed, pipeline };
+  }, [rows]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (statusFilter !== "All" && r.status !== statusFilter) return false;
+      if (!q) return true;
+      const unitInfo = Array.isArray(r.units) ? r.units[0] : r.units;
+      return (
+        r.reference_no.toLowerCase().includes(q) ||
+        `${r.first_name} ${r.last_name}`.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        propName(r.property_slug).toLowerCase().includes(q) ||
+        (unitInfo?.unit_code ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [rows, statusFilter, search, propName]);
+
+  const statusPill = (status: string) =>
+    status === "Confirmed"
+      ? "bg-[#eef4ee] text-[#3f573f]"
+      : status === "Cancelled"
+      ? "bg-[#f8e6e4] text-[#9f2f2f]"
+      : "bg-[#f8f4ec] text-[#785921]";
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-[36px] leading-[1.08] text-[#151b26]">
-          Customer <span className="italic text-[#785921]">Reservations</span>
-        </h1>
-        <p className="text-[13px] text-[#5b6472]">
-          Verify buyer reservation requests, assign specialists, and lock reserved unit inventory.
-        </p>
-      </div>
+    <div className="space-y-7">
+      <AdminPageHeader
+        eyebrow="Bookings & Escrow"
+        title="Customer"
+        accent="Reservations."
+        subtitle="Verify buyer reservation requests, assign property specialists, and manage unit release workflows."
+      />
 
-      {notice && (
-        <div className="rounded-2xl bg-[#f8f4ec] ring-1 ring-[#b5945b]/30 px-4 py-3 text-[13px] text-[#785921]">
-          {notice}
-        </div>
-      )}
+      <AdminSummaryStrip
+        items={[
+          {
+            label: "Active Pipeline",
+            value: formatPeso(metrics.pipeline),
+            hint: `${metrics.total} total requests`,
+            tone: "dark",
+          },
+          {
+            label: "Pending Verification",
+            value: metrics.pending,
+            hint: "Awaiting confirmation",
+            tone: "cream",
+          },
+          {
+            label: "Confirmed",
+            value: metrics.confirmed,
+            hint: "Locked unit inventory",
+          },
+          {
+            label: "Displayed Rows",
+            value: filtered.length,
+            hint: `Filter: ${statusFilter}`,
+          },
+        ]}
+      />
 
-      <BezelCard variant="light" innerClassName="p-5 sm:p-6">
-        <div className="flex flex-wrap gap-2 mb-5">
-          {STATUS_OPTIONS.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer ${SPRING_EASE} ${
-                statusFilter === st
-                  ? "bg-[#151b26] text-white"
-                  : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[#5b6472]"
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
+      <AdminNoticeBanner
+        message={notice.msg}
+        tone={notice.tone}
+        onDismiss={() => setNotice({ msg: "", tone: "info" })}
+      />
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[#151b26]/[0.08] text-[10px] uppercase tracking-[0.18em] text-[#5b6472]">
-                <th className="py-3 pr-4">Reference</th>
-                <th className="py-3 pr-4">Buyer</th>
-                <th className="py-3 pr-4">Property &amp; Unit</th>
-                <th className="py-3 pr-4">Unit Price</th>
-                <th className="py-3 pr-4">Status</th>
-                {isAdmin && <th className="py-3 pr-4">Specialist</th>}
-                <th className="py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#151b26]/[0.06]">
-              {filtered.map((row) => {
-                const buyerName =
-                  `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || "Buyer";
-                const unitInfo = Array.isArray(row.units) ? row.units[0] : row.units;
-                return (
-                  <tr key={row.id} className="hover:bg-[#fdfbf7]">
-                    <td className="py-3.5 pr-4 font-semibold text-[#151b26] whitespace-nowrap">
-                      {row.reference_no}
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <p className="font-medium text-[#151b26]">{buyerName}</p>
-                      <p className="text-[11px] text-[#5b6472]">
-                        {row.email ?? ""}
-                      </p>
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <p className="font-medium text-[#151b26]">
-                        {propName(row.property_slug)}
-                      </p>
-                      <p className="text-[11px] text-[#5b6472]">
-                        Unit {unitInfo?.unit_code ?? row.unit_id} · {row.payment_option}
-                      </p>
-                    </td>
-                    <td className="py-3.5 pr-4 font-price text-[#151b26] whitespace-nowrap">
-                      {formatPeso(Number(row.unit_price) || 0)}
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <span className="rounded-full bg-[#f8f4ec] px-2.5 py-1 text-[11px] font-medium text-[#785921] whitespace-nowrap">
-                        {row.status}
-                      </span>
-                    </td>
-                    {isAdmin && (
-                      <td className="py-3.5 pr-4">
+      <Reveal delay={80}>
+        <BezelCard variant="light" innerClassName="p-5 sm:p-7">
+          <AdminFilterToolbar
+            filters={STATUS_OPTIONS}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search ref, buyer, or unit..."
+            countLabel={`${filtered.length} of ${rows.length}`}
+          />
+
+          {filtered.length === 0 ? (
+            <AdminEmptyState
+              icon={<ClipboardText size={22} weight="light" />}
+              title="No matching reservations"
+              description="Adjust your status filter or search query to view customer reservation records."
+              actionLabel={statusFilter !== "All" || search ? "Reset Filters" : undefined}
+              onAction={() => {
+                setStatusFilter("All");
+                setSearch("");
+              }}
+            />
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[#151b26]/[0.08] text-[10px] uppercase tracking-[0.18em] text-[#5b6472]">
+                      <th className="py-3 pr-4">Reference</th>
+                      <th className="py-3 pr-4">Buyer</th>
+                      <th className="py-3 pr-4">Property &amp; Unit</th>
+                      <th className="py-3 pr-4">Unit Price</th>
+                      <th className="py-3 pr-4">Status</th>
+                      {isAdmin && <th className="py-3 pr-4">Specialist</th>}
+                      <th className="py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#151b26]/[0.06]">
+                    {filtered.map((row) => {
+                      const buyerName =
+                        `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || "Buyer";
+                      const unitInfo = Array.isArray(row.units) ? row.units[0] : row.units;
+                      return (
+                        <tr key={row.id} className="hover:bg-[#fdfbf7]">
+                          <td className="py-4 pr-4 font-semibold text-[#151b26] whitespace-nowrap">
+                            {row.reference_no}
+                          </td>
+                          <td className="py-4 pr-4">
+                            <p className="font-medium text-[#151b26]">{buyerName}</p>
+                            <p className="text-[11px] text-[#5b6472]">{row.email ?? ""}</p>
+                          </td>
+                          <td className="py-4 pr-4">
+                            <p className="font-medium text-[#151b26]">
+                              {propName(row.property_slug)}
+                            </p>
+                            <p className="text-[11px] text-[#5b6472]">
+                              Unit {unitInfo?.unit_code ?? row.unit_id} · {row.payment_option}
+                            </p>
+                          </td>
+                          <td className="py-4 pr-4 font-price text-[#151b26] whitespace-nowrap">
+                            {formatPeso(Number(row.unit_price) || 0)}
+                          </td>
+                          <td className="py-4 pr-4">
+                            <span
+                              className={`rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${statusPill(
+                                row.status
+                              )}`}
+                            >
+                              {row.status}
+                            </span>
+                          </td>
+                          {isAdmin && (
+                            <td className="py-4 pr-4">
+                              <select
+                                aria-label={`Assign specialist for ${row.reference_no}`}
+                                value={row.assigned_agent_id ?? ""}
+                                onChange={(e) =>
+                                  void updateReservation(row, {
+                                    assigned_agent_id: e.target.value || null,
+                                  })
+                                }
+                                className="h-9 px-2.5 rounded-xl bg-white ring-1 ring-[#151b26]/12 text-[12px]"
+                              >
+                                <option value="">Unassigned</option>
+                                {agents.map((a) => (
+                                  <option key={a.id} value={a.id}>
+                                    {a.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                          )}
+                          <td className="py-4 text-right whitespace-nowrap space-x-2">
+                            <button
+                              type="button"
+                              disabled={row.status === "Confirmed" || row.status === "Cancelled"}
+                              onClick={() =>
+                                void updateReservation(row, { status: "Confirmed" })
+                              }
+                              className={`rounded-full bg-[#eef4ee] hover:bg-[#5b6d5b] hover:text-white disabled:opacity-40 px-3.5 py-1.5 text-[11px] font-medium text-[#3f573f] cursor-pointer ${SPRING_EASE}`}
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              disabled={row.status === "Cancelled"}
+                              onClick={() => setCancelTarget(row)}
+                              className={`rounded-full bg-[#f8e6e4] hover:bg-[#9f2f2f] hover:text-white disabled:opacity-40 px-3.5 py-1.5 text-[11px] font-medium text-[#9f2f2f] cursor-pointer ${SPRING_EASE}`}
+                            >
+                              Cancel
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden space-y-3.5">
+                {filtered.map((row) => {
+                  const buyerName =
+                    `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || "Buyer";
+                  const unitInfo = Array.isArray(row.units) ? row.units[0] : row.units;
+                  return (
+                    <div
+                      key={`mob-${row.id}`}
+                      className="rounded-2xl bg-[#fdfbf7] ring-1 ring-[#151b26]/[0.08] p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#151b26]">
+                            {row.reference_no}
+                          </p>
+                          <p className="text-[12px] text-[#5b6472]">{buyerName}</p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap ${statusPill(
+                            row.status
+                          )}`}
+                        >
+                          {row.status}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[12px] pt-2 border-t border-[#151b26]/[0.06]">
+                        <span className="text-[#5b6472]">
+                          {propName(row.property_slug)} · Unit{" "}
+                          {unitInfo?.unit_code ?? row.unit_id}
+                        </span>
+                        <span className="font-price text-[#151b26]">
+                          {formatPeso(Number(row.unit_price) || 0)}
+                        </span>
+                      </div>
+                      {isAdmin && (
                         <select
+                          aria-label={`Assign specialist for ${row.reference_no}`}
                           value={row.assigned_agent_id ?? ""}
                           onChange={(e) =>
                             void updateReservation(row, {
                               assigned_agent_id: e.target.value || null,
                             })
                           }
-                          className="h-8 px-2.5 rounded-lg bg-white ring-1 ring-[#151b26]/12 text-[12px]"
+                          className="w-full h-10 px-3 rounded-xl bg-white ring-1 ring-[#151b26]/12 text-[12px]"
                         >
-                          <option value="">Unassigned</option>
+                          <option value="">Unassigned Specialist</option>
                           {agents.map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.name}
                             </option>
                           ))}
                         </select>
-                      </td>
-                    )}
-                    <td className="py-3.5 text-right whitespace-nowrap space-x-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void updateReservation(row, { status: "Confirmed" })
-                        }
-                        className="rounded-full bg-[#eef4ee] hover:bg-[#5b6d5b] hover:text-white px-3 py-1 text-[11px] font-medium text-[#5b6d5b] cursor-pointer"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void updateReservation(row, { status: "Cancelled" })
-                        }
-                        className="rounded-full bg-[#f8e6e4] hover:bg-[#9f2f2f] hover:text-white px-3 py-1 text-[11px] font-medium text-[#9f2f2f] cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {filtered.length === 0 && (
-            <p className="text-[13px] text-[#5b6472] py-10 text-center">
-              No reservations match this filter.
-            </p>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={row.status === "Confirmed" || row.status === "Cancelled"}
+                          onClick={() =>
+                            void updateReservation(row, { status: "Confirmed" })
+                          }
+                          className="h-10 rounded-xl bg-[#eef4ee] text-[#3f573f] text-[12px] font-medium disabled:opacity-40 cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          disabled={row.status === "Cancelled"}
+                          onClick={() => setCancelTarget(row)}
+                          className="h-10 rounded-xl bg-[#f8e6e4] text-[#9f2f2f] text-[12px] font-medium disabled:opacity-40 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
-        </div>
-      </BezelCard>
+        </BezelCard>
+      </Reveal>
+
+      <AdminConfirmDialog
+        open={Boolean(cancelTarget)}
+        title={`Cancel ${cancelTarget?.reference_no ?? "Reservation"}?`}
+        description="This marks the reservation Cancelled and releases the reserved unit back to Available inventory immediately."
+        confirmLabel="Confirm Cancellation"
+        busy={cancelling}
+        onCancel={() => setCancelTarget(null)}
+        onConfirm={() => {
+          if (cancelTarget) {
+            void updateReservation(cancelTarget, { status: "Cancelled" });
+          }
+        }}
+      />
     </div>
   );
 }
