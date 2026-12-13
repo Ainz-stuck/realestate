@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowUpRight } from "@/components/portal-icons";
 
 export const SPRING_EASE =
   "transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]";
@@ -56,13 +58,8 @@ export function EyebrowPill({
 
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[10px] uppercase tracking-[0.22em] font-medium ${colors} ${className}`}
+      className={`inline-flex items-center rounded-full px-3.5 py-1 text-[10px] uppercase tracking-[0.22em] font-medium ${colors} ${className}`}
     >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${
-          tone === "dark" ? "bg-[#d4bc8b]" : "bg-[#b5945b]"
-        }`}
-      />
       {children}
     </span>
   );
@@ -70,22 +67,12 @@ export function EyebrowPill({
 
 export function ArrowGlyph({ className = "" }: { className?: string }) {
   return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
+    <ArrowUpRight
+      size={14}
+      weight="light"
       className={className}
       aria-hidden="true"
-    >
-      <path
-        d="M3.5 10.5L10.5 3.5M10.5 3.5H4.75M10.5 3.5V9.25"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   );
 }
 
@@ -124,7 +111,7 @@ export function MagneticLink({
     <Link
       href={href}
       onClick={onClick}
-      className={`group inline-flex items-center justify-between gap-4 rounded-full pl-6 pr-2 py-2 text-[13px] font-medium tracking-[0.02em] active:scale-[0.98] ${SPRING_EASE} ${MAGNETIC_STYLES[variant]} ${className}`}
+      className={`group inline-flex items-center justify-between gap-4 whitespace-nowrap rounded-full pl-6 pr-2 py-2 text-[13px] font-medium tracking-[0.02em] active:scale-[0.98] ${SPRING_EASE} ${MAGNETIC_STYLES[variant]} ${className}`}
     >
       <span>{children}</span>
       <span
@@ -156,7 +143,7 @@ export function MagneticButton({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`group inline-flex items-center justify-between gap-4 rounded-full pl-6 pr-2 py-2 text-[13px] font-medium tracking-[0.02em] active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${SPRING_EASE} ${MAGNETIC_STYLES[variant]} ${className}`}
+      className={`group inline-flex items-center justify-between gap-4 whitespace-nowrap rounded-full pl-6 pr-2 py-2 text-[13px] font-medium tracking-[0.02em] active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${SPRING_EASE} ${MAGNETIC_STYLES[variant]} ${className}`}
     >
       <span>{children}</span>
       <span
@@ -177,38 +164,25 @@ export function Reveal({
   delay?: number;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  if (reduceMotion) {
+    return <div className={className}>{children}</div>;
+  }
 
   return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-[transform,opacity,filter] duration-[850ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${
-        visible
-          ? "opacity-100 translate-y-0 blur-0"
-          : "opacity-0 translate-y-12 blur-[6px] will-change-[transform,opacity]"
-      } ${className}`}
+    <motion.div
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.06 }}
+      transition={{
+        duration: 0.7,
+        delay: delay / 1000,
+        ease: [0.32, 0.72, 0, 1],
+      }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePortal } from "@/components/portal-provider";
 import { ArrowGlyph, SPRING_EASE } from "@/components/luxury-primitives";
+import { Heart, SignOut } from "@/components/portal-icons";
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
   return (
@@ -175,6 +176,8 @@ function FullscreenNavOverlay({
 }
 
 export function PublicHeader() {
+  const { authUser, userName, userInitials, savedSlugs, setShortlistOpen, signOut } =
+    usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
 
@@ -187,12 +190,12 @@ export function PublicHeader() {
   ];
 
   const overlayLinks = [
-    { eyebrow: "01 · Collection", label: "Properties", href: "/properties" },
-    { eyebrow: "02 · Estates", label: "Townships", href: "/townships" },
-    { eyebrow: "03 · Portal", label: "Residences", href: "/dashboard" },
-    { eyebrow: "04 · Philosophy", label: "About", href: "/#featured" },
-    { eyebrow: "05 · Concierge", label: "Specialist", href: "/support" },
-    { eyebrow: "06 · Finance", label: "Payments", href: "/payment" },
+    { eyebrow: "Collection", label: "Properties", href: "/properties" },
+    { eyebrow: "Estates", label: "Townships", href: "/townships" },
+    { eyebrow: "Portal", label: "Residences", href: "/dashboard" },
+    { eyebrow: "Philosophy", label: "About", href: "/#featured" },
+    { eyebrow: "Concierge", label: "Specialist", href: "/support" },
+    { eyebrow: "Finance", label: "Payments", href: "/payment" },
   ];
 
   return (
@@ -222,17 +225,57 @@ export function PublicHeader() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/sign-in"
-              className={`group inline-flex items-center gap-3 whitespace-nowrap shrink-0 rounded-full bg-[#151b26] text-white pl-5 pr-1.5 py-1.5 text-[13px] font-medium active:scale-[0.98] ${SPRING_EASE} hover:bg-[#232c3d]`}
-            >
-              <span>Sign In</span>
-              <span
-                className={`w-7 h-7 rounded-full bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5`}
+            {savedSlugs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShortlistOpen(true)}
+                aria-label="Open saved shortlist"
+                className={`relative rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] h-9 w-9 flex items-center justify-center text-[#151b26] hover:bg-[#151b26]/[0.07] cursor-pointer ${SPRING_EASE}`}
               >
-                <ArrowGlyph />
-              </span>
-            </Link>
+                <Heart size={15} weight="fill" className="text-[#b5945b]" />
+                <span className="absolute -top-1 -right-1 bg-[#b5945b] text-white text-[10px] font-medium rounded-full w-4 h-4 flex items-center justify-center">
+                  {savedSlugs.length}
+                </span>
+              </button>
+            )}
+
+            {authUser ? (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/dashboard"
+                  className={`hidden sm:flex items-center gap-2 rounded-full bg-[#151b26]/[0.04] ring-1 ring-[#151b26]/[0.08] pl-1.5 pr-3.5 py-1 hover:bg-[#151b26]/[0.08] ${SPRING_EASE}`}
+                >
+                  <span className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
+                    {userInitials}
+                  </span>
+                  <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
+                    {userName}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className={`h-9 w-9 rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] flex items-center justify-center text-[#5b6472] hover:text-[#151b26] hover:bg-[#151b26]/[0.08] cursor-pointer ${SPRING_EASE}`}
+                >
+                  <SignOut size={15} weight="light" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/sign-in"
+                className={`group inline-flex items-center gap-3 whitespace-nowrap shrink-0 rounded-full bg-[#151b26] text-white pl-5 pr-1.5 py-1.5 text-[13px] font-medium active:scale-[0.98] ${SPRING_EASE} hover:bg-[#232c3d]`}
+              >
+                <span>Sign In</span>
+                <span
+                  className={`w-7 h-7 rounded-full bg-white/15 flex items-center justify-center ${SPRING_EASE} group-hover:translate-x-0.5 group-hover:-translate-y-0.5`}
+                >
+                  <ArrowGlyph />
+                </span>
+              </Link>
+            )}
+
             <HamburgerButton
               open={menuOpen}
               onToggle={() => setMenuOpen((prev) => !prev)}
@@ -245,8 +288,8 @@ export function PublicHeader() {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         links={overlayLinks}
-        ctaHref="/sign-in"
-        ctaLabel="Enter Customer Portal"
+        ctaHref={authUser ? "/dashboard" : "/sign-in"}
+        ctaLabel={authUser ? "Open Buyer Dashboard" : "Enter Customer Portal"}
       />
     </>
   );
@@ -310,14 +353,21 @@ export type PortalNavKey =
 
 export function PortalHeader({
   active,
-  showHeart = false,
+  showHeart = true,
   showSupportLinks = false,
 }: {
   active: PortalNavKey;
   showHeart?: boolean;
   showSupportLinks?: boolean;
 }) {
-  const { userName, userInitials, savedSlugs } = usePortal();
+  const {
+    authUser,
+    signOut,
+    userName,
+    userInitials,
+    savedSlugs,
+    setShortlistOpen,
+  } = usePortal();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navItems: { key: PortalNavKey; label: string; href: string }[] = [
@@ -334,12 +384,12 @@ export function PortalHeader({
   ];
 
   const overlayLinks = [
-    { eyebrow: "01 · Overview", label: "Discover", href: "/dashboard" },
-    { eyebrow: "02 · Collection", label: "Properties", href: "/properties" },
-    { eyebrow: "03 · Estates", label: "Townships", href: "/townships" },
-    { eyebrow: "04 · Unit Booking", label: "Reservations", href: "/reservations" },
-    { eyebrow: "05 · Concierge", label: "Support", href: "/support" },
-    { eyebrow: "06 · Finance", label: "Payments", href: "/payment" },
+    { eyebrow: "Overview", label: "Discover", href: "/dashboard" },
+    { eyebrow: "Collection", label: "Properties", href: "/properties" },
+    { eyebrow: "Estates", label: "Townships", href: "/townships" },
+    { eyebrow: "Unit Booking", label: "Reservations", href: "/reservations" },
+    { eyebrow: "Concierge", label: "Support", href: "/support" },
+    { eyebrow: "Finance", label: "Payments", href: "/payment" },
   ];
 
   return (
@@ -369,30 +419,60 @@ export function PortalHeader({
 
           <div className="flex items-center gap-2">
             {showHeart && (
-              <Link
-                href="/properties"
-                title="Saved properties"
-                className={`relative rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] h-9 w-9 flex items-center justify-center text-[#151b26] hover:bg-[#151b26]/[0.07] ${SPRING_EASE}`}
+              <button
+                type="button"
+                onClick={() => setShortlistOpen(true)}
+                aria-label="Open saved properties shortlist"
+                title="Saved shortlist"
+                className={`relative rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] h-9 w-9 flex items-center justify-center text-[#151b26] hover:bg-[#151b26]/[0.07] cursor-pointer ${SPRING_EASE}`}
               >
-                <span className="text-[13px]">
-                  {savedSlugs.length > 0 ? "♥" : "♡"}
-                </span>
+                <Heart
+                  size={15}
+                  weight={savedSlugs.length > 0 ? "fill" : "light"}
+                  className={savedSlugs.length > 0 ? "text-[#b5945b]" : ""}
+                />
                 {savedSlugs.length > 0 && (
                   <span className="absolute -top-1 -right-1 bg-[#b5945b] text-white text-[10px] font-medium rounded-full w-4 h-4 flex items-center justify-center">
                     {savedSlugs.length}
                   </span>
                 )}
-              </Link>
+              </button>
             )}
 
-            <div className="hidden sm:flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1">
-              <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
-                {userInitials}
+            {authUser ? (
+              <div className="hidden sm:flex items-center gap-1.5">
+                <div className="flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1">
+                  <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
+                    {userInitials}
+                  </div>
+                  <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
+                    {userName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className={`h-9 w-9 rounded-full ring-1 ring-[#151b26]/[0.08] bg-[#151b26]/[0.03] flex items-center justify-center text-[#5b6472] hover:text-[#151b26] hover:bg-[#151b26]/[0.08] cursor-pointer ${SPRING_EASE}`}
+                >
+                  <SignOut size={15} weight="light" />
+                </button>
               </div>
-              <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
-                {userName}
-              </span>
-            </div>
+            ) : (
+              <Link
+                href="/sign-in"
+                title="Sign in to sync your shortlist and reservations"
+                className={`hidden sm:flex items-center gap-2.5 rounded-full bg-[#151b26]/[0.03] ring-1 ring-[#151b26]/[0.07] pl-1.5 pr-3.5 py-1 hover:bg-[#151b26]/[0.07] ${SPRING_EASE}`}
+              >
+                <div className="bg-[#e8dcc4] text-[#151b26] h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold">
+                  {userInitials}
+                </div>
+                <span className="text-[12px] font-medium text-[#151b26] whitespace-nowrap">
+                  {userName}
+                </span>
+              </Link>
+            )}
 
             <HamburgerButton
               open={menuOpen}

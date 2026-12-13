@@ -1,3 +1,11 @@
+export type AmenityIconKey =
+  | "pool"
+  | "fitness"
+  | "hall"
+  | "lounge"
+  | "garden"
+  | "security";
+
 export interface PropertyItem {
   slug: string;
   name: string;
@@ -20,7 +28,7 @@ export interface PropertyItem {
   catalogImage: string;
   heroImage: string;
   summaryImage: string;
-  amenities: { icon: string; name: string }[];
+  amenities: { icon: AmenityIconKey; name: string }[];
 }
 
 export interface TownshipItem {
@@ -51,12 +59,24 @@ export interface TownshipItem {
 export interface UnitItem {
   id: string;
   floor: string;
-  type: "Studio" | "1 Bedroom" | "2 Bedroom";
+  type: string;
   areaSqm: number;
   priceDisplay: string;
   priceNumeric: number;
   orientation: string;
   status: "Available" | "Sold";
+}
+
+export interface InventoryGroup {
+  id: string;
+  prefix: string;
+  label: string;
+}
+
+export interface FinancingOptions {
+  downpaymentPct?: number;
+  termYears?: number;
+  annualRatePct?: number;
 }
 
 export const PROPERTIES: PropertyItem[] = [
@@ -88,12 +108,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-mckinley-hill.webp",
     summaryImage: "/assets/9b26aec2201e946a.png",
     amenities: [
-      { icon: "◇", name: "Swimming Pool" },
-      { icon: "◫", name: "Fitness Center" },
-      { icon: "◇", name: "Function Hall" },
-      { icon: "⌂", name: "Residents' Lounge" },
-      { icon: "♧", name: "Biophilic Garden Deck" },
-      { icon: "◉", name: "24/7 Concierge" },
+      { icon: "pool", name: "Swimming Pool" },
+      { icon: "fitness", name: "Fitness Center" },
+      { icon: "pool", name: "Function Hall" },
+      { icon: "lounge", name: "Residents' Lounge" },
+      { icon: "garden", name: "Biophilic Garden Deck" },
+      { icon: "security", name: "24/7 Concierge" },
     ],
   },
   {
@@ -124,12 +144,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-the-albany.webp",
     summaryImage: "/assets/mw-the-albany.webp",
     amenities: [
-      { icon: "◇", name: "Heated Infinity Pool" },
-      { icon: "◫", name: "Private Fitness Studio" },
-      { icon: "◇", name: "Spa & Sauna" },
-      { icon: "⌂", name: "Keycard Elevator Lobby" },
-      { icon: "♧", name: "Cabana Deck" },
-      { icon: "◉", name: "24/7 Butler Security" },
+      { icon: "pool", name: "Heated Infinity Pool" },
+      { icon: "fitness", name: "Private Fitness Studio" },
+      { icon: "pool", name: "Spa & Sauna" },
+      { icon: "lounge", name: "Keycard Elevator Lobby" },
+      { icon: "garden", name: "Cabana Deck" },
+      { icon: "security", name: "24/7 Butler Security" },
     ],
   },
   {
@@ -160,12 +180,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-uptown-modern.webp",
     summaryImage: "/assets/mw-uptown-modern.webp",
     amenities: [
-      { icon: "◇", name: "Lap Pool & Jacuzzi" },
-      { icon: "◫", name: "Co-Working Library" },
-      { icon: "◇", name: "Sky Lounge" },
-      { icon: "⌂", name: "Fitness & Yoga Deck" },
-      { icon: "♧", name: "Sky Garden" },
-      { icon: "◉", name: "EV Parking Provision" },
+      { icon: "pool", name: "Lap Pool & Jacuzzi" },
+      { icon: "fitness", name: "Co-Working Library" },
+      { icon: "pool", name: "Sky Lounge" },
+      { icon: "lounge", name: "Fitness & Yoga Deck" },
+      { icon: "garden", name: "Sky Garden" },
+      { icon: "security", name: "EV Parking Provision" },
     ],
   },
   {
@@ -196,12 +216,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-arcovia-palazzo.webp",
     summaryImage: "/assets/mw-arcovia-palazzo.webp",
     amenities: [
-      { icon: "◇", name: "Horizon Pool" },
-      { icon: "◫", name: "Wellness Gym" },
-      { icon: "◇", name: "Banquet Room" },
-      { icon: "⌂", name: "Daycare & Study Lounge" },
-      { icon: "♧", name: "Treelined Podium" },
-      { icon: "◉", name: "24/7 Security" },
+      { icon: "pool", name: "Horizon Pool" },
+      { icon: "fitness", name: "Wellness Gym" },
+      { icon: "pool", name: "Banquet Room" },
+      { icon: "lounge", name: "Daycare & Study Lounge" },
+      { icon: "garden", name: "Treelined Podium" },
+      { icon: "security", name: "24/7 Security" },
     ],
   },
   {
@@ -232,12 +252,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-18-avenue.webp",
     summaryImage: "/assets/mw-18-avenue.webp",
     amenities: [
-      { icon: "◇", name: "Outdoor Lap Pool" },
-      { icon: "◫", name: "Fitness Center" },
-      { icon: "◇", name: "Function Hall" },
-      { icon: "⌂", name: "Clubhouse Lounge" },
-      { icon: "♧", name: "Podium Park" },
-      { icon: "◉", name: "24/7 Security" },
+      { icon: "pool", name: "Outdoor Lap Pool" },
+      { icon: "fitness", name: "Fitness Center" },
+      { icon: "pool", name: "Function Hall" },
+      { icon: "lounge", name: "Clubhouse Lounge" },
+      { icon: "garden", name: "Podium Park" },
+      { icon: "security", name: "24/7 Security" },
     ],
   },
   {
@@ -256,7 +276,7 @@ export const PROPERTIES: PropertyItem[] = [
     startingPrice: "₱8.6M",
     startingPriceValue: 8.6,
     description:
-      "Signature high-rise residences inside 18.5-hectare Eastwood City — the Philippines' first integrated cyberpark and township.",
+      "Signature high-rise residences inside 18.5-hectare Eastwood City, the Philippines' first integrated cyberpark and township.",
     overviewParagraphs: [
       "Eastwood Global Plaza places residents footsteps away from Eastwood Mall, IT-BPO corporate towers, St. Pio Chapel, and 24/7 lifestyle strips.",
       "Move-in ready units command panoramic views across the Marikina Valley and Quezon City skyline.",
@@ -268,12 +288,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-eastwood-city.webp",
     summaryImage: "/assets/92e87c5b8cfebae3.png",
     amenities: [
-      { icon: "◇", name: "Horizon Lap Pool" },
-      { icon: "◫", name: "Fitness & Aerobic Center" },
-      { icon: "◇", name: "Social Function Room" },
-      { icon: "⌂", name: "Cyberpark Connectivity" },
-      { icon: "♧", name: "Landscaped Gardens" },
-      { icon: "◉", name: "24/7 Security" },
+      { icon: "pool", name: "Horizon Lap Pool" },
+      { icon: "fitness", name: "Fitness & Aerobic Center" },
+      { icon: "pool", name: "Social Function Room" },
+      { icon: "lounge", name: "Cyberpark Connectivity" },
+      { icon: "garden", name: "Landscaped Gardens" },
+      { icon: "security", name: "24/7 Security" },
     ],
   },
   {
@@ -298,18 +318,18 @@ export const PROPERTIES: PropertyItem[] = [
       "Designed for executives, families, and Kapampangan investors seeking integrated business, retail, and heritage grounds.",
     ],
     locationSummary:
-      "Set along Capitol Boulevard inside Capital Town, City of San Fernando, Pampanga — minutes from NLEX.",
+      "Set along Capitol Boulevard inside Capital Town, City of San Fernando, Pampanga, minutes from NLEX.",
     image: "/assets/mw-saint-marcel.webp",
     catalogImage: "/assets/mw-saint-marcel.webp",
     heroImage: "/assets/mw-saint-marcel.webp",
     summaryImage: "/assets/mw-saint-marcel.webp",
     amenities: [
-      { icon: "◇", name: "Pool Deck & Sun Loungers" },
-      { icon: "◫", name: "Fitness Room" },
-      { icon: "◇", name: "Game & Viewing Room" },
-      { icon: "⌂", name: "Rainwater Park Access" },
-      { icon: "♧", name: "Sunken Courtyard" },
-      { icon: "◉", name: "24/7 Security" },
+      { icon: "pool", name: "Pool Deck & Sun Loungers" },
+      { icon: "fitness", name: "Fitness Room" },
+      { icon: "pool", name: "Game & Viewing Room" },
+      { icon: "lounge", name: "Rainwater Park Access" },
+      { icon: "garden", name: "Sunken Courtyard" },
+      { icon: "security", name: "24/7 Security" },
     ],
   },
   {
@@ -340,12 +360,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-firenze-iloilo.webp",
     summaryImage: "/assets/mw-firenze-iloilo.webp",
     amenities: [
-      { icon: "◇", name: "Lap Pool & Pool Deck" },
-      { icon: "◫", name: "Fitness Studio" },
-      { icon: "◇", name: "Executive Lounge" },
-      { icon: "⌂", name: "Walkable Retail Parade" },
-      { icon: "♧", name: "Garden Terrace" },
-      { icon: "◉", name: "24/7 Security" },
+      { icon: "pool", name: "Lap Pool & Pool Deck" },
+      { icon: "fitness", name: "Fitness Studio" },
+      { icon: "pool", name: "Executive Lounge" },
+      { icon: "lounge", name: "Walkable Retail Parade" },
+      { icon: "garden", name: "Garden Terrace" },
+      { icon: "security", name: "24/7 Security" },
     ],
   },
   {
@@ -376,12 +396,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-costavida-mactan.webp",
     summaryImage: "/assets/mw-costavida-mactan.webp",
     amenities: [
-      { icon: "◇", name: "Coastal Resort Pool" },
-      { icon: "◫", name: "Wellness Clinic & Lounge" },
-      { icon: "◇", name: "Active Adult Clubhouse" },
-      { icon: "⌂", name: "Mactan Beach Access" },
-      { icon: "♧", name: "Tropical Courtyard" },
-      { icon: "◉", name: "24/7 Smart Security" },
+      { icon: "pool", name: "Coastal Resort Pool" },
+      { icon: "fitness", name: "Wellness Clinic & Lounge" },
+      { icon: "pool", name: "Active Adult Clubhouse" },
+      { icon: "lounge", name: "Mactan Beach Access" },
+      { icon: "garden", name: "Tropical Courtyard" },
+      { icon: "security", name: "24/7 Smart Security" },
     ],
   },
   {
@@ -406,18 +426,18 @@ export const PROPERTIES: PropertyItem[] = [
       "Move-in ready units come outfitted with wireless home automation and direct links to Negros Occidental's commercial strip.",
     ],
     locationSummary:
-      "Located along Upper East Avenue in Bacolod City, Negros Occidental — on the historic former Bacolod-Murcia Milling site.",
+      "Located along Upper East Avenue in Bacolod City, Negros Occidental, on the historic former Bacolod-Murcia Milling site.",
     image: "/assets/mw-herald-parksuites.webp",
     catalogImage: "/assets/mw-herald-parksuites.webp",
     heroImage: "/assets/mw-herald-parksuites.webp",
     summaryImage: "/assets/mw-herald-parksuites.webp",
     amenities: [
-      { icon: "◇", name: "Kiddie & Lap Pool" },
-      { icon: "◫", name: "Reading Nook & Gym" },
-      { icon: "◇", name: "Outdoor Dining Pavilion" },
-      { icon: "⌂", name: "Smart Home Controls" },
-      { icon: "♧", name: "Park Plaza View" },
-      { icon: "◉", name: "24/7 Security" },
+      { icon: "pool", name: "Kiddie & Lap Pool" },
+      { icon: "fitness", name: "Reading Nook & Gym" },
+      { icon: "pool", name: "Outdoor Dining Pavilion" },
+      { icon: "lounge", name: "Smart Home Controls" },
+      { icon: "garden", name: "Park Plaza View" },
+      { icon: "security", name: "24/7 Security" },
     ],
   },
   {
@@ -448,12 +468,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-maple-village.webp",
     summaryImage: "/assets/mw-maple-village.webp",
     amenities: [
-      { icon: "◇", name: "Village Clubhouse Pool" },
-      { icon: "◫", name: "Multi-Purpose Pavilion" },
-      { icon: "◇", name: "Basketball & Fitness Court" },
-      { icon: "⌂", name: "Tree-Lined Promenade" },
-      { icon: "♧", name: "2-Hectare Central Park" },
-      { icon: "◉", name: "Gated 24/7 Perimeter" },
+      { icon: "pool", name: "Village Clubhouse Pool" },
+      { icon: "fitness", name: "Multi-Purpose Pavilion" },
+      { icon: "pool", name: "Basketball & Fitness Court" },
+      { icon: "lounge", name: "Tree-Lined Promenade" },
+      { icon: "garden", name: "2-Hectare Central Park" },
+      { icon: "security", name: "Gated 24/7 Perimeter" },
     ],
   },
   {
@@ -484,12 +504,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-arden-village.webp",
     summaryImage: "/assets/mw-arden-village.webp",
     amenities: [
-      { icon: "◇", name: "Botanical Clubhouse Pool" },
-      { icon: "◫", name: "Fitness Pavilion" },
-      { icon: "◇", name: "Lotus Pond & Gardens" },
-      { icon: "⌂", name: "Breathing Trails" },
-      { icon: "♧", name: "Flower Terraces" },
-      { icon: "◉", name: "Gated Estate Security" },
+      { icon: "pool", name: "Botanical Clubhouse Pool" },
+      { icon: "fitness", name: "Fitness Pavilion" },
+      { icon: "pool", name: "Lotus Pond & Gardens" },
+      { icon: "lounge", name: "Breathing Trails" },
+      { icon: "garden", name: "Flower Terraces" },
+      { icon: "security", name: "Gated Estate Security" },
     ],
   },
   {
@@ -520,12 +540,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-10-west-campus.webp",
     summaryImage: "/assets/mw-10-west-campus.webp",
     amenities: [
-      { icon: "◇", name: "Gold LEED Certified" },
-      { icon: "◫", name: "PEZA Zone Accreditation" },
-      { icon: "◇", name: "100% Backup Power" },
-      { icon: "⌂", name: "Executive Retail Ground" },
-      { icon: "♧", name: "Lawton Corridor Transit" },
-      { icon: "◉", name: "Biometric Turnstiles" },
+      { icon: "pool", name: "Gold LEED Certified" },
+      { icon: "fitness", name: "PEZA Zone Accreditation" },
+      { icon: "pool", name: "100% Backup Power" },
+      { icon: "lounge", name: "Executive Retail Ground" },
+      { icon: "garden", name: "Lawton Corridor Transit" },
+      { icon: "security", name: "Biometric Turnstiles" },
     ],
   },
   {
@@ -556,12 +576,12 @@ export const PROPERTIES: PropertyItem[] = [
     heroImage: "/assets/mw-one-pasudeco.webp",
     summaryImage: "/assets/mw-one-pasudeco.webp",
     amenities: [
-      { icon: "◇", name: "Redundant Fiber Optics" },
-      { icon: "◫", name: "Flexible Office Floorplates" },
-      { icon: "◇", name: "Commercial Strip Base" },
-      { icon: "⌂", name: "Heritage Courtyard" },
-      { icon: "♧", name: "Rainwater Park View" },
-      { icon: "◉", name: "24/7 Command Security" },
+      { icon: "pool", name: "Redundant Fiber Optics" },
+      { icon: "fitness", name: "Flexible Office Floorplates" },
+      { icon: "pool", name: "Commercial Strip Base" },
+      { icon: "lounge", name: "Heritage Courtyard" },
+      { icon: "garden", name: "Rainwater Park View" },
+      { icon: "security", name: "24/7 Command Security" },
     ],
   },
 ];
@@ -658,7 +678,7 @@ export const TOWNSHIPS: TownshipItem[] = [
     region: "Metro Manila",
     subtitle: "18.5 HECTARES · PIONEER CYBERPARK",
     description:
-      "Megaworld's first-ever master-planned township and the Philippines' pioneering cyberpark — uniting towers, offices, Eastwood Mall, and St. Pio Chapel.",
+      "Megaworld's first-ever master-planned township and the Philippines' pioneering cyberpark, uniting towers, offices, Eastwood Mall, and St. Pio Chapel.",
     address: "E. Rodriguez Jr. Avenue (C-5) · Libis, Quezon City",
     communityType: "Live-Work-Play Pioneer",
     lifestyleTag: "Live · Work · Play · Learn",
@@ -794,7 +814,7 @@ export const TOWNSHIPS: TownshipItem[] = [
     bentoImage: "/assets/mw-maple-grove.webp",
     heroImage: "/assets/mw-maple-grove.webp",
     aboutText:
-      "Accessible from Metro Manila via CAVITEX, Maple Grove is Cavite's modern green business district — combining a 35-hectare Makati-inspired commercial core, multi-hectare Central Park, and gated residential enclaves.",
+      "Accessible from Metro Manila via CAVITEX, Maple Grove is Cavite's modern green business district, combining a 35-hectare Makati-inspired commercial core, multi-hectare Central Park, and gated residential enclaves.",
     collection: [
       {
         tier: "RESIDENTIAL VILLAGE",
@@ -868,7 +888,7 @@ export const TOWNSHIPS: TownshipItem[] = [
     region: "Luzon",
     subtitle: "35.6 HECTARES · PAMPANGA",
     description:
-      "Built on the historic 35.6-hectare PASUDECO sugar mill site near the Capitol — combining residential towers, a Neo-Classical Shophouse District, and offices.",
+      "Built on the historic 35.6-hectare PASUDECO sugar mill site near the Capitol, combining residential towers, a Neo-Classical Shophouse District, and offices.",
     address: "Capitol Boulevard · City of San Fernando, Pampanga",
     communityType: "Central Luzon Growth CBD",
     lifestyleTag: "Live · Work · Play · Learn",
@@ -952,7 +972,7 @@ export const TOWNSHIPS: TownshipItem[] = [
     region: "Visayas",
     subtitle: "30 HECTARES · BEACHFRONT CEBU",
     description:
-      "Megaworld's pioneering 30-hectare beachfront township outside Metro Manila — pairing resort condos, BPO offices, Mactan Expo, and private beach access.",
+      "Megaworld's pioneering 30-hectare beachfront township outside Metro Manila, pairing resort condos, BPO offices, Mactan Expo, and private beach access.",
     address: "Mactan Circumferential Road · Lapu-Lapu City, Cebu",
     communityType: "Beachfront Cyberpark",
     lifestyleTag: "Live · Work · Play · Learn",
@@ -1132,7 +1152,101 @@ export const FLOOR_08_UNITS: UnitItem[] = [
   { id: "08-12", floor: "08", type: "2 Bedroom", areaSqm: 69, priceDisplay: "SOLD", priceNumeric: 15800000, orientation: "Corner Suite", status: "Sold" },
 ];
 
-// shortcut: scales condo floor template by property price; replace with real lot/floor inventory once backend exists
+const LOT_BLOCKS: InventoryGroup[] = [
+  { id: "B1", prefix: "Block", label: "01" },
+  { id: "B2", prefix: "Block", label: "02" },
+  { id: "B3", prefix: "Block", label: "03" },
+  { id: "B4", prefix: "Block", label: "04" },
+];
+
+const COMMERCIAL_ZONES: InventoryGroup[] = [
+  { id: "LZ", prefix: "Zone", label: "Low" },
+  { id: "MZ", prefix: "Zone", label: "Mid" },
+  { id: "HZ", prefix: "Zone", label: "High" },
+];
+
+export function getInventoryGroups(property?: PropertyItem): InventoryGroup[] {
+  if (property?.type === "House & Lot") return LOT_BLOCKS;
+  if (property?.type === "Commercial") return COMMERCIAL_ZONES;
+  return FLOORS.map((f) => ({ id: f, prefix: "Floor", label: f }));
+}
+
+export function getInventoryItems(groupId: string, property?: PropertyItem): UnitItem[] {
+  if (property?.type === "House & Lot") {
+    const blockIdx = Math.max(0, LOT_BLOCKS.findIndex((b) => b.id === groupId));
+    const baseMillions = property.startingPriceValue;
+    const lotTemplates = [
+      { type: "Inner Lot", sqm: 280, mult: 1.0, orientation: "Pocket Park" },
+      { type: "Inner Lot", sqm: 310, mult: 1.08, orientation: "Tree Avenue" },
+      { type: "Park Lot", sqm: 360, mult: 1.24, orientation: "Central Park" },
+      { type: "Inner Lot", sqm: 295, mult: 1.04, orientation: "Garden Walk" },
+      { type: "Corner Lot", sqm: 440, mult: 1.48, orientation: "Boulevard Corner" },
+      { type: "Park Lot", sqm: 390, mult: 1.32, orientation: "Clubhouse View" },
+      { type: "Inner Lot", sqm: 325, mult: 1.12, orientation: "East Spine" },
+      { type: "Corner Lot", sqm: 520, mult: 1.72, orientation: "Grand Corner" },
+    ];
+    return lotTemplates.map((tpl, idx) => {
+      const lotNo = String(idx + 1).padStart(2, "0");
+      const millions =
+        Math.round((baseMillions * tpl.mult + blockIdx * 0.4) * 10) / 10;
+      const isSold = (idx + blockIdx) % 4 === 3;
+      return {
+        id: `${groupId}-L${lotNo}`,
+        floor: groupId,
+        type: tpl.type,
+        areaSqm: tpl.sqm,
+        orientation: tpl.orientation,
+        status: isSold ? "Sold" : "Available",
+        priceNumeric: Math.round(millions * 1_000_000),
+        priceDisplay: isSold ? "SOLD" : `₱${millions.toFixed(1)}M`,
+      };
+    });
+  }
+
+  if (property?.type === "Commercial") {
+    const zoneIdx = Math.max(
+      0,
+      COMMERCIAL_ZONES.findIndex((z) => z.id === groupId)
+    );
+    const baseMillions = property.startingPriceValue;
+    const suiteTemplates = [
+      { type: "Retail Suite", sqm: 85, mult: 1.0, orientation: "Ground Arcade" },
+      { type: "Office Suite", sqm: 160, mult: 1.55, orientation: "North Facade" },
+      { type: "Office Suite", sqm: 240, mult: 2.15, orientation: "Avenue View" },
+      { type: "Corner Suite", sqm: 320, mult: 2.75, orientation: "Skyline Corner" },
+      { type: "Half Floorplate", sqm: 620, mult: 4.8, orientation: "PEZA Ready" },
+      { type: "Full Floorplate", sqm: 1180, mult: 8.6, orientation: "360 Panorama" },
+    ];
+    return suiteTemplates.map((tpl, idx) => {
+      const suiteNo = String(idx + 1).padStart(2, "0");
+      const millions =
+        Math.round((baseMillions * tpl.mult + zoneIdx * 1.2) * 10) / 10;
+      const isSold = (idx + zoneIdx) % 3 === 2;
+      return {
+        id: `${groupId}-S${suiteNo}`,
+        floor: groupId,
+        type: tpl.type,
+        areaSqm: tpl.sqm,
+        orientation: tpl.orientation,
+        status: isSold ? "Sold" : "Available",
+        priceNumeric: Math.round(millions * 1_000_000),
+        priceDisplay: isSold ? "SOLD" : `₱${millions.toFixed(1)}M`,
+      };
+    });
+  }
+
+  return getUnitsForFloor(groupId, property);
+}
+
+export function getDefaultInventoryItem(property?: PropertyItem): UnitItem {
+  const groups = getInventoryGroups(property);
+  const initialGroup =
+    property?.type === "Condominium" || !property ? "08" : groups[0].id;
+  const items = getInventoryItems(initialGroup, property);
+  if (items[2]?.status === "Available") return items[2];
+  return items.find((item) => item.status === "Available") ?? items[0];
+}
+
 export function getUnitsForFloor(floor: string, property?: PropertyItem): UnitItem[] {
   const scale = (property?.startingPriceValue ?? 11.2) / 11.2;
   if (floor === "08" && scale === 1) return FLOOR_08_UNITS;
@@ -1172,6 +1286,7 @@ export const RESERVATION_FEE = 100_000;
 
 export interface FinancingBreakdown {
   propertyPrice: number;
+  downpaymentPct: number;
   downpayment: number;
   principal: number;
   annualRatePct: number;
@@ -1185,12 +1300,18 @@ export interface FinancingBreakdown {
   totalOutlay: number;
 }
 
-export function calculateFinancing(priceNumeric: number): FinancingBreakdown {
+export function calculateFinancing(
+  priceNumeric: number,
+  options?: FinancingOptions
+): FinancingBreakdown {
   const propertyPrice = Math.max(0, Math.round(priceNumeric));
-  const downpayment = Math.round(propertyPrice * 0.2);
+  const downpaymentPct = Math.min(80, Math.max(10, options?.downpaymentPct ?? 20));
+  const termYears = Math.min(30, Math.max(1, Math.round(options?.termYears ?? 20)));
+  const annualRatePct = Math.min(18, Math.max(1, options?.annualRatePct ?? 5));
+
+  const downpayment = Math.round(propertyPrice * (downpaymentPct / 100));
   const principal = propertyPrice - downpayment;
-  const annualRate = 0.05;
-  const termYears = 20;
+  const annualRate = annualRatePct / 100;
   const termMonths = termYears * 12;
   const monthlyRate = annualRate / 12;
   const monthlyPayment =
@@ -1205,9 +1326,10 @@ export function calculateFinancing(priceNumeric: number): FinancingBreakdown {
     principal > 0 ? ((totalInterest / principal) * 100).toFixed(2) : "0.00";
   return {
     propertyPrice,
+    downpaymentPct,
     downpayment,
     principal,
-    annualRatePct: 5,
+    annualRatePct,
     monthlyRatePct: `${(monthlyRate * 100).toFixed(4)}%`,
     termYears,
     termMonths,
@@ -1217,6 +1339,25 @@ export function calculateFinancing(priceNumeric: number): FinancingBreakdown {
     interestSharePct,
     totalOutlay: downpayment + totalLoanPayments,
   };
+}
+
+export function getSpecialistReply(
+  property: PropertyItem,
+  unit: UnitItem,
+  message: string
+): string {
+  const lower = message.toLowerCase();
+  if (lower.includes("visit") || lower.includes("viewing") || lower.includes("tour")) {
+    return `We can arrange a private showroom or virtual tour for ${property.name} (${property.location}) this week. You can also lock in a preferred date directly on the property page under Schedule Viewing.`;
+  }
+  if (lower.includes("payment") || lower.includes("schedule") || lower.includes("loan") || lower.includes("price")) {
+    const f = calculateFinancing(unit.priceNumeric);
+    return `For ${property.name}, ${unit.id} (${unit.areaSqm} sqm, ${unit.priceDisplay}), a standard 20% downpayment is ${formatPeso(f.downpayment)} with an estimated 20-year monthly amortization of ${formatPeso(f.monthlyPayment)} at 5% interest. You can adjust downpayment and term live in the Financing Calculator.`;
+  }
+  if (lower.includes("turnover") || lower.includes("ready") || lower.includes("status")) {
+    return `${property.name} is currently listed as ${property.status} (${property.unitsRange}, ${property.areaRange}). Our documentation desk will confirm exact turnover schedules upon unit reservation verification.`;
+  }
+  return `Thank you for your note regarding ${property.name} (${unit.id}). Our specialist desk has logged your inquiry and can assist via customerservice@megaworldcorp.com or +63 (02) 8888-6342 (Mon to Sat, 8:00 AM to 12:00 MN).`;
 }
 
 export function formatPeso(amount: number): string {
