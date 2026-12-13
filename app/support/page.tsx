@@ -221,6 +221,9 @@ export default function AgentSupportPage() {
                 </button>
                 <input
                   ref={inputRef}
+                  id="chat-message"
+                  name="message"
+                  aria-label="Message"
                   type="text"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}

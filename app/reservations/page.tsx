@@ -26,8 +26,8 @@ export default function ReservationsPage() {
   const [areaFilter, setAreaFilter] = useState("Any Area");
 
   const floorUnits = useMemo(
-    () => getUnitsForFloor(selectedFloor),
-    [selectedFloor]
+    () => getUnitsForFloor(selectedFloor, selectedProperty),
+    [selectedFloor, selectedProperty]
   );
 
   const filteredUnits = useMemo(() => {
@@ -123,13 +123,7 @@ export default function ReservationsPage() {
                   </select>
                 </div>
                 <span className="rounded-full bg-[#eef4ee] px-3.5 py-1.5 text-[11px] font-medium text-[#5b6d5b]">
-                  ●{" "}
-                  {selectedFloor === "08" &&
-                  unitTypeFilter === "All Unit Types" &&
-                  areaFilter === "Any Area"
-                    ? 18
-                    : availableUnitsCount}{" "}
-                  Units Available
+                  ● {availableUnitsCount} Units Available
                 </span>
               </div>
 

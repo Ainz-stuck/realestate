@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { ReservationProgress } from "@/components/reservation-progress";
 import { usePortal } from "@/components/portal-provider";
+import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
@@ -145,8 +146,10 @@ export default function ReviewReservationPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[#5b6472] mb-1">Reservation fee</p>
-                    <p className="font-price text-[#151b26]">₱100,000</p>
+                    <p className="text-[#5b6472] mb-1">Reservation Fee</p>
+                    <p className="font-price text-[#151b26]">
+                      {formatPeso(RESERVATION_FEE)}
+                    </p>
                   </div>
                 </div>
               </BezelCard>

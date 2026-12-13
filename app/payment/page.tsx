@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
-import { calculateFinancing, formatPeso } from "@/lib/portal-data";
+import {
+  calculateFinancing,
+  formatPeso,
+  parsePaymentAmount,
+} from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
@@ -75,8 +79,8 @@ export default function PaymentPage() {
       setFormError("Please select a payment method before submitting.");
       return;
     }
-    const numericAmount = Number(amountInput.replace(/,/g, "").trim());
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    const numericAmount = parsePaymentAmount(amountInput);
+    if (numericAmount === null) {
       setFormError("Please enter a valid payment amount greater than zero.");
       return;
     }

@@ -406,7 +406,7 @@ export default function ReservationDetailsPage() {
 
               <div className="rounded-2xl bg-white/[0.06] p-3.5 space-y-1.5 text-[12px] mb-6">
                 <div className="flex justify-between">
-                  <span className="text-white/65">Unit Reservation Hold</span>
+                  <span className="text-white/65">Reservation Fee</span>
                   <span className="font-price text-[#d4bc8b]">
                     {formatPeso(RESERVATION_FEE)}
                   </span>

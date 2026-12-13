@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { PROPERTIES } from "@/lib/portal-data";
 import {
   ArrowGlyph,
   BezelCard,
@@ -23,38 +24,28 @@ const QUICK_FILTERS = [
   { label: "Metro Manila", href: "/properties?location=Metro+Manila" },
 ];
 
-const RECOMMENDED = [
-  {
-    slug: "arcovia-palazzo",
-    badge: "Pre-selling",
-    location: "ArcoVia City · Pasig City",
-    name: "ArcoVia Palazzo",
-    meta: "Condominium · 1–3 Bedrooms",
-    priceLabel: "From ₱9.4M",
-    image: "/assets/mw-arcovia-palazzo.webp",
-    spanClass: "lg:col-span-6",
-  },
-  {
-    slug: "maple-grove",
-    badge: "140-ha Eco CBD",
-    location: "General Trias, Cavite",
-    name: "Maple Grove Park Village",
-    meta: "Residential Village · 280–520 sqm",
-    priceLabel: "From ₱12.5M",
-    image: "/assets/mw-maple-village.webp",
-    spanClass: "lg:col-span-3",
-  },
-  {
-    slug: "the-albany",
-    badge: "64 Exclusive Units",
-    location: "McKinley West · Taguig City",
-    name: "The Albany",
-    meta: "Smart Luxury · 2–3 BR Suites",
-    priceLabel: "From ₱28.5M",
-    image: "/assets/mw-the-albany.webp",
-    spanClass: "lg:col-span-3",
-  },
-];
+const RECOMMENDED_SLOTS = [
+  { slug: "arcovia-palazzo", spanClass: "lg:col-span-6" },
+  { slug: "maple-grove", spanClass: "lg:col-span-3" },
+  { slug: "the-albany", spanClass: "lg:col-span-3" },
+] as const;
+
+const RECOMMENDED = RECOMMENDED_SLOTS.flatMap(({ slug, spanClass }) => {
+  const prop = PROPERTIES.find((p) => p.slug === slug);
+  if (!prop) return [];
+  return [
+    {
+      slug: prop.slug,
+      badge: prop.badge,
+      location: prop.location,
+      name: prop.name,
+      meta: `${prop.type} · ${prop.unitsRange}`,
+      priceLabel: `From ${prop.startingPrice}`,
+      image: prop.catalogImage,
+      spanClass,
+    },
+  ];
+});
 
 const POPULAR_TOWNSHIPS = [
   {

@@ -2,6 +2,7 @@
 
 import { PortalFooter, PortalHeader } from "@/components/site-chrome";
 import { usePortal } from "@/components/portal-provider";
+import { RESERVATION_FEE, formatPeso } from "@/lib/portal-data";
 import {
   BezelCard,
   EyebrowPill,
@@ -144,7 +145,9 @@ export default function ReservationConfirmationPage() {
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">
                   Reservation Fee
                 </p>
-                <p className="font-price text-[#151b26]">₱100,000</p>
+                <p className="font-price text-[#151b26]">
+                  {formatPeso(RESERVATION_FEE)}
+                </p>
               </div>
               <div>
                 <p className="text-[10px] tracking-[0.2em] uppercase text-[#5b6472] mb-1">

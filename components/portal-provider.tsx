@@ -5,6 +5,7 @@ import {
   FLOOR_08_UNITS,
   PROPERTIES,
   calculateFinancing,
+  getUnitsForFloor,
   type PropertyItem,
   type UnitItem,
 } from "@/lib/portal-data";
@@ -245,7 +246,20 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setSelectedPropertySlug = (slug: string) => {
-    setPortalState((prev) => ({ ...prev, selectedPropertySlug: slug }));
+    const nextProperty = PROPERTIES.find((p) => p.slug === slug) ?? PROPERTIES[0];
+    const floorUnits = getUnitsForFloor("08", nextProperty);
+    const defaultUnit =
+      floorUnits[2]?.status === "Available"
+        ? floorUnits[2]
+        : floorUnits.find((u) => u.status === "Available") ?? floorUnits[0];
+    setPortalState((prev) => ({
+      ...prev,
+      selectedPropertySlug: nextProperty.slug,
+      selectedUnit:
+        prev.selectedPropertySlug === nextProperty.slug
+          ? prev.selectedUnit
+          : defaultUnit,
+    }));
   };
 
   const setSelectedUnit = (unit: UnitItem) => {

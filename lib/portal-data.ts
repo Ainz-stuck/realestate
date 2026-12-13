@@ -1162,25 +1162,40 @@ export const FLOOR_08_UNITS: UnitItem[] = [
   { id: "08-12", floor: "08", type: "2 Bedroom", areaSqm: 69, priceDisplay: "SOLD", priceNumeric: 15800000, orientation: "Corner Suite", status: "Sold" },
 ];
 
-export function getUnitsForFloor(floor: string): UnitItem[] {
-  if (floor === "08") return FLOOR_08_UNITS;
+// shortcut: scales condo floor template by property price; replace with real lot/floor inventory once backend exists
+export function getUnitsForFloor(floor: string, property?: PropertyItem): UnitItem[] {
+  const scale = (property?.startingPriceValue ?? 11.2) / 11.2;
+  if (floor === "08" && scale === 1) return FLOOR_08_UNITS;
   const floorOffset = (parseInt(floor, 10) - 8) * 0.15;
   return FLOOR_08_UNITS.map((unit, idx) => {
     const suffix = String(idx + 1).padStart(2, "0");
+    const scaledMillions = (unit.priceNumeric / 1_000_000) * scale + floorOffset;
     const adjustedMillions = Math.max(
-      7.9,
-      Math.round((unit.priceNumeric / 1_000_000 + floorOffset) * 10) / 10
+      3.5,
+      Math.round(scaledMillions * 10) / 10
     );
-    const isSold = (idx + parseInt(floor, 10)) % 5 === 0;
+    const areaSqm = Math.max(24, Math.round(unit.areaSqm * Math.sqrt(scale)));
+    const isSold =
+      floor === "08"
+        ? unit.status === "Sold"
+        : (idx + parseInt(floor, 10)) % 5 === 0;
     return {
       ...unit,
       id: `${floor}-${suffix}`,
       floor,
+      areaSqm,
       status: isSold ? "Sold" : "Available",
       priceNumeric: Math.round(adjustedMillions * 1_000_000),
       priceDisplay: isSold ? "SOLD" : `₱${adjustedMillions.toFixed(1)}M`,
     };
   });
+}
+
+export function parsePaymentAmount(input: string): number | null {
+  const cleaned = input.replace(/,/g, "").trim();
+  if (!cleaned) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 export const RESERVATION_FEE = 100_000;

@@ -44,8 +44,14 @@ export default function RegisterPage() {
       setFormError("Please complete all required personal information fields.");
       return;
     }
-    if (password.length < 8) {
-      setFormError("Password must be at least 8 characters long.");
+    if (
+      password.length < 8 ||
+      !/\d/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
+      setFormError(
+        "Password must be at least 8 characters with a number and special character."
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -57,10 +63,11 @@ export default function RegisterPage() {
       return;
     }
     setFormError("");
+    const normalizedMobile = mobile.trim().replace(/^(\+?63|0)/, "").trim();
     setUserProfile(firstName, lastName);
     updateReservationForm({
       email: email.trim(),
-      mobile: `+63 ${mobile.trim()}`,
+      mobile: `+63 ${normalizedMobile}`,
     });
     router.push("/dashboard");
   };
