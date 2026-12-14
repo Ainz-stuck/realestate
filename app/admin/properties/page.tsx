@@ -9,6 +9,7 @@ import {
   fetchStaffOptions,
   uploadAdminCatalogImage,
   writeClientAuditLog,
+  type StaffOption,
 } from "@/lib/admin-client";
 import {
   BezelCard,
@@ -90,7 +91,7 @@ const TYPE_FILTERS = ["All", "Condominium", "House & Lot", "Commercial"] as cons
 export default function AdminPropertiesPage() {
   const { authUser, userName, userRole, townships, refreshCatalog } = usePortal();
   const [rows, setRows] = useState<PropertyRow[]>([]);
-  const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
+  const [agents, setAgents] = useState<StaffOption[]>([]);
   const [typeFilter, setTypeFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
