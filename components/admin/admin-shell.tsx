@@ -352,10 +352,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 />
               </button>
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#785921] truncate">
+                <span className="hidden sm:inline text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#785921] shrink-0">
                   Operations
                 </span>
-                <span className="text-[#151b26]/25 text-[11px]" aria-hidden="true">
+                <span className="hidden sm:inline text-[#151b26]/25 text-[11px] shrink-0" aria-hidden="true">
                   /
                 </span>
                 <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#151b26] truncate">
