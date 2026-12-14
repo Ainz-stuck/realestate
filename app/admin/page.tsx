@@ -442,11 +442,21 @@ export default function AdminOverviewPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-2xl bg-[#f8e6e4] ring-1 ring-[#9f2f2f]/25 px-4 py-3 text-[13px] text-[#7c2323]"
+          className="rounded-2xl bg-[#f8e6e4] ring-1 ring-[#9f2f2f]/25 px-4 py-3 text-[13px] text-[#7c2323] flex flex-wrap items-center justify-between gap-3"
         >
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadOverview(period)}
+            className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#7c2323] ring-1 ring-[#9f2f2f]/25 hover:bg-[#fdf5f4] cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       )}
+
+      {!error || data ? (
+        <>
 
       {/* Slim Threshold Alert Rail */}
       {Boolean(data?.alerts?.length) && (
@@ -1285,7 +1295,7 @@ export default function AdminOverviewPage() {
                       : "bg-[#fdfbf7] ring-1 ring-[#151b26]/10 text-[#5b6472] hover:text-[#151b26]"
                   }`}
                 >
-                  Team Online ({data?.agents?.length ?? 0})
+                  Agent Roster ({data?.kpis.onlineAgents ?? 0}/{data?.kpis.totalAgents ?? 0} Online)
                 </button>
                 <button
                   type="button"
@@ -1326,17 +1336,23 @@ export default function AdminOverviewPage() {
                       </div>
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium shrink-0 ${
-                          ag.agent_online
+                          !ag.is_active
+                            ? "bg-[#f8e6e4] text-[#9f2f2f]"
+                            : ag.agent_online
                             ? "bg-[#eef4ee] text-[#3f573f]"
                             : "bg-[#efeee9] text-[#5b6472]"
                         }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            ag.agent_online ? "bg-[#5b6d5b]" : "bg-[#b5945b]"
+                            !ag.is_active
+                              ? "bg-[#9f2f2f]"
+                              : ag.agent_online
+                              ? "bg-[#5b6d5b]"
+                              : "bg-[#b5945b]"
                           }`}
                         />
-                        {ag.agent_online ? "Online" : "Away"}
+                        {!ag.is_active ? "Inactive" : ag.agent_online ? "Online" : "Away"}
                       </span>
                     </div>
                   ))}
@@ -1372,6 +1388,8 @@ export default function AdminOverviewPage() {
           </BezelCard>
         </Reveal>
       )}
+        </>
+      ) : null}
     </div>
   );
 }

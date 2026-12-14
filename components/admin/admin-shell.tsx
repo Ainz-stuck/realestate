@@ -97,10 +97,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     setAgentOnline(next);
     setTogglingOnline(true);
     try {
-      await supabase
+      const { error: updateErr } = await supabase
         .from("profiles")
         .update({ agent_online: next, updated_at: new Date().toISOString() })
         .eq("id", authUser.id);
+      if (updateErr) {
+        setAgentOnline(!next);
+        return;
+      }
       if (next) {
         const { error: rpcErr } = await supabase.rpc("auto_assign_waiting_threads");
         if (!rpcErr) {
@@ -382,23 +386,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                disabled={togglingOnline}
-                onClick={() => void handleToggleOnline()}
-                className={`rounded-full px-3.5 py-1.5 inline-flex items-center gap-2 text-[12px] font-medium ring-1 cursor-pointer whitespace-nowrap active:scale-[0.98] ${SPRING_EASE} ${
-                  agentOnline
-                    ? "bg-[#eef4ee] ring-[#5b6d5b]/30 text-[#3f573f]"
-                    : "bg-[#fdfbf7] ring-[#151b26]/12 text-[#5b6472]"
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    agentOnline ? "bg-[#5b6d5b]" : "bg-[#b5945b]"
+              {!isAdmin && (
+                <button
+                  type="button"
+                  disabled={togglingOnline}
+                  onClick={() => void handleToggleOnline()}
+                  className={`rounded-full px-3.5 py-1.5 inline-flex items-center gap-2 text-[12px] font-medium ring-1 cursor-pointer whitespace-nowrap active:scale-[0.98] ${SPRING_EASE} ${
+                    agentOnline
+                      ? "bg-[#eef4ee] ring-[#5b6d5b]/30 text-[#3f573f]"
+                      : "bg-[#fdfbf7] ring-[#151b26]/12 text-[#5b6472]"
                   }`}
-                />
-                <span>{agentOnline ? "Desk Online" : "Desk Away"}</span>
-              </button>
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      agentOnline ? "bg-[#5b6d5b]" : "bg-[#b5945b]"
+                    }`}
+                  />
+                  <span>{agentOnline ? "Desk Online" : "Desk Away"}</span>
+                </button>
+              )}
 
               <Link
                 href="/"

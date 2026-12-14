@@ -16,14 +16,16 @@ export async function fetchStaffOptions(): Promise<StaffOption[]> {
     if (!res.ok) return [];
     const json = await res.json();
     if (!Array.isArray(json?.agents)) return [];
-    return json.agents.map((a: Record<string, unknown>) => ({
-      id: String(a.id),
-      name:
-        `${String(a.first_name ?? "")} ${String(a.last_name ?? "")}`.trim() ||
-        String(a.email ?? "Agent"),
-      role: String(a.role ?? "agent"),
-      online: Boolean(a.agent_online),
-    }));
+    return json.agents
+      .filter((a: Record<string, unknown>) => a.is_active !== false)
+      .map((a: Record<string, unknown>) => ({
+        id: String(a.id),
+        name:
+          `${String(a.first_name ?? "")} ${String(a.last_name ?? "")}`.trim() ||
+          String(a.email ?? "Agent"),
+        role: String(a.role ?? "agent"),
+        online: Boolean(a.agent_online),
+      }));
   } catch {
     return [];
   }

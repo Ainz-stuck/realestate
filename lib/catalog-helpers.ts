@@ -424,23 +424,6 @@ export function validateStorageAccess(params: {
   return { allowed: false, error: "You do not have permission to access this file." };
 }
 
-export function resolveThreadAssignee(
-  defaultAgentId: string | null | undefined,
-  agents: (Pick<AgentPublicProfile, "id" | "online" | "isActive"> & {
-    openCount?: number;
-  })[]
-): string | null {
-  const onlineAgents = agents.filter((agent) => agent.isActive && agent.online);
-  if (onlineAgents.length === 0) return null;
-  if (defaultAgentId) {
-    const preferred = onlineAgents.find((agent) => agent.id === defaultAgentId);
-    if (preferred) return preferred.id;
-  }
-  return onlineAgents.reduce((best, candidate) =>
-    (candidate.openCount ?? 0) < (best.openCount ?? 0) ? candidate : best
-  ).id;
-}
-
 const VALID_AMENITY_KEYS = new Set<AmenityIconKey>([
   "pool",
   "fitness",

@@ -180,6 +180,10 @@ export async function PATCH(request: Request) {
       .catch(() => undefined);
   }
 
+  if (body.agentOnline === true) {
+    await adminClient.rpc("auto_assign_waiting_threads").then(() => undefined, () => undefined);
+  }
+
   await logAuditEvent(adminClient, session, {
     action: "agent.updated",
     entityType: "profile",

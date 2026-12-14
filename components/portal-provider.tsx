@@ -32,7 +32,6 @@ import {
   mapTownshipRow,
   mergeInventoryWithOverrides,
   resolvePropertyName,
-  resolveThreadAssignee,
   validateAttachmentMeta,
   type AgentPublicProfile,
   type BuyerPaymentItem,
@@ -964,6 +963,21 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     };
   }, [authUser, loadBuyerAccountData]);
 
+  const refreshAgentsList = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !authUser) return;
+    const { data } = await supabase
+      .from("profiles")
+      .select(
+        "id, first_name, last_name, email, agent_title, agent_phone, agent_office, agent_hours, agent_avatar_url, agent_online, is_active"
+      )
+      .eq("role", "agent")
+      .eq("is_active", true);
+    if (Array.isArray(data)) {
+      setAgentsList(data.map((r) => mapAgentProfile(r)));
+    }
+  }, [authUser]);
+
   // Realtime subscription for live customer support replies and thread updates
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -982,6 +996,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         (payload) => {
           if (payload.new && typeof payload.new === "object") {
             setActiveThread(mapThreadRow(payload.new as Record<string, unknown>));
+            void refreshAgentsList();
           }
         }
       );
@@ -1029,7 +1044,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     return () => {
       void supabase.removeChannel(threadChannel);
     };
-  }, [authUser, activeThread?.id]);
+  }, [authUser, activeThread?.id, refreshAgentsList]);
 
   const signOut = async () => {
     const supabase = getSupabaseBrowserClient();
@@ -1251,7 +1266,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
 
     const prop = properties.find((p) => p.slug === input.propertySlug);
-    const assignedAgentId = propertyDefaultAgents[input.propertySlug] ?? null;
+    const defaultAgentId = propertyDefaultAgents[input.propertySlug];
+    const assignedAgentId =
+      defaultAgentId && agentsList.some((a) => a.id === defaultAgentId)
+        ? defaultAgentId
+        : null;
     const { data: inserted, error } = await supabase
       .from("viewing_requests")
       .insert({
@@ -1578,37 +1597,66 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
         if (!thread) {
           if (!creatingThreadRef.current) {
-            const routedAgentId = resolveThreadAssignee(
-              propertyDefaultAgents[selectedProperty.slug],
-              agentsList
-            );
             creatingThreadRef.current = (async () => {
-              const { data: createdThread } = await supabase
+              const threadPatch = {
+                status: "Open",
+                property_slug: selectedProperty.slug,
+                unit_code: selectedUnit.id,
+                last_message_preview: bodyText.slice(0, 140),
+                updated_at: now.toISOString(),
+              };
+
+              const { data: existing, error: lookupErr } = await supabase
                 .from("support_threads")
-                .upsert(
-                  {
+                .select("*")
+                .eq("user_id", authUser.id)
+                .maybeSingle();
+              if (lookupErr) throw new Error(lookupErr.message);
+
+              let savedRow: Record<string, unknown> | null = null;
+              if (existing) {
+                const { data: updated, error: updateErr } = await supabase
+                  .from("support_threads")
+                  .update(threadPatch)
+                  .eq("id", existing.id)
+                  .select("*")
+                  .single();
+                if (updateErr) throw new Error(updateErr.message);
+                savedRow = updated as Record<string, unknown> | null;
+              } else {
+                const { data: inserted, error: insertErr } = await supabase
+                  .from("support_threads")
+                  .insert({
                     user_id: authUser.id,
                     reservation_id: reservationId,
                     customer_name: userName,
                     customer_email: authUser.email,
-                    property_slug: selectedProperty.slug,
-                    unit_code: selectedUnit.id,
-                    assigned_agent_id: routedAgentId,
-                    status: "Open",
                     priority: "normal",
                     subject: `${selectedProperty.name} · ${selectedUnit.id}`,
-                    last_message_preview: bodyText.slice(0, 140),
-                    updated_at: now.toISOString(),
-                  },
-                  { onConflict: "user_id" }
-                )
-                .select("*")
-                .single();
-              if (!createdThread) return null;
-              const mapped = mapThreadRow(
-                createdThread as Record<string, unknown>
-              );
+                    ...threadPatch,
+                  })
+                  .select("*")
+                  .single();
+
+                if (insertErr?.code === "23505") {
+                  const { data: raced } = await supabase
+                    .from("support_threads")
+                    .update(threadPatch)
+                    .eq("user_id", authUser.id)
+                    .select("*")
+                    .single();
+                  savedRow = raced as Record<string, unknown> | null;
+                } else if (insertErr) {
+                  throw new Error(insertErr.message);
+                } else {
+                  savedRow = inserted as Record<string, unknown> | null;
+                }
+              }
+
+              if (!savedRow) return null;
+              const mapped = mapThreadRow(savedRow);
               setActiveThread(mapped);
+              void refreshAgentsList();
               return mapped;
             })().finally(() => {
               creatingThreadRef.current = null;
@@ -1634,6 +1682,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           }
           if (updatedThread) {
             setActiveThread(mapThreadRow(updatedThread as Record<string, unknown>));
+            void refreshAgentsList();
           }
         }
 

@@ -767,11 +767,13 @@ export default function AdminPropertiesPage() {
               className="w-full h-11 px-3 rounded-xl bg-white ring-1 ring-[#151b26]/12"
             >
               <option value="">Shared Unassigned Queue</option>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
+              {agents
+                .filter((a) => a.role === "agent")
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
             </select>
           </div>
 

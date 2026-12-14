@@ -517,7 +517,8 @@ declare
   v_agent_id uuid;
   v_assigned integer := 0;
 begin
-  if not public.is_staff() then
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role'
+     and not public.is_staff() then
     raise exception 'Staff privileges required';
   end if;
 
@@ -629,7 +630,16 @@ begin
   end if;
 
   select coalesce((select ps.reservation_fee from public.portal_settings ps where ps.id = 'default'), 100000) into v_fee;
-  select pr.default_agent_id into v_default_agent from public.properties pr where pr.slug = p_property_slug;
+  select p.id into v_default_agent
+  from public.properties pr
+  join public.profiles p on p.id = pr.default_agent_id
+  where pr.slug = p_property_slug
+    and p.role = 'agent'
+    and p.is_active = true
+  limit 1;
+  if v_default_agent is null then
+    v_default_agent := public.pick_available_support_agent(p_property_slug);
+  end if;
 
   update public.units set status = 'Reserved', updated_at = now() where public.units.id = v_unit.id;
 
