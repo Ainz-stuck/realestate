@@ -76,7 +76,15 @@ export default function RegisterPage() {
     );
 
     const supabase = getSupabaseBrowserClient();
-    if (supabase) {
+    if (!supabase) {
+      setFormError(
+        "Registration service is not configured for this deployment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in Vercel and redeploy."
+      );
+      setSubmitting(false);
+      return;
+    }
+
+    try {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -130,6 +138,14 @@ export default function RegisterPage() {
         setSubmitting(false);
         return;
       }
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create account right now. Please try again."
+      );
+      setSubmitting(false);
+      return;
     }
 
     setUserProfile(firstName, lastName);

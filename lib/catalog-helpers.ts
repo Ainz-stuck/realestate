@@ -381,6 +381,18 @@ export function canAccessAdminPath(
   return { allowed: true };
 }
 
+export function evaluateMissingSupabaseProxy(
+  pathname: string
+): { action: "next" } | { action: "json_503" } | { action: "redirect"; to: string } {
+  if (pathname.startsWith("/api/admin/")) {
+    return { action: "json_503" };
+  }
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return { action: "redirect", to: "/sign-in?error=config_missing" };
+  }
+  return { action: "next" };
+}
+
 const PRIVATE_STORAGE_BUCKETS = new Set(["payment-proofs", "support-attachments"]);
 
 export function validateStorageAccess(params: {

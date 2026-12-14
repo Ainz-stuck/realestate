@@ -1,11 +1,31 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { canAccessAdminPath, type UserRole } from "@/lib/catalog-helpers";
+import {
+  canAccessAdminPath,
+  evaluateMissingSupabaseProxy,
+  type UserRole,
+} from "@/lib/catalog-helpers";
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminApi = pathname.startsWith("/api/admin/");
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
+    const decision = evaluateMissingSupabaseProxy(pathname);
+    if (decision.action === "json_503") {
+      return NextResponse.json(
+        { error: "Supabase server credentials are not configured." },
+        { status: 503 }
+      );
+    }
+    if (decision.action === "redirect") {
+      return NextResponse.redirect(new URL(decision.to, request.url));
+    }
     return NextResponse.next({ request });
   }
 
@@ -31,10 +51,6 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isAdminApi = pathname.startsWith("/api/admin/");
 
   if (isAdminPage || isAdminApi) {
     if (!user) {

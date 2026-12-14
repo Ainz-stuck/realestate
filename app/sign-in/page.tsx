@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AuthHeader } from "@/components/site-chrome";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { sanitizeNextPath } from "@/lib/catalog-helpers";
@@ -15,7 +15,6 @@ import {
 } from "@/components/luxury-primitives";
 
 function SignInInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
   const [email, setEmail] = useState("");
@@ -23,11 +22,16 @@ function SignInInner() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState(() =>
-    searchParams.get("error") === "link_expired"
-      ? "That verification or password reset link has expired. Please sign in or request a new link."
-      : ""
-  );
+  const [formError, setFormError] = useState(() => {
+    const errParam = searchParams.get("error");
+    if (errParam === "link_expired") {
+      return "That verification or password reset link has expired. Please sign in or request a new link.";
+    }
+    if (errParam === "config_missing") {
+      return "Supabase environment variables are not configured on this deployment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY) in Vercel and redeploy.";
+    }
+    return "";
+  });
   const [resetMessage, setResetMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,7 +44,15 @@ function SignInInner() {
     setSubmitting(true);
 
     const supabase = getSupabaseBrowserClient();
-    if (supabase) {
+    if (!supabase) {
+      setFormError(
+        "Supabase environment variables are not configured on this deployment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY) in Vercel and redeploy."
+      );
+      setSubmitting(false);
+      return;
+    }
+
+    try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
@@ -51,6 +63,7 @@ function SignInInner() {
         return;
       }
 
+      let targetPath = "/dashboard";
       if (data.user) {
         const { data: profile } = await supabase
           .from("profiles")
@@ -65,27 +78,26 @@ function SignInInner() {
           setSubmitting(false);
           return;
         }
-        if (nextPath) {
-          const safeNext = sanitizeNextPath(nextPath, "");
-          if (safeNext) {
-            router.push(safeNext);
-            return;
-          }
-        }
-        if (profile?.role === "admin" || profile?.role === "agent") {
-          router.push("/admin");
-          return;
+        const safeNext = nextPath ? sanitizeNextPath(nextPath, "") : "";
+        if (safeNext) {
+          targetPath = safeNext;
+        } else if (profile?.role === "admin" || profile?.role === "agent") {
+          targetPath = "/admin";
         }
       } else if (nextPath) {
         const safeNext = sanitizeNextPath(nextPath, "");
-        if (safeNext) {
-          router.push(safeNext);
-          return;
-        }
+        if (safeNext) targetPath = safeNext;
       }
-    }
 
-    router.push("/dashboard");
+      window.location.assign(targetPath);
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "Unable to sign in right now. Please try again."
+      );
+      setSubmitting(false);
+    }
   };
 
   const handleForgotPassword = async () => {
@@ -233,8 +245,13 @@ function SignInInner() {
                 </div>
 
                 <div className="flex items-center justify-between text-[13px] pt-1">
-                  <label className="flex items-center gap-2.5 text-[#5b6472] cursor-pointer select-none">
+                  <label
+                    htmlFor="signin-remember"
+                    className="flex items-center gap-2.5 text-[#5b6472] cursor-pointer select-none"
+                  >
                     <input
+                      id="signin-remember"
+                      name="rememberMe"
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
