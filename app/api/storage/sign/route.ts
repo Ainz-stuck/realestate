@@ -25,14 +25,14 @@ export async function POST(request: Request) {
   const bucket = String(body?.bucket ?? "");
   const path = String(body?.path ?? "");
 
-  const { data: profile } = await adminClient
+  const { data: profile, error: profileError } = await adminClient
     .from("profiles")
     .select("role, is_active")
     .eq("id", user.id)
     .maybeSingle();
 
   const role = (profile?.role as UserRole | undefined) ?? "buyer";
-  const isActive = profile?.is_active !== false;
+  const isActive = !profileError && profile?.is_active === true;
 
   const access = validateStorageAccess({
     bucket,

@@ -116,7 +116,7 @@ declare
   v_agent_id uuid;
   v_assigned integer := 0;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role'
+  if coalesce(auth.role(), '') <> 'service_role'
      and not public.is_staff() then
     raise exception 'Staff privileges required';
   end if;

@@ -118,6 +118,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: profileError.message }, { status: 500 });
   }
 
+  const { error: routeErr } = await adminClient.rpc("auto_assign_waiting_threads");
+  if (routeErr) {
+    console.error("auto_assign_waiting_threads failed after agent create:", routeErr.message);
+  }
+
   await logAuditEvent(adminClient, session, {
     action: "agent.created",
     entityType: "profile",
@@ -181,7 +186,10 @@ export async function PATCH(request: Request) {
   }
 
   if (body.agentOnline === true) {
-    await adminClient.rpc("auto_assign_waiting_threads").then(() => undefined, () => undefined);
+    const { error: routeErr } = await adminClient.rpc("auto_assign_waiting_threads");
+    if (routeErr) {
+      console.error("auto_assign_waiting_threads failed after agent update:", routeErr.message);
+    }
   }
 
   await logAuditEvent(adminClient, session, {

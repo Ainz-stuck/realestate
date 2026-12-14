@@ -388,7 +388,7 @@ security definer
 set search_path to ''
 as $$
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') = 'authenticated'
+  if coalesce(auth.role(), '') = 'authenticated'
      and public.current_user_role() <> 'admin' then
     if old.is_active = false then
       raise exception 'Disabled accounts cannot modify profile data';
@@ -517,7 +517,7 @@ declare
   v_agent_id uuid;
   v_assigned integer := 0;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role'
+  if coalesce(auth.role(), '') <> 'service_role'
      and not public.is_staff() then
     raise exception 'Staff privileges required';
   end if;
