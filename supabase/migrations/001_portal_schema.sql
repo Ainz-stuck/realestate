@@ -409,28 +409,139 @@ create trigger trg_prevent_role_escalation
   before update on public.profiles
   for each row execute function public.prevent_client_role_escalation();
 
-create or replace function public.guard_support_thread_update()
+create or replace function public.pick_available_support_agent(p_property_slug text)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $$
+declare
+  v_agent_id uuid;
+begin
+  -- 1. Prefer the property's configured specialist if active and currently online
+  if p_property_slug is not null and p_property_slug <> '' then
+    select pr.default_agent_id
+    into v_agent_id
+    from public.properties pr
+    join public.profiles p on p.id = pr.default_agent_id
+    where pr.slug = p_property_slug
+      and p.role = 'agent'
+      and p.is_active = true
+      and p.agent_online = true
+    limit 1;
+
+    if v_agent_id is not null then
+      return v_agent_id;
+    end if;
+  end if;
+
+  -- 2. Otherwise balance across active online agents with fewest Open threads
+  select p.id
+  into v_agent_id
+  from public.profiles p
+  left join public.support_threads t
+    on t.assigned_agent_id = p.id
+   and t.status = 'Open'
+  where p.role = 'agent'
+    and p.is_active = true
+    and p.agent_online = true
+  group by p.id, p.created_at
+  order by count(t.id) asc, p.created_at asc, p.id asc
+  limit 1;
+
+  return v_agent_id;
+end;
+$$;
+
+drop trigger if exists trg_guard_support_thread_update on public.support_threads;
+drop function if exists public.guard_support_thread_update();
+
+create or replace function public.route_and_guard_support_thread()
 returns trigger
 language plpgsql
 security definer
 set search_path to ''
 as $$
+declare
+  v_current_online boolean;
 begin
-  if not public.is_staff() then
-    if new.assigned_agent_id is distinct from old.assigned_agent_id
-      or new.priority is distinct from old.priority
-      or new.user_id is distinct from old.user_id then
-      raise exception 'Buyers cannot modify thread assignment or priority';
+  if tg_op = 'UPDATE' then
+    if not public.is_staff() then
+      if new.assigned_agent_id is distinct from old.assigned_agent_id
+        or new.priority is distinct from old.priority
+        or new.user_id is distinct from old.user_id then
+        raise exception 'Buyers cannot modify thread assignment or priority';
+      end if;
+
+      if new.assigned_agent_id is null then
+        new.assigned_agent_id := public.pick_available_support_agent(new.property_slug);
+      elsif old.status = 'Resolved' and new.status = 'Open' then
+        select exists (
+          select 1 from public.profiles p
+          where p.id = new.assigned_agent_id
+            and p.role = 'agent'
+            and p.is_active = true
+            and p.agent_online = true
+        ) into v_current_online;
+
+        if not v_current_online then
+          new.assigned_agent_id := public.pick_available_support_agent(new.property_slug);
+        end if;
+      end if;
     end if;
+    return new;
+  end if;
+
+  -- INSERT: enforce server-side routing when buyer opens a thread or no assignee was provided
+  if not public.is_staff() or new.assigned_agent_id is null then
+    new.assigned_agent_id := public.pick_available_support_agent(new.property_slug);
   end if;
   return new;
 end;
 $$;
 
-drop trigger if exists trg_guard_support_thread_update on public.support_threads;
-create trigger trg_guard_support_thread_update
-  before update on public.support_threads
-  for each row execute function public.guard_support_thread_update();
+drop trigger if exists trg_route_and_guard_support_thread on public.support_threads;
+create trigger trg_route_and_guard_support_thread
+  before insert or update on public.support_threads
+  for each row execute function public.route_and_guard_support_thread();
+
+create or replace function public.auto_assign_waiting_threads()
+returns integer
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  rec record;
+  v_agent_id uuid;
+  v_assigned integer := 0;
+begin
+  if not public.is_staff() then
+    raise exception 'Staff privileges required';
+  end if;
+
+  for rec in
+    select id, property_slug
+    from public.support_threads
+    where status = 'Open'
+      and assigned_agent_id is null
+    order by updated_at asc
+    for update skip locked
+  loop
+    v_agent_id := public.pick_available_support_agent(rec.property_slug);
+    if v_agent_id is not null then
+      update public.support_threads
+      set assigned_agent_id = v_agent_id,
+          updated_at = now()
+      where id = rec.id;
+      v_assigned := v_assigned + 1;
+    end if;
+  end loop;
+
+  return v_assigned;
+end;
+$$;
 
 create or replace function public.insert_thread_greeting()
 returns trigger
@@ -755,6 +866,8 @@ revoke all on function public.create_reservation_atomic(text, uuid, text, text, 
 revoke all on function public.cancel_reservation_atomic(uuid) from public, anon;
 revoke all on function public.cancel_viewing_atomic(uuid) from public, anon;
 revoke all on function public.review_payment_atomic(uuid, text, text) from public, anon;
+revoke all on function public.pick_available_support_agent(text) from public, anon;
+revoke all on function public.auto_assign_waiting_threads() from public, anon;
 revoke all on function public.get_admin_inventory_summary() from public, anon, authenticated;
 
 grant execute on function public.current_user_role() to authenticated, service_role;
@@ -764,6 +877,8 @@ grant execute on function public.create_reservation_atomic(text, uuid, text, tex
 grant execute on function public.cancel_reservation_atomic(uuid) to authenticated, service_role;
 grant execute on function public.cancel_viewing_atomic(uuid) to authenticated, service_role;
 grant execute on function public.review_payment_atomic(uuid, text, text) to authenticated, service_role;
+grant execute on function public.pick_available_support_agent(text) to authenticated, service_role;
+grant execute on function public.auto_assign_waiting_threads() to authenticated, service_role;
 grant execute on function public.get_admin_inventory_summary() to service_role;
 
 alter table public.profiles enable row level security;

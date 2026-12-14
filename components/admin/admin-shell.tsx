@@ -96,11 +96,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     const next = !agentOnline;
     setAgentOnline(next);
     setTogglingOnline(true);
-    await supabase
-      .from("profiles")
-      .update({ agent_online: next, updated_at: new Date().toISOString() })
-      .eq("id", authUser.id);
-    setTogglingOnline(false);
+    try {
+      await supabase
+        .from("profiles")
+        .update({ agent_online: next, updated_at: new Date().toISOString() })
+        .eq("id", authUser.id);
+      if (next) {
+        const { error: rpcErr } = await supabase.rpc("auto_assign_waiting_threads");
+        if (!rpcErr) {
+          const { count } = await supabase
+            .from("support_threads")
+            .select("id", { count: "exact", head: true })
+            .is("assigned_agent_id", null)
+            .eq("status", "Open");
+          setUnassignedCount(count ?? 0);
+        }
+      }
+    } finally {
+      setTogglingOnline(false);
+    }
   };
 
   const handleSignOut = async () => {

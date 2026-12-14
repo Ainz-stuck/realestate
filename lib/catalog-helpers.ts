@@ -426,13 +426,19 @@ export function validateStorageAccess(params: {
 
 export function resolveThreadAssignee(
   defaultAgentId: string | null | undefined,
-  agents: Pick<AgentPublicProfile, "id" | "online" | "isActive">[]
+  agents: (Pick<AgentPublicProfile, "id" | "online" | "isActive"> & {
+    openCount?: number;
+  })[]
 ): string | null {
-  if (!defaultAgentId) return null;
-  const match = agents.find(
-    (agent) => agent.id === defaultAgentId && agent.isActive && agent.online
-  );
-  return match ? match.id : null;
+  const onlineAgents = agents.filter((agent) => agent.isActive && agent.online);
+  if (onlineAgents.length === 0) return null;
+  if (defaultAgentId) {
+    const preferred = onlineAgents.find((agent) => agent.id === defaultAgentId);
+    if (preferred) return preferred.id;
+  }
+  return onlineAgents.reduce((best, candidate) =>
+    (candidate.openCount ?? 0) < (best.openCount ?? 0) ? candidate : best
+  ).id;
 }
 
 const VALID_AMENITY_KEYS = new Set<AmenityIconKey>([

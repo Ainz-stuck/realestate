@@ -1616,7 +1616,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           }
           thread = await creatingThreadRef.current;
         } else {
-          const { error: threadErr } = await supabase
+          const { data: updatedThread, error: threadErr } = await supabase
             .from("support_threads")
             .update({
               status: "Open",
@@ -1625,10 +1625,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
               last_message_preview: bodyText.slice(0, 140),
               updated_at: now.toISOString(),
             })
-            .eq("id", thread.id);
+            .eq("id", thread.id)
+            .select("*")
+            .single();
           if (threadErr) {
             rollbackOptimistic(threadErr.message);
             return;
+          }
+          if (updatedThread) {
+            setActiveThread(mapThreadRow(updatedThread as Record<string, unknown>));
           }
         }
 

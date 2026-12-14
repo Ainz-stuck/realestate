@@ -90,6 +90,7 @@ function InquiriesDeskInner() {
     file: File;
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const [autoRouting, setAutoRouting] = useState(false);
   const [notice, setNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const appliedDeepLinkRef = useRef(false);
@@ -267,6 +268,26 @@ function InquiriesDeskInner() {
     await loadThreads();
   };
 
+  const handleAutoRouteWaiting = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    setAutoRouting(true);
+    setNotice("");
+    const { data, error } = await supabase.rpc("auto_assign_waiting_threads");
+    setAutoRouting(false);
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
+    const count = typeof data === "number" ? data : Number(data) || 0;
+    setNotice(
+      count > 0
+        ? `Auto-assigned ${count} waiting ${count === 1 ? "inquiry" : "inquiries"} to online specialists.`
+        : "No online active specialists are currently available to claim waiting inquiries."
+    );
+    await loadThreads();
+  };
+
   const handleDownloadAttachment = async (path: string) => {
     const signed = await signStorageUrl("support-attachments", path);
     if (signed.url) {
@@ -375,6 +396,20 @@ function InquiriesDeskInner() {
         title="Live Inquiries"
         accent="Inbox."
         subtitle="Claim unassigned buyer inquiries, share documents, and answer in real time. Replies sync immediately to /support."
+        actions={
+          counts.unassigned > 0 ? (
+            <MagneticButton
+              type="button"
+              variant="gold"
+              disabled={autoRouting}
+              onClick={() => void handleAutoRouteWaiting()}
+            >
+              {autoRouting
+                ? "Auto-Routing..."
+                : `Auto-Route Queue (${counts.unassigned})`}
+            </MagneticButton>
+          ) : undefined
+        }
       />
 
       <AdminSummaryStrip
