@@ -119,28 +119,6 @@ export function generateStrongPassword(length = 16) {
   return chars.join("");
 }
 
-export function loadEnvLocal(filePath = path.join(process.cwd(), ".env.local")) {
-  if (!fs.existsSync(filePath)) return {};
-  const out = {};
-  const lines = fs.readFileSync(filePath, "utf8").split(/\r?\n/);
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-    const eqIdx = line.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = line.slice(0, eqIdx).replace(/^export\s+/, "").trim();
-    let val = line.slice(eqIdx + 1).trim();
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1);
-    }
-    if (key) out[key] = val;
-  }
-  return out;
-}
-
 async function listAllUsersByEmail(supabase) {
   const map = new Map();
   let page = 1;
@@ -158,11 +136,16 @@ async function listAllUsersByEmail(supabase) {
   return map;
 }
 
-export async function provisionStaff({ dryRun = false } = {}) {
-  const fileEnv = loadEnvLocal();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || fileEnv.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY || fileEnv.SUPABASE_SERVICE_ROLE_KEY;
+export async function provisionStaff({
+  dryRun = false,
+  resetPasswords = false,
+} = {}) {
+  const envPath = path.join(process.cwd(), ".env.local");
+  if (fs.existsSync(envPath) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(envPath);
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!dryRun && (!url || !serviceKey)) {
     throw new Error(
@@ -171,6 +154,7 @@ export async function provisionStaff({ dryRun = false } = {}) {
   }
 
   const results = [];
+  const errors = [];
   if (dryRun) {
     for (const member of STAFF_ROSTER) {
       results.push({
@@ -183,7 +167,7 @@ export async function provisionStaff({ dryRun = false } = {}) {
         matchedProperties: member.propertySlugs.length,
       });
     }
-    return results;
+    return { results, errors };
   }
 
   const supabase = createClient(url, serviceKey, {
@@ -192,96 +176,116 @@ export async function provisionStaff({ dryRun = false } = {}) {
   const existingByEmail = await listAllUsersByEmail(supabase);
 
   for (const member of STAFF_ROSTER) {
-    const password = generateStrongPassword();
     const emailKey = member.email.toLowerCase();
     const existing = existingByEmail.get(emailKey);
     const metadata = {
       first_name: member.firstName,
       last_name: member.lastName,
     };
+    let committedPassword = null;
 
-    let userId;
-    let action;
-    if (existing) {
-      const { error: updateErr } = await supabase.auth.admin.updateUserById(
-        existing.id,
-        {
-          password,
+    try {
+      let userId;
+      let action;
+      if (existing) {
+        const nextPassword = resetPasswords ? generateStrongPassword() : null;
+        const updatePayload = {
           email_confirm: true,
           ban_duration: "none",
           user_metadata: metadata,
+          ...(nextPassword ? { password: nextPassword } : {}),
+        };
+        const { error: updateErr } = await supabase.auth.admin.updateUserById(
+          existing.id,
+          updatePayload
+        );
+        if (updateErr) {
+          throw new Error(`Failed updating ${member.email}: ${updateErr.message}`);
         }
-      );
-      if (updateErr) {
-        throw new Error(`Failed updating ${member.email}: ${updateErr.message}`);
+        committedPassword = nextPassword;
+        userId = existing.id;
+        action = nextPassword ? "password-reset" : "synced";
+      } else {
+        const nextPassword = generateStrongPassword();
+        const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+          email: member.email,
+          password: nextPassword,
+          email_confirm: true,
+          user_metadata: metadata,
+        });
+        if (createErr || !created?.user) {
+          throw new Error(
+            `Failed creating ${member.email}: ${createErr?.message ?? "Unknown error"}`
+          );
+        }
+        committedPassword = nextPassword;
+        userId = created.user.id;
+        action = "created";
       }
-      userId = existing.id;
-      action = "updated";
-    } else {
-      const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+
+      const { error: profileErr } = await supabase.from("profiles").upsert({
+        id: userId,
         email: member.email,
-        password,
-        email_confirm: true,
-        user_metadata: metadata,
+        first_name: member.firstName,
+        last_name: member.lastName,
+        mobile: member.agentPhone,
+        role: member.role,
+        is_active: true,
+        agent_title: member.agentTitle,
+        agent_phone: member.agentPhone,
+        agent_office: member.agentOffice,
+        agent_hours: member.agentHours,
+        agent_online: member.agentOnline,
+        updated_at: new Date().toISOString(),
       });
-      if (createErr || !created?.user) {
-        throw new Error(
-          `Failed creating ${member.email}: ${createErr?.message ?? "Unknown error"}`
-        );
+      if (profileErr) {
+        throw new Error(`Failed syncing profile for ${member.email}: ${profileErr.message}`);
       }
-      userId = created.user.id;
-      action = "created";
-    }
 
-    const { error: profileErr } = await supabase.from("profiles").upsert({
-      id: userId,
-      email: member.email,
-      first_name: member.firstName,
-      last_name: member.lastName,
-      mobile: member.agentPhone,
-      role: member.role,
-      is_active: true,
-      agent_title: member.agentTitle,
-      agent_phone: member.agentPhone,
-      agent_office: member.agentOffice,
-      agent_hours: member.agentHours,
-      agent_online: member.agentOnline,
-      updated_at: new Date().toISOString(),
-    });
-    if (profileErr) {
-      throw new Error(`Failed syncing profile for ${member.email}: ${profileErr.message}`);
-    }
-
-    let matchedProperties = 0;
-    if (member.propertySlugs.length > 0) {
-      const { data: updatedProps, error: propErr } = await supabase
-        .from("properties")
-        .update({
-          default_agent_id: userId,
-          updated_at: new Date().toISOString(),
-        })
-        .in("slug", member.propertySlugs)
-        .select("slug");
-      if (propErr) {
-        throw new Error(
-          `Failed assigning properties to ${member.email}: ${propErr.message}`
-        );
+      let matchedProperties = 0;
+      if (member.propertySlugs.length > 0) {
+        const { data: updatedProps, error: propErr } = await supabase
+          .from("properties")
+          .update({
+            default_agent_id: userId,
+            updated_at: new Date().toISOString(),
+          })
+          .in("slug", member.propertySlugs)
+          .select("slug");
+        if (propErr) {
+          throw new Error(
+            `Failed assigning properties to ${member.email}: ${propErr.message}`
+          );
+        }
+        matchedProperties = Array.isArray(updatedProps) ? updatedProps.length : 0;
       }
-      matchedProperties = Array.isArray(updatedProps) ? updatedProps.length : 0;
-    }
 
-    results.push({
-      role: member.role,
-      email: member.email,
-      name: `${member.firstName} ${member.lastName}`,
-      password,
-      action,
-      assignedProperties: member.propertySlugs.length,
-      matchedProperties,
-    });
+      results.push({
+        role: member.role,
+        email: member.email,
+        name: `${member.firstName} ${member.lastName}`,
+        password: committedPassword ?? "(unchanged)",
+        action,
+        assignedProperties: member.propertySlugs.length,
+        matchedProperties,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(msg);
+      results.push({
+        role: member.role,
+        email: member.email,
+        name: `${member.firstName} ${member.lastName}`,
+        password: committedPassword ?? "(unchanged)",
+        action: "failed",
+        error: msg,
+        assignedProperties: member.propertySlugs.length,
+        matchedProperties: 0,
+      });
+    }
   }
 
-  return results;
+  return { results, errors };
 }
 
 const isCli =
@@ -290,9 +294,13 @@ const isCli =
 
 if (isCli) {
   const dryRun = process.argv.includes("--dry-run");
-  provisionStaff({ dryRun })
-    .then((rows) => {
-      console.log(JSON.stringify({ dryRun, provisioned: rows }, null, 2));
+  const resetPasswords = process.argv.includes("--reset-passwords");
+  provisionStaff({ dryRun, resetPasswords })
+    .then(({ results, errors }) => {
+      console.log(
+        JSON.stringify({ dryRun, resetPasswords, provisioned: results, errors }, null, 2)
+      );
+      if (errors.length > 0) process.exit(1);
     })
     .catch((err) => {
       console.error(err instanceof Error ? err.message : String(err));
