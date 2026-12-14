@@ -164,6 +164,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const isNavActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
+  const activeNavLabel =
+    [...deskNav, ...controlNav].find((item) => isNavActive(item.href))?.label ??
+    "Overview";
+
   const sidebarContent = (
     <div className="flex flex-col h-full bg-[#151b26] text-white border-r border-white/[0.07]">
       <div className="px-6 py-6 border-b border-white/[0.08] flex items-center justify-between">
@@ -347,9 +351,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   }`}
                 />
               </button>
-              <p className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#785921] truncate">
-                Megaworld Operations · {isAdmin ? "Super Admin" : "Property Agent"}
-              </p>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#785921] truncate">
+                  Operations
+                </span>
+                <span className="text-[#151b26]/25 text-[11px]" aria-hidden="true">
+                  /
+                </span>
+                <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#151b26] truncate">
+                  {activeNavLabel}
+                </span>
+                <span className="hidden md:inline-flex rounded-full bg-[#f8f4ec] ring-1 ring-[#b5945b]/25 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#785921] shrink-0">
+                  {isAdmin ? "Super Admin" : "Property Agent"}
+                </span>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
